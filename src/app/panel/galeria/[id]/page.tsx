@@ -259,6 +259,7 @@ export default async function ZarzadzanieGalerii({
                 selections={selections}
                 initial={project}
                 active={isAdminEmail(user?.email) || proOn || albumActive(sub) || freeAlbumFor(sub, id)}
+                labCovers={isAdminEmail(user?.email)}
                 freeTrial={!isAdminEmail(user?.email) && !proOn && !albumActive(sub) && freeAlbumFor(sub, id)}
                 paidUntil={proOn ? proSub!.paidUntil : albumActive(sub) ? paidUntil : null}
                 balance={balance}

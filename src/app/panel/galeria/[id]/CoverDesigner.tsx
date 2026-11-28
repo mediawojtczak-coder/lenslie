@@ -64,6 +64,7 @@ export default function CoverDesigner({
   used,
   slug,
   active,
+  labCovers = false,
   onChange,
 }: {
   id: string;
@@ -72,6 +73,7 @@ export default function CoverDesigner({
   used: string[];
   slug: string;
   active: boolean;
+  labCovers?: boolean;
   onChange: (c: AlbumCover) => void;
 }) {
   const lang = useLang();
@@ -84,7 +86,7 @@ export default function CoverDesigner({
   const [pickFor, setPickFor] = useState<"front" | "back" | null>(null);
   const [busy, setBusy] = useState(false);
   // format pliku: kwadrat (strona albumu) albo pół okładki Uwolnij Kolory (z połową grzbietu i zawinięciem)
-  const [labFmt, setLabFmt] = useState<"page" | "uk">("uk");
+  const [labFmt, setLabFmt] = useState<"page" | "uk">(labCovers ? "uk" : "page");
   const [error, setError] = useState("");
   const imgs = useImages([c.photo, c.backPhoto], byName);
   const front = c.photo ? imgs[c.photo] ?? null : null;
@@ -221,11 +223,11 @@ export default function CoverDesigner({
               ))}
             </div>
           )}
-          <div className="cov-row">
+          {labCovers && <div className="cov-row">
             <span>{t("Plik:", "File:")}</span>
             <button type="button" className={labFmt === "uk" ? "on" : ""} onClick={() => setLabFmt("uk")}>{t("Uwolnij Kolory (okładka z grzbietem)", "Uwolnij Kolory (cover with spine)")}</button>
             <button type="button" className={labFmt === "page" ? "on" : ""} onClick={() => setLabFmt("page")}>{t("Kwadrat – strona albumu", "Square – album page")}</button>
-          </div>
+          </div>}
           {active ? (
             <button type="button" className="btn btn-dark" disabled={busy} onClick={download}>
               {busy ? t("Przygotowuję okładkę z oryginałów…", "Rendering the cover from originals…") : t("Pobierz okładkę – przód i tył (ZIP)", "Download cover – front and back (ZIP)")}

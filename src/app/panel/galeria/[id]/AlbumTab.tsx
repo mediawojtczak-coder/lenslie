@@ -59,6 +59,7 @@ export default function AlbumTab({
   initial,
   active,
   freeTrial = false,
+  labCovers = false,
   paidUntil,
   balance,
   billing,
@@ -71,6 +72,7 @@ export default function AlbumTab({
   initial: AlbumProject | null;
   active: boolean;
   freeTrial?: boolean;
+  labCovers?: boolean; // okładka w proporcjach Uwolnij Kolory – na razie tylko konto administratora
   paidUntil: string | null;
   balance: number;
   billing: Billing;
@@ -657,6 +659,7 @@ export default function AlbumTab({
           used={[...used]}
           slug={(galleryTitle || "album").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "album"}
           active={active}
+          labCovers={labCovers}
           onChange={(cover) => update({ cover })}
         />
       )}
