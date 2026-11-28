@@ -31,6 +31,7 @@ import {
 import AlbumSubCard from "@/app/panel/albumy/AlbumSubCard";
 import AlbumSpreadView from "./AlbumSpreadView";
 import SpreadEditor from "./SpreadEditor";
+import CoverDesigner from "./CoverDesigner";
 import PrintOrderCard from "./PrintOrderCard";
 import type { Billing } from "@/lib/billing";
 
@@ -730,6 +731,18 @@ export default function AlbumTab({
               </div>
             )}
           </section>
+
+          {project.spreads.length > 0 && (
+            <CoverDesigner
+              id={id}
+              project={project}
+              byName={byName}
+              used={[...used]}
+              slug={(galleryTitle || "album").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "album"}
+              active={active}
+              onChange={(cover) => update({ cover })}
+            />
+          )}
 
           <section className="settings-card alb-download">
             <h2>{t("Pliki do drukarni", "Print files")}</h2>

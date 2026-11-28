@@ -90,6 +90,19 @@ export async function saveAlbumProject(galleryId: string, raw: unknown): Promise
     blur: num(p.blur) ? Math.min(1, Math.max(0, p.blur!)) : 0.5,
     source: String(p.source ?? "all").slice(0, 80),
     title: String(p.title ?? "").slice(0, 120),
+    ...(p.cover && typeof p.cover === "object"
+      ? {
+          cover: {
+            theme: String(p.cover.theme ?? "ivory").slice(0, 20),
+            layout: p.cover.layout === "full" ? "full" : "frame",
+            ...(typeof p.cover.photo === "string" ? { photo: p.cover.photo.slice(0, 200) } : {}),
+            ...(typeof p.cover.backPhoto === "string" ? { backPhoto: p.cover.backPhoto.slice(0, 200) } : {}),
+            title: String(p.cover.title ?? "").slice(0, 80),
+            subtitle: String(p.cover.subtitle ?? "").slice(0, 80),
+            backText: String(p.cover.backText ?? "").slice(0, 80),
+          },
+        }
+      : {}),
     subtitle: String(p.subtitle ?? "").slice(0, 120),
     titlePage: Boolean(p.titlePage),
     bleed: Boolean(p.bleed),

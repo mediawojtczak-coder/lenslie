@@ -44,6 +44,7 @@ export type AlbumProject = {
   spreads: Spread[];
   aspects: Record<string, number>; // szerokość / wysokość zdjęć
   seed: number;
+  cover?: import("@/lib/album-cover").AlbumCover; // okładka (przód i tył)
   updatedAt?: string;
 };
 
