@@ -40,7 +40,7 @@ export default function Hero({
     <header className={loaded ? "hero-cover is-ready" : "hero-cover"}>
       {coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img ref={imgRef} src={coverUrl} alt="" className="hero-img" onLoad={() => setLoaded(true)} fetchPriority="high" />
+        <img ref={imgRef} src={coverUrl} alt="" className="hero-img" onLoad={() => setLoaded(true)} fetchPriority="high" decoding="async" />
       ) : (
         <div className="hero-img hero-blank" />
       )}
