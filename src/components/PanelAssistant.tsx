@@ -73,6 +73,16 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
     } catch {}
   };
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [tabOpen, setTabOpen] = useState(false);
+  const tabRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!tabOpen) return;
+    const away = (e: PointerEvent) => {
+      if (!tabRef.current?.contains(e.target as Node)) setTabOpen(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [tabOpen]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -134,9 +144,19 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
   }
 
   // zamknięty czat: zakładka przy prawej krawędzi – widać logo, po najechaniu płynnie wysuwa się napis
+  // na telefonie (bez najeżdżania): 1. dotknięcie rozwija napis, 2. otwiera czat, dotknięcie obok zwija
   const tab = (onClick: () => void) => (
     <div className="pa pa-tabwrap">
-      <button type="button" className="pa-tab" onClick={onClick} aria-label={t("Zapytaj asystenta Lenslie", "Ask the Lenslie assistant")}>
+      <button
+        type="button"
+        ref={tabRef}
+        className={tabOpen ? "pa-tab pa-tab-on" : "pa-tab"}
+        onClick={() => {
+          const touch = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+          if (touch && !tabOpen) return setTabOpen(true);
+          setTabOpen(false);
+          onClick();
+        }} aria-label={t("Zapytaj asystenta Lenslie", "Ask the Lenslie assistant")}>
         <span className="pa-tab-ico">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon-192.png" alt="" width={30} height={30} />

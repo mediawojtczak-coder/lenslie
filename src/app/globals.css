@@ -3287,3 +3287,6 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 @media (max-width: 900px) { .spe-thumb { width: 64px; } }
 .spe-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 12px 8px; font-size: .7rem; color: #a59d95; }
 .spe-legend b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.pa-tab.pa-tab-on { box-shadow: -10px 12px 32px rgba(40, 30, 20, .22); padding-right: 18px; }
+.pa-tab.pa-tab-on .pa-tab-label { max-width: 260px; opacity: 1; padding-left: 12px; }
+@media (hover: none) { .pa-tab:hover:not(.pa-tab-on) { padding-right: 11px; } .pa-tab:hover:not(.pa-tab-on) .pa-tab-label { max-width: 0; opacity: 0; padding-left: 0; } }
