@@ -189,6 +189,8 @@ export default function CoverDesigner({
             <span>{t("Przód:", "Front:")}</span>
             <button type="button" className={c.layout === "frame" ? "on" : ""} onClick={() => set({ layout: "frame" })}>{t("Zdjęcie w ramce", "Framed photo")}</button>
             <button type="button" className={c.layout === "full" ? "on" : ""} onClick={() => set({ layout: "full" })}>{t("Pełne zdjęcie", "Full photo")}</button>
+            <button type="button" className={c.layout === "band" ? "on" : ""} onClick={() => set({ layout: "band" })}>{t("Zdjęcie z pasem", "Photo with band")}</button>
+            <button type="button" className={c.layout === "large" ? "on" : ""} onClick={() => set({ layout: "large" })}>{t("Duże zdjęcie z datą", "Large photo with date")}</button>
           </div>
           <div className="cov-row">
             <button type="button" className={pickFor === "front" ? "on" : ""} onClick={() => setPickFor(pickFor === "front" ? null : "front")}>{t("Zmień zdjęcie na przodzie", "Change front photo")}</button>

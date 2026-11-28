@@ -10,7 +10,7 @@ export const COVER_THEMES: CoverTheme[] = [
   { id: "white", pl: "Biel", en: "White", bg: "#ffffff", ink: "#2b2725", sub: "#7d7570", line: "#c9b28c" },
 ];
 
-export type CoverLayout = "frame" | "full";
+export type CoverLayout = "frame" | "full" | "band" | "large";
 export type AlbumCover = {
   theme: string;
   layout: CoverLayout;
@@ -99,6 +99,44 @@ export function drawCoverPage(
       ctx.font = reg(s * 0.42);
       ctx.fillStyle = "rgba(246,240,230,.85)";
       ctx.fillText(sub, W / 2, H * 0.76 + s * 0.85);
+    }
+    return;
+  }
+
+  if (side === "front" && c.layout === "band" && img) {
+    // zdjęcie na większości okładki + pionowy pas w kolorze motywu z imionami czytanymi od dołu do góry
+    const bw = W * 0.3;
+    cover(ctx, img, 0, 0, W - bw, H);
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(W - bw, 0, bw, H);
+    ctx.save();
+    ctx.translate(W - bw * 0.56, H / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = th.ink;
+    const s = fitText(ctx, title, it, u * 0.075, H * 0.6); // tylko środkowe 60% wysokości
+    ctx.fillText(title, 0, s * 0.3);
+    if (sub) {
+      ctx.font = reg(s * 0.36);
+      ctx.fillStyle = th.sub;
+      ctx.fillText(sub, 0, s * 0.3 + s * 0.72);
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (side === "front" && c.layout === "large" && img) {
+    // duże zdjęcie u góry, pod nim napis i data – jak album „Nasz dzień”
+    const pw = W * 0.6;
+    const ph = Math.min(H * 0.52, pw / Math.max(0.6, img.width / img.height));
+    const x = (W - pw) / 2;
+    const y = H * 0.17;
+    cover(ctx, img, x, y, pw, ph);
+    const s = fitText(ctx, title, it, u * 0.05, safeW);
+    ctx.fillStyle = th.ink;
+    ctx.fillText(title, W / 2, y + ph + u * 0.085);
+    if (sub) {
+      ctx.font = it(s * 0.8);
+      ctx.fillText(sub, W / 2, y + ph + u * 0.085 + s * 1.05);
     }
     return;
   }

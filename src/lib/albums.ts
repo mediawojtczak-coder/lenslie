@@ -94,7 +94,7 @@ export async function saveAlbumProject(galleryId: string, raw: unknown): Promise
       ? {
           cover: {
             theme: String(p.cover.theme ?? "ivory").slice(0, 20),
-            layout: p.cover.layout === "full" ? "full" : "frame",
+            layout: (["full", "band", "large"] as const).find((x) => x === p.cover!.layout) ?? "frame",
             ...(typeof p.cover.photo === "string" ? { photo: p.cover.photo.slice(0, 200) } : {}),
             ...(typeof p.cover.backPhoto === "string" ? { backPhoto: p.cover.backPhoto.slice(0, 200) } : {}),
             title: String(p.cover.title ?? "").slice(0, 80),
