@@ -823,7 +823,27 @@ export default function AlbumTab({
               if (project.aspects[n]) return;
               ensureAspects([n]).then((a) => setProject((p) => ({ ...p, aspects: { ...a, ...p.aspects } })));
             }}
-            onRemovePhoto={(k) => setSpreads((list) => list.map((x) => (x.id === sp.id ? { ...x, slots: x.slots.filter((_, i) => i !== k) } : x)))}
+            onRemovePhoto={(k) => {
+              // pozostałe zdjęcia same układają się na nowo na całej rozkładówce
+              const names = sp.slots.map((x) => x.photo).filter((_, i) => i !== k);
+              const r = relayout(sp, names);
+              setSpreads((list) => list.map((x) => (x.id !== sp.id ? x : r ? { ...r, bgPhoto: x.bgPhoto && names.includes(x.bgPhoto) ? x.bgPhoto : undefined } : { ...x, slots: [] })));
+            }}
+            maxSlots={MAX_SLOTS}
+            onAddPhoto={async (name) => {
+              // nowe zdjęcie na rozkładówce – cały układ dopasowuje się od nowa
+              const aspects = await ensureAspects([name]);
+              const asp = { ...project.aspects, ...aspects };
+              setProject((p) => ({
+                ...p,
+                aspects: { ...aspects, ...p.aspects },
+                spreads: p.spreads.map((x) => {
+                  if (x.id !== sp.id || x.slots.length >= MAX_SLOTS) return x;
+                  const names = [...x.slots.map((s) => s.photo), name];
+                  return { ...layoutSpread(names, asp, p.style, 0, p.seed, ratio), id: x.id, bgPhoto: x.bgPhoto };
+                }),
+              }));
+            }}
             onClose={() => setEditing(null)}
           />
         );

@@ -32,6 +32,8 @@ export default function SpreadEditor({
   onClose,
   onRemovePhoto,
   onSetSpreads,
+  onAddPhoto,
+  maxSlots,
   photos,
   onNeedAspect,
   nav,
@@ -45,6 +47,9 @@ export default function SpreadEditor({
   onRemovePhoto: (index: number) => void;
   // zastępuje wszystkie rozkładówki (cofanie, zamiana zdjęć między rozkładówkami)
   onSetSpreads: (list: Spread[]) => void;
+  // dodaje zdjęcie do rozkładówki – układ dopasowuje się od nowa
+  onAddPhoto: (name: string) => void;
+  maxSlots: number;
   // zdjęcia do albumu (panel z miniaturami po lewej)
   photos: string[];
   onNeedAspect: (name: string) => void;
@@ -141,6 +146,19 @@ export default function SpreadEditor({
     });
     onSetSpreads(list);
     setSel(i);
+  }
+
+  const [note, setNote] = useState("");
+  function addPhoto(name: string) {
+    if (cur.current.slots.some((sl) => sl.photo === name)) return;
+    if (cur.current.slots.length >= maxSlots) {
+      setNote(t(`Na rozkładówce mieści się najwyżej ${maxSlots} zdjęć – przeciągnij zdjęcie na ramkę, żeby je zamienić.`, `A spread holds at most ${maxSlots} photos – drag a photo onto a frame to swap it.`));
+      return;
+    }
+    setNote("");
+    remember();
+    onAddPhoto(name);
+    setSel(null);
   }
 
   // przeciąganie miniatury na ramkę
@@ -443,13 +461,14 @@ export default function SpreadEditor({
         <p className="spe-photos-hint">
           {sel !== null
             ? t("Kliknij zdjęcie, aby wstawić je do zaznaczonej ramki – albo przeciągnij na dowolną ramkę.", "Click a photo to put it in the selected frame – or drag it onto any frame.")
-            : t("Przeciągnij zdjęcie na ramkę albo zaznacz ramkę i kliknij zdjęcie.", "Drag a photo onto a frame, or select a frame and click a photo.")}
+            : t("Kliknij zdjęcie albo przeciągnij je na wolne miejsce, aby dodać je do rozkładówki (układ dopasuje się sam). Przeciągnięte na ramkę – zamieni zdjęcie.", "Click a photo or drag it onto empty space to add it to the spread (the layout adjusts itself). Dropped on a frame, it replaces that photo.")}
         </p>
         <p className="spe-legend">
           <span><b style={{ background: "#4caf7a" }} />{t("nieużyte", "unused")}</span>
           <span><b style={{ background: "#c9a87c" }} />{t("na tej rozkładówce", "on this spread")}</span>
           <span><b style={{ background: "#e0475b" }} />{t("użyte 2× lub więcej", "used 2+ times")}</span>
         </p>
+        {note && <p className="spe-dupes">{note}</p>}
         {dupes > 0 && (
           <p className="spe-dupes">
             {t(`${dupes} ${dupes === 1 ? "zdjęcie jest" : "zdjęcia są"} w albumie więcej niż raz (czerwona ramka).`, `${dupes} photo${dupes === 1 ? " is" : "s are"} in the album more than once (red frame).`)}
@@ -478,7 +497,7 @@ export default function SpreadEditor({
                   dragPhoto.current = null;
                   setDropOn(null);
                 }}
-                onClick={() => sel !== null && placePhoto(n, sel)}
+                onClick={() => (sel !== null ? placePhoto(n, sel) : addPhoto(n))}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.url} alt="" loading="lazy" draggable={false} />
@@ -520,6 +539,7 @@ export default function SpreadEditor({
             setDropOn(null);
             dragPhoto.current = null;
             if (n && k !== null) placePhoto(n, k);
+            else if (n) addPhoto(n);
           }}
         >
           <AlbumSpreadView spread={spread} project={project} byName={byName} ratio={ratio} selected={sel} className="spe-canvas" onSlotPointerDown={start}>
