@@ -83,6 +83,8 @@ export default function CoverDesigner({
   const set = (patch: Partial<AlbumCover>) => onChange({ ...c, ...patch });
   const [pickFor, setPickFor] = useState<"front" | "back" | null>(null);
   const [busy, setBusy] = useState(false);
+  // format pliku: kwadrat (strona albumu) albo pół okładki Uwolnij Kolory (z połową grzbietu i zawinięciem)
+  const [labFmt, setLabFmt] = useState<"page" | "uk">("uk");
   const [error, setError] = useState("");
   const imgs = useImages([c.photo, c.backPhoto], byName);
   const front = c.photo ? imgs[c.photo] ?? null : null;
@@ -112,8 +114,20 @@ export default function CoverDesigner({
       const font = coverFont();
       const files: { name: string; input: Blob }[] = [];
       for (const [side, img] of [["front", fi], ["back", bi]] as const) {
-        const canvas = document.createElement("canvas");
+        let canvas = document.createElement("canvas");
         drawCoverPage(canvas, W, H, c, side, img, font);
+        if (labFmt === "uk") {
+          // Uwolnij Kolory: pole przodu/tyłu okładki jest ok. 3,8% szersze niż wysokie (pół grzbietu + zgięcie);
+          // projekt zostaje kwadratem przy zewnętrznej krawędzi, a pasek od strony grzbietu ma kolor tła
+          const out = document.createElement("canvas");
+          out.width = Math.round(H * 1.038);
+          out.height = H;
+          const o = out.getContext("2d")!;
+          o.fillStyle = COVER_THEMES.find((x) => x.id === c.theme)?.bg ?? "#ffffff";
+          o.fillRect(0, 0, out.width, H);
+          o.drawImage(canvas, side === "front" ? out.width - W : 0, 0, W, H);
+          canvas = out;
+        }
         const blob = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("jpeg"))), "image/jpeg", 0.94));
         files.push({ name: `${slug}-okladka-${side === "front" ? "przod" : "tyl"}-${f.id}.jpg`, input: blob });
       }
@@ -207,6 +221,11 @@ export default function CoverDesigner({
               ))}
             </div>
           )}
+          <div className="cov-row">
+            <span>{t("Plik:", "File:")}</span>
+            <button type="button" className={labFmt === "uk" ? "on" : ""} onClick={() => setLabFmt("uk")}>{t("Uwolnij Kolory (okładka z grzbietem)", "Uwolnij Kolory (cover with spine)")}</button>
+            <button type="button" className={labFmt === "page" ? "on" : ""} onClick={() => setLabFmt("page")}>{t("Kwadrat – strona albumu", "Square – album page")}</button>
+          </div>
           {active ? (
             <button type="button" className="btn btn-dark" disabled={busy} onClick={download}>
               {busy ? t("Przygotowuję okładkę z oryginałów…", "Rendering the cover from originals…") : t("Pobierz okładkę – przód i tył (ZIP)", "Download cover – front and back (ZIP)")}
