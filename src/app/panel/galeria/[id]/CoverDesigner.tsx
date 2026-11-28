@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
 import { albumFormat, type AlbumProject } from "@/lib/album-layout";
-import { COVER_THEMES, coverFont, drawCoverPage, type AlbumCover } from "@/lib/album-cover";
+import { COVER_THEMES, coupleTitle, coverFont, drawCoverPage, type AlbumCover } from "@/lib/album-cover";
 
 type Photo = { name: string; url: string };
 
@@ -19,7 +19,7 @@ function defaults(p: AlbumProject): Pick<AlbumCover, "photo" | "backPhoto"> {
 }
 
 export function initialCover(p: AlbumProject): AlbumCover {
-  return { theme: "ivory", layout: "frame", title: p.title || "", subtitle: p.subtitle || "", backText: "", ...defaults(p) };
+  return { theme: "ivory", layout: "frame", title: coupleTitle(p.title || ""), subtitle: p.subtitle || "", backText: "", ...defaults(p) };
 }
 
 function useImages(names: (string | undefined)[], byName: Map<string, Photo>) {
@@ -78,7 +78,7 @@ export default function CoverDesigner({
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const c = useMemo(() => {
     const base = project.cover ?? initialCover(project);
-    return { ...base, title: base.title || project.title || "" };
+    return { ...base, title: base.title || coupleTitle(project.title || "") };
   }, [project]);
   const set = (patch: Partial<AlbumCover>) => onChange({ ...c, ...patch });
   const [pickFor, setPickFor] = useState<"front" | "back" | null>(null);

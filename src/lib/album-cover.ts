@@ -21,6 +21,24 @@ export type AlbumCover = {
   backText: string;
 };
 
+// Imiona pary: zawsze najpierw kobieta, potem mężczyzna („Marcelina & Mateusz”).
+// Rozpoznaje „Album Mateusz i Marcelina”, „Mateusz & Marcelina”, „Ślub Ani i Tomka” itp.
+const MALE_A = new Set(["kuba", "barnaba", "bonawentura", "kosma", "jarema", "dyzma", "boryna", "luca", "nikola"]);
+const FEMALE_OTHER = new Set(["beatrycze", "nikol", "miriam", "noemi", "abigail", "karmen", "ines", "rut", "ingrid", "nel", "dagmar", "lili", "sophie", "chloe", "zoe", "megan", "kim", "carmen"]);
+const female = (n: string) => {
+  const w = n.toLowerCase();
+  return FEMALE_OTHER.has(w) || (w.endsWith("a") && !MALE_A.has(w));
+};
+export function coupleTitle(raw: string) {
+  const clean = raw.replace(/^(album|ślub|slub|wesele|sesja|plener|galeria)\s+/i, "").trim();
+  const m = clean.match(/^(\p{L}[\p{L}-]*)\s*(?:&|\+|i|and|oraz)\s*(\p{L}[\p{L}-]*)$/iu);
+  if (!m) return clean;
+  let [a, b] = [m[1], m[2]];
+  if (!female(a) && female(b)) [a, b] = [b, a];
+  const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+  return `${cap(a)} & ${cap(b)}`;
+}
+
 export const coverTheme = (id: string) => COVER_THEMES.find((x) => x.id === id) ?? COVER_THEMES[0];
 
 type Img = CanvasImageSource & { width: number; height: number };

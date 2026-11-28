@@ -32,6 +32,7 @@ import AlbumSubCard from "@/app/panel/albumy/AlbumSubCard";
 import AlbumSpreadView from "./AlbumSpreadView";
 import SpreadEditor from "./SpreadEditor";
 import CoverDesigner from "./CoverDesigner";
+import { coupleTitle } from "@/lib/album-cover";
 import PrintOrderCard from "./PrintOrderCard";
 import type { Billing } from "@/lib/billing";
 
@@ -86,7 +87,7 @@ export default function AlbumTab({
 
   const [project, setProject] = useState<AlbumProject>(
     () => {
-      const p = initial ?? emptyProject(selections.length === 1 ? selections[0].id : "all", galleryTitle, subtitle);
+      const p = initial ?? emptyProject(selections.length === 1 ? selections[0].id : "all", coupleTitle(galleryTitle), subtitle);
       return { ...p, size: albumFormat(p.size).id }; // starsze projekty: 20 -> "20x20"
     },
   );
