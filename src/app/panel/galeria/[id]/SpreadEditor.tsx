@@ -17,9 +17,10 @@ const MIN = 0.06; // najmniejszy bok ramki (część wysokości strony)
 const SNAP = 0.012;
 
 // Historia zmian (Cmd/Ctrl+Z, Cmd+Shift+Z) osobno dla każdej rozkładówki – zostaje przy przechodzeniu między nimi
-const HISTORY = new Map<string, { undo: Spread[]; redo: Spread[] }>();
+// (historia całego albumu – zamiana zdjęć między rozkładówkami też się cofa)
+const HISTORY = new Map<number, { undo: Spread[][]; redo: Spread[][] }>();
 const HISTORY_MAX = 100;
-const same = (a: Spread, b: Spread) => JSON.stringify(a) === JSON.stringify(b);
+const same = (a: Spread[], b: Spread[]) => JSON.stringify(a) === JSON.stringify(b);
 
 // Swobodna edycja rozkładówki: przesuwanie i zmiana rozmiaru ramek, przesuwanie i powiększanie kadru
 export default function SpreadEditor({
@@ -30,6 +31,9 @@ export default function SpreadEditor({
   onChange,
   onClose,
   onRemovePhoto,
+  onSetSpreads,
+  photos,
+  onNeedAspect,
   nav,
 }: {
   spread: Spread;
@@ -39,6 +43,11 @@ export default function SpreadEditor({
   onChange: (s: Spread) => void;
   onClose: () => void;
   onRemovePhoto: (index: number) => void;
+  // zastępuje wszystkie rozkładówki (cofanie, zamiana zdjęć między rozkładówkami)
+  onSetSpreads: (list: Spread[]) => void;
+  // zdjęcia do albumu (panel z miniaturami po lewej)
+  photos: string[];
+  onNeedAspect: (name: string) => void;
   // przejście do poprzedniej / następnej rozkładówki bez zamykania edytora
   nav?: { index: number; total: number; onPrev?: () => void; onNext?: () => void };
 }) {
@@ -51,40 +60,100 @@ export default function SpreadEditor({
   const drag = useRef<Drag | null>(null);
   const cur = useRef(spread);
   cur.current = spread;
+  const all = useRef(project.spreads);
+  all.current = project.spreads;
   const [, bump] = useState(0);
-  if (!HISTORY.has(spread.id)) HISTORY.set(spread.id, { undo: [], redo: [] });
-  const hist = HISTORY.get(spread.id)!;
-  const pending = useRef<Spread | null>(null);
+  if (!HISTORY.has(project.seed)) HISTORY.set(project.seed, { undo: [], redo: [] });
+  const hist = HISTORY.get(project.seed)!;
+  const pending = useRef<Spread[] | null>(null);
+  const [dropOn, setDropOn] = useState<number | null>(null);
 
   // zapamiętuje stan sprzed zmiany (jedna pozycja historii na jeden ruch)
-  function remember(before: Spread = cur.current) {
+  function remember(before: Spread[] = all.current) {
     hist.undo.push(structuredClone(before));
     if (hist.undo.length > HISTORY_MAX) hist.undo.shift();
     hist.redo = [];
     bump((n) => n + 1);
   }
   // przy przeciąganiu: zapisz stan z początku, a do historii dodaj dopiero, gdy coś się zmieniło
-  const begin = () => (pending.current = structuredClone(cur.current));
+  const begin = () => (pending.current = structuredClone(all.current));
   function commit() {
     const before = pending.current;
     pending.current = null;
-    if (before && !same(before, cur.current)) remember(before);
+    if (before && !same(before, all.current)) remember(before);
+  }
+  function restore(list: Spread[]) {
+    onSetSpreads(list);
+    const n = list.find((x) => x.id === cur.current.id)?.slots.length ?? 0;
+    setSel((k) => (k !== null && k < n ? k : null));
+    bump((x) => x + 1);
   }
   function undo() {
     const prev = hist.undo.pop();
     if (!prev) return;
-    hist.redo.push(structuredClone(cur.current));
-    onChange(prev);
-    setSel((k) => (k !== null && k < prev.slots.length ? k : null));
-    bump((n) => n + 1);
+    hist.redo.push(structuredClone(all.current));
+    restore(prev);
   }
   function redo() {
     const next = hist.redo.pop();
     if (!next) return;
-    hist.undo.push(structuredClone(cur.current));
-    onChange(next);
-    setSel((k) => (k !== null && k < next.slots.length ? k : null));
-    bump((n) => n + 1);
+    hist.undo.push(structuredClone(all.current));
+    restore(next);
+  }
+
+  // gdzie w albumie jest dane zdjęcie
+  const where = new Map<string, { spread: number; slot: number }>();
+  project.spreads.forEach((sp, si) => sp.slots.forEach((sl, k) => where.has(sl.photo) || where.set(sl.photo, { spread: si, slot: k })));
+  const here = project.spreads.findIndex((x) => x.id === spread.id);
+
+  // wstawia zdjęcie do ramki; jeśli jest już w albumie – zamienia je miejscami z tym z ramki
+  function placePhoto(name: string, i: number) {
+    const target = cur.current.slots[i];
+    if (!target || target.photo === name) return;
+    onNeedAspect(name);
+    const reset = { fx: 0.5, fy: 0.45, zoom: 1 };
+    const old = target.photo;
+    const at = where.get(name);
+    remember();
+    const list = all.current.map((sp, si) => {
+      if (si === here) {
+        return {
+          ...sp,
+          slots: sp.slots.map((sl, k) => (k === i ? { ...sl, photo: name, ...reset } : at && at.spread === si && k === at.slot ? { ...sl, photo: old, ...reset } : sl)),
+          bgPhoto: sp.bgPhoto === old ? name : sp.bgPhoto === name && at?.spread === si ? old : sp.bgPhoto,
+        };
+      }
+      if (at && at.spread === si) {
+        return {
+          ...sp,
+          slots: sp.slots.map((sl, k) => (k === at.slot ? { ...sl, photo: old, ...reset } : sl)),
+          bgPhoto: sp.bgPhoto === name ? old : sp.bgPhoto,
+        };
+      }
+      return sp;
+    });
+    onSetSpreads(list);
+    setSel(i);
+  }
+
+  // przeciąganie miniatury na ramkę
+  const dragPhoto = useRef<string | null>(null);
+  function slotAt(clientX: number, clientY: number): number | null {
+    const el = box.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = ((clientX - r.left) / r.width) * 2;
+    const y = (clientY - r.top) / r.height;
+    let best: number | null = null;
+    let layer = -Infinity;
+    cur.current.slots.forEach((sl, k) => {
+      const f = sl.frame;
+      if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h && (sl.layer ?? 0) >= layer) {
+        best = k;
+        layer = sl.layer ?? 0;
+      }
+    });
+    return best;
   }
   const undoRef = useRef(undo);
   const redoRef = useRef(redo);
@@ -362,6 +431,45 @@ export default function SpreadEditor({
         </button>
       </div>
 
+      <div className="spe-main">
+      <aside className="spe-photos" aria-label={t("Zdjęcia do albumu", "Album photos")}>
+        <p className="spe-photos-hint">
+          {sel !== null
+            ? t("Kliknij zdjęcie, aby wstawić je do zaznaczonej ramki – albo przeciągnij na dowolną ramkę.", "Click a photo to put it in the selected frame – or drag it onto any frame.")
+            : t("Przeciągnij zdjęcie na ramkę albo zaznacz ramkę i kliknij zdjęcie.", "Drag a photo onto a frame, or select a frame and click a photo.")}
+        </p>
+        <div className="spe-thumbs">
+          {photos.map((n) => {
+            const p = byName.get(n);
+            if (!p) return null;
+            const w = where.get(n);
+            const onThis = w?.spread === here;
+            return (
+              <button
+                key={n}
+                type="button"
+                className={`spe-thumb${onThis ? " here" : w ? " used" : ""}${s?.photo === n ? " sel" : ""}`}
+                title={w ? (onThis ? t("Na tej rozkładówce – zamieni się miejscami", "On this spread – will swap places") : t(`Na rozkładówce ${w.spread + 1} – zamieni się miejscami`, `On spread ${w.spread + 1} – will swap places`)) : t("Jeszcze nie w albumie", "Not in the album yet")}
+                draggable
+                onDragStart={(e) => {
+                  dragPhoto.current = n;
+                  e.dataTransfer.effectAllowed = "copy";
+                  e.dataTransfer.setData("text/plain", n);
+                }}
+                onDragEnd={() => {
+                  dragPhoto.current = null;
+                  setDropOn(null);
+                }}
+                onClick={() => sel !== null && placePhoto(n, sel)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt="" loading="lazy" draggable={false} />
+                {w && <span className="spe-thumb-tag">{onThis ? "●" : w.spread + 1}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </aside>
       <div className="spe-stage" onPointerDown={() => setSel(null)}>
         {nav?.onPrev && (
           <button type="button" className="spe-side prev" onPointerDown={(e) => e.stopPropagation()} onClick={nav.onPrev} aria-label={t("Poprzednia rozkładówka", "Previous spread")}>
@@ -380,6 +488,21 @@ export default function SpreadEditor({
           onPointerMove={onMove}
           onPointerUp={end}
           onPointerCancel={end}
+          onDragOver={(e) => {
+            if (!dragPhoto.current) return;
+            e.preventDefault();
+            const k = slotAt(e.clientX, e.clientY);
+            if (k !== dropOn) setDropOn(k);
+          }}
+          onDragLeave={() => setDropOn(null)}
+          onDrop={(e) => {
+            e.preventDefault();
+            const n = dragPhoto.current ?? e.dataTransfer.getData("text/plain");
+            const k = slotAt(e.clientX, e.clientY);
+            setDropOn(null);
+            dragPhoto.current = null;
+            if (n && k !== null) placePhoto(n, k);
+          }}
         >
           <AlbumSpreadView spread={spread} project={project} byName={byName} ratio={ratio} selected={sel} className="spe-canvas" onSlotPointerDown={start}>
             {s && sel !== null && (
@@ -398,6 +521,17 @@ export default function SpreadEditor({
                 ))}
               </div>
             )}
+            {dropOn !== null && spread.slots[dropOn] && (
+              <div
+                className="spe-drop"
+                style={{
+                  left: `${(spread.slots[dropOn].frame.x / 2) * 100}%`,
+                  top: `${spread.slots[dropOn].frame.y * 100}%`,
+                  width: `${(spread.slots[dropOn].frame.w / 2) * 100}%`,
+                  height: `${spread.slots[dropOn].frame.h * 100}%`,
+                }}
+              />
+            )}
             {guides.x.map((x, i) => (
               <span key={`x${i}`} className="spe-guide v" style={{ left: `${(x / 2) * 100}%` }} />
             ))}
@@ -406,6 +540,8 @@ export default function SpreadEditor({
             ))}
           </AlbumSpreadView>
         </div>
+      </div>
+
       </div>
 
       <p className="spe-help">

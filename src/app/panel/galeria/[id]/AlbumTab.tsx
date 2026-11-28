@@ -817,6 +817,12 @@ export default function AlbumTab({
             byName={byName}
             ratio={ratio}
             onChange={(next) => setSpreads((list) => list.map((x) => (x.id === next.id ? next : x)))}
+            onSetSpreads={(list) => setSpreads(() => list)}
+            photos={source}
+            onNeedAspect={(n) => {
+              if (project.aspects[n]) return;
+              ensureAspects([n]).then((a) => setProject((p) => ({ ...p, aspects: { ...a, ...p.aspects } })));
+            }}
             onRemovePhoto={(k) => setSpreads((list) => list.map((x) => (x.id === sp.id ? { ...x, slots: x.slots.filter((_, i) => i !== k) } : x)))}
             onClose={() => setEditing(null)}
           />

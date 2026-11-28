@@ -2393,6 +2393,26 @@ main.pf { max-width: none; margin: 0; padding: 0; min-height: 100vh; }
 .spe-guide.v { top: 0; bottom: 0; width: 1px; }
 .spe-guide.h { left: 0; right: 0; height: 1px; }
 .spe-help { margin: 0; padding: 0 20px 16px; font-size: .78rem; color: #a59d95; text-align: center; }
+/* panel miniatur po lewej – zamiana zdjęć w ramkach */
+.spe-main { flex: 1; display: flex; min-height: 0; }
+.spe-main .spe-stage { min-width: 0; }
+.spe-photos { width: 210px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #34302c; min-height: 0; }
+.spe-photos-hint { margin: 0; padding: 12px 14px 8px; font-size: .74rem; line-height: 1.45; color: #a59d95; }
+.spe-thumbs { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 12px 14px; align-content: start; }
+.spe-thumb { position: relative; padding: 0; border: 2px solid transparent; border-radius: 4px; background: #2a2623; cursor: grab; aspect-ratio: 1; overflow: hidden; }
+.spe-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.spe-thumb.used img { opacity: .55; }
+.spe-thumb.here { border-color: rgba(201, 168, 124, .45); }
+.spe-thumb.sel { border-color: #c9a87c; }
+.spe-thumb:hover { border-color: #e2c9a3; }
+.spe-thumb-tag { position: absolute; right: 4px; bottom: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: rgba(20, 17, 15, .8); color: #f3eee9; font-size: .68rem; line-height: 18px; text-align: center; }
+.spe-drop { position: absolute; z-index: 102; outline: 3px solid #c9a87c; background: rgba(201, 168, 124, .25); pointer-events: none; }
+@media (max-width: 900px) {
+  .spe-main { flex-direction: column-reverse; }
+  .spe-photos { width: auto; border-right: 0; border-top: 1px solid #34302c; }
+  .spe-thumbs { display: flex; overflow-x: auto; overflow-y: hidden; padding: 4px 12px 10px; }
+  .spe-thumb { width: 64px; flex: none; }
+}
 @media (max-width: 700px) { .spe-h { width: 22px; height: 22px; } .spe-h.nw, .spe-h.sw { left: -12px; } .spe-h.ne, .spe-h.se { right: -12px; } .spe-h.nw, .spe-h.ne { top: -12px; } .spe-h.sw, .spe-h.se { bottom: -12px; } }
 .alb-blur input { width: 170px; margin: 8px 0 4px; padding: 0; border: 0; accent-color: #2f2a27; }
 
