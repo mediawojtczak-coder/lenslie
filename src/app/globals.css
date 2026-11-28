@@ -3326,3 +3326,19 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .cov-tray { grid-auto-rows: 120px; align-content: start; }
 .cov-tray button { position: relative; display: block; width: 100%; height: 120px; aspect-ratio: auto; }
 .cov-tray button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+/* Strona główna: pierwszy ekran pod reklamy – konkretna obietnica, przycisk, cena */
+.hero .hero-eyebrow { margin: 0 auto 18px; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--taupe); max-width: none; }
+.hero h1 { max-width: 15em; margin-left: auto; margin-right: auto; margin-bottom: 24px; }
+.hero > p { margin-left: auto; margin-right: auto; margin-bottom: 30px; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.hero-cta .btn { padding: 15px 28px; font-size: 1rem; }
+.hero .hero-note { margin: 16px auto 0; font-size: .84rem; max-width: none; }
+.hero-points { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; padding: 0; margin: 26px 0 0; font-size: .9rem; color: var(--ink); }
+.hero-points li::before { content: "✓"; color: #b09262; margin-right: 8px; }
+@media (max-width: 600px) {
+  .hero { padding-top: 44px; }
+  .hero h1 { font-size: 2.15rem; }
+  .hero-cta { flex-direction: column; align-items: stretch; max-width: 340px; margin: 0 auto; }
+  .hero-points { flex-direction: column; align-items: center; gap: 6px; }
+}

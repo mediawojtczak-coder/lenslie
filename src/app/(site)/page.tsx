@@ -95,13 +95,30 @@ export default async function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([...ORG_LD, lang === "en" ? JSON_LD_EN : JSON_LD]) }} />
       <section className="hero">
-        <h1>{t("Twoje zdjęcia zasługują na piękną oprawę.", "Your photos deserve a beautiful setting.")}</h1>
+        <p className="hero-eyebrow">{t("Galeria zdjęć online dla fotografów", "Online client galleries for photographers")}</p>
+        <h1>{t("Oddaj klientowi zdjęcia w pięknej galerii online.", "Deliver photos to your clients in a beautiful online gallery.")}</h1>
         <p>
           {t(
-            "Oddawaj sesje klientom w spokojnej, eleganckiej galerii. Bez reklam, bez kompresji, z hasłem i pobieraniem w pełnej jakości.",
-            "Deliver sessions to your clients in a calm, elegant gallery. No ads, no compression, password protected, with full-quality downloads.",
+            "Jeden link z hasłem: klient ogląda sesję, zaznacza ulubione i pobiera wszystko w pełnej jakości. Bez reklam i bez kompresji.",
+            "One password-protected link: your client views the session, picks favourites and downloads everything in full quality. No ads, no compression.",
           )}
         </p>
+        <div className="hero-cta">
+          <Link href="/rejestracja" className="btn btn-dark">
+            {t("Załóż konto za darmo", "Start free – first gallery on us")}
+          </Link>
+          <Link href="/galeria/pokaz" className="btn btn-ghost">
+            {t("Zobacz przykładową galerię", "See a sample gallery")}
+          </Link>
+        </div>
+        <p className="hero-note">
+          {t("Bez abonamentu · płacisz tylko za oddaną galerię, od 5 zł · bez karty przy rejestracji", "No subscription · pay only for galleries you deliver · no card needed to sign up")}
+        </p>
+        <ul className="hero-points">
+          <li>{t("Klient wybiera zdjęcia serduszkiem", "Clients pick favourites with a heart")}</li>
+          <li>{t("Zdjęcia od gości i „Znajdź siebie”", "Guest uploads and “Find yourself”")}</li>
+          <li>{t("Gotowe w 3 minuty, także z Lightrooma", "Ready in 3 minutes, also from Lightroom")}</li>
+        </ul>
       </section>
 
       <section className="hero-visual" aria-hidden="true">
