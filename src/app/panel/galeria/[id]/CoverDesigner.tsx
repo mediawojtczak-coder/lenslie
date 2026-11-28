@@ -14,8 +14,8 @@ function defaults(p: AlbumProject): Pick<AlbumCover, "photo" | "backPhoto"> {
   const mid = sp.slice(Math.floor(sp.length * 0.4)).concat(sp);
   const big = mid.find((s) => s.slots.length <= 2) ?? sp[0];
   const front = big ? [...big.slots].sort((a, b) => b.frame.w * b.frame.h - a.frame.w * a.frame.h)[0]?.photo : undefined;
-  const last = sp[sp.length - 1]?.slots.find((s) => s.photo !== front)?.photo;
-  return { photo: front, backPhoto: last };
+  // tył: rozmyte zdjęcie pary – domyślnie to samo zdjęcie pary co na przodzie
+  return { photo: front, backPhoto: front };
 }
 
 export function initialCover(p: AlbumProject): AlbumCover {
@@ -194,8 +194,8 @@ export default function CoverDesigner({
           </div>
           <div className="cov-row">
             <button type="button" className={pickFor === "front" ? "on" : ""} onClick={() => setPickFor(pickFor === "front" ? null : "front")}>{t("Zmień zdjęcie na przodzie", "Change front photo")}</button>
-            <button type="button" className={pickFor === "back" ? "on" : ""} onClick={() => setPickFor(pickFor === "back" ? null : "back")}>{t("Zmień zdjęcie na tyle", "Change back photo")}</button>
-            {c.backPhoto && <button type="button" onClick={() => set({ backPhoto: undefined })}>{t("Tył bez zdjęcia (monogram)", "Back without photo (monogram)")}</button>}
+            <button type="button" className={pickFor === "back" ? "on" : ""} onClick={() => setPickFor(pickFor === "back" ? null : "back")}>{t("Zmień zdjęcie w tle tyłu", "Change back background photo")}</button>
+            {c.backPhoto && <button type="button" onClick={() => set({ backPhoto: undefined })}>{t("Tył bez zdjęcia", "Back without photo")}</button>}
           </div>
           {pickFor && (
             <div className="alb-tray cov-tray">

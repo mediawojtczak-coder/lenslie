@@ -100,6 +100,36 @@ export function drawCoverPage(
   const reg = (px: number) => `400 ${px}px ${font}`;
 
   const title = (side === "front" ? c.title : c.backText).trim();
+
+  if (side === "back") {
+    // tył: rozmyte zdjęcie pary na całą stronę, delikatnie (15%) na kolorze motywu; opcjonalny napis na środku
+    if (img) {
+      const t = document.createElement("canvas"); // rozmycie przez zmniejszenie i powiększenie – działa w każdej przeglądarce
+      t.width = 48;
+      t.height = Math.max(1, Math.round((48 * H) / W));
+      const tc = t.getContext("2d")!;
+      tc.imageSmoothingQuality = "high";
+      cover(tc, img, 0, 0, t.width, t.height);
+      ctx.save();
+      ctx.globalAlpha = 0.15;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(t, 0, 0, W, H);
+      ctx.restore();
+    }
+    if (title) {
+      ctx.fillStyle = th.ink;
+      fitText(ctx, title, it, u * 0.034, safeW);
+      ctx.fillText(title, W / 2, H * 0.46);
+      ctx.strokeStyle = th.line;
+      ctx.lineWidth = Math.max(1, u * 0.0014);
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - u * 0.05, H * 0.46 + u * 0.03);
+      ctx.lineTo(W / 2 + u * 0.05, H * 0.46 + u * 0.03);
+      ctx.stroke();
+    }
+    return;
+  }
   const sub = side === "front" ? c.subtitle.trim() : "";
 
   if (side === "front" && c.layout === "full" && img) {
