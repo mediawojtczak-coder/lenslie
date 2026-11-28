@@ -107,7 +107,7 @@ export default async function Home() {
           <Link href="/rejestracja" className="hero-btn">
             {t("Załóż konto – to nic nie kosztuje", "Create your account – first gallery on us")}
           </Link>
-          <Link href="/galeria/pokaz" className="hero-link">
+          <Link href="/galeria/demo" className="hero-link">
             {t("Zobacz przykładową galerię", "See a sample gallery")} <span aria-hidden="true">→</span>
           </Link>
         </div>
