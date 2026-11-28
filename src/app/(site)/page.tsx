@@ -104,21 +104,16 @@ export default async function Home() {
           )}
         </p>
         <div className="hero-cta">
-          <Link href="/rejestracja" className="btn btn-dark">
-            {t("Załóż konto za darmo", "Start free – first gallery on us")}
+          <Link href="/rejestracja" className="hero-btn">
+            {t("Załóż konto – to nic nie kosztuje", "Create your account – first gallery on us")}
           </Link>
-          <Link href="/galeria/pokaz" className="btn btn-ghost">
-            {t("Zobacz przykładową galerię", "See a sample gallery")}
+          <Link href="/galeria/pokaz" className="hero-link">
+            {t("Zobacz przykładową galerię", "See a sample gallery")} <span aria-hidden="true">→</span>
           </Link>
         </div>
         <p className="hero-note">
-          {t("Bez abonamentu · płacisz tylko za oddaną galerię, od 5 zł · bez karty przy rejestracji", "No subscription · pay only for galleries you deliver · no card needed to sign up")}
+          {t("Bez abonamentu. Płacisz tylko za galerię, którą oddajesz klientowi – od 5 zł.", "No subscription. You only pay for the galleries you deliver.")}
         </p>
-        <ul className="hero-points">
-          <li>{t("Klient wybiera zdjęcia serduszkiem", "Clients pick favourites with a heart")}</li>
-          <li>{t("Zdjęcia od gości i „Znajdź siebie”", "Guest uploads and “Find yourself”")}</li>
-          <li>{t("Gotowe w 3 minuty, także z Lightrooma", "Ready in 3 minutes, also from Lightroom")}</li>
-        </ul>
       </section>
 
       <section className="hero-visual" aria-hidden="true">
