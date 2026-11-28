@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidGalleryId } from "@/lib/r2";
+import { DEMO_GALLERY_ID } from "@/lib/demo";
 import { getMeta, verifyPassword, accessToken, accessCookieName } from "@/lib/galleries";
 
 export const runtime = "nodejs";
@@ -11,7 +12,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.redirect(new URL("/", req.url), 303);
   }
 
-  const galleryUrl = new URL(`/galeria/${id}`, req.url);
+  // Przykładowa galeria wraca pod swój ładny adres /galeria/demo
+  const galleryUrl = new URL(id === DEMO_GALLERY_ID ? "/galeria/demo" : `/galeria/${id}`, req.url);
   const form = await req.formData().catch(() => null);
   // Spacje z kopiowania i wielka litera dodana przez telefon nie blokują dostępu
   const password = String(form?.get("password") ?? "").trim();

@@ -1,3 +1,4 @@
+import { DEMO_GALLERY_ID } from "@/lib/demo";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET } from "@/lib/r2";
@@ -25,6 +26,7 @@ export async function getUserBrand(uid: string): Promise<Brand & { email: string
 
 // Nazwa studia i logo fotografa, do którego należy galeria (widoczne dla klienta)
 export async function getGalleryBrand(galleryId: string): Promise<Brand> {
+  if (galleryId === DEMO_GALLERY_ID) return { studioName: null, logoUrl: null };
   const db = adminClient();
   if (!db) return { studioName: null, logoUrl: null };
   const { data: g } = await db.from("galleries").select("owner_id").eq("id", galleryId).maybeSingle();

@@ -7,6 +7,7 @@ import { getUser } from "@/lib/supabase/server";
 import { T } from "@/lib/i18n";
 import { isThemeId, type ThemeId } from "@/lib/themes";
 import Hero from "./Hero";
+import { DEMO_GALLERY_ID } from "@/lib/demo";
 import ExtendAccess from "./ExtendAccess";
 import { clientExtendOffer } from "@/lib/client-extend";
 import GalleryView, { formatEventDate } from "./GalleryView";
@@ -80,6 +81,7 @@ export async function ClientGallery({ id, blad, motyw }: { id: string; blad?: st
         coverUrl={summary.coverUrl}
         locked
         error={Boolean(blad)}
+        passwordHint={id === DEMO_GALLERY_ID ? "test" : undefined}
       />
       </div>
     );

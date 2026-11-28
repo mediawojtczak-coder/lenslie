@@ -13,7 +13,10 @@ export default function Hero({
   error,
   studio,
   lang = "pl",
+  passwordHint,
 }: {
+  // Przykładowa galeria: hasło podane na okładce i wpisane w pole
+  passwordHint?: string;
   id: string;
   title: string;
   subtitle?: string;
@@ -70,10 +73,12 @@ export default function Hero({
                 data-lpignore="true"
                 required
                 autoFocus
+                defaultValue={passwordHint}
               />
               <button type="submit" className="hero-btn">
                 {t.open}
               </button>
+              {passwordHint && <p className="hero-hint">{lang === "en" ? "Sample gallery – password:" : "Przykładowa galeria – hasło:"} <b>{passwordHint}</b></p>}
               {error && (
                 <p className="hero-error" role="alert">
                   {t.wrongPassword}
@@ -81,9 +86,12 @@ export default function Hero({
               )}
             </form>
           ) : (
-            <button type="button" className="hero-btn" onClick={() => setShowForm(true)}>
-              {t.enter}
-            </button>
+            <>
+              <button type="button" className="hero-btn" onClick={() => setShowForm(true)}>
+                {t.enter}
+              </button>
+              {passwordHint && <p className="hero-hint">{lang === "en" ? "Sample gallery – password:" : "Przykładowa galeria – hasło:"} <b>{passwordHint}</b></p>}
+            </>
           )
         ) : (
           <a href="#zdjecia" className="hero-btn">

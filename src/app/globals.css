@@ -572,6 +572,8 @@ input:focus { outline: none; border-bottom-color: var(--ink); }
 .hero-form input::placeholder { color: rgba(255, 255, 255, .75); }
 .hero-form input:focus { border-color: #fff; background: rgba(255, 255, 255, .16); }
 .hero-form .hero-btn { margin: 0; }
+.hero-hint { flex-basis: 100%; margin: 4px 0 0; font-size: .9rem; letter-spacing: .04em; opacity: .9; }
+.hero-hint b { font-weight: 600; letter-spacing: .08em; }
 .hero-error { flex-basis: 100%; margin: 6px 0 0; font-size: .88rem; color: #ffe1da; }
 
 /* Pasek nad zdjęciami */
