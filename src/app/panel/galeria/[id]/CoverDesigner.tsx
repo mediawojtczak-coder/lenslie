@@ -198,7 +198,7 @@ export default function CoverDesigner({
             {c.backPhoto && <button type="button" onClick={() => set({ backPhoto: undefined })}>{t("Tył bez zdjęcia", "Back without photo")}</button>}
           </div>
           {pickFor && (
-            <div className="alb-tray cov-tray">
+            <div className="cov-tray">
               {used.filter((n) => byName.has(n)).map((n) => (
                 <button key={n} type="button" className={(pickFor === "front" ? c.photo : c.backPhoto) === n ? "on" : ""} onClick={() => { set(pickFor === "front" ? { photo: n } : { backPhoto: n }); setPickFor(null); }} title={n}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}

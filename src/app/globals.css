@@ -3315,3 +3315,10 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .ui-dark .cov-row button { border-color: rgba(255, 255, 255, .18); }
 .ui-dark .cov-row button.on { background: #c9a87c; border-color: #c9a87c; color: #231e1b; }
 .cov { margin-bottom: 18px; }
+/* wybór zdjęcia na okładkę – całe zdjęcia, bez przycinania */
+.cov-tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 420px; overflow-y: auto; padding: 2px; }
+.cov-tray button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: rgba(0, 0, 0, .25); cursor: pointer; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; }
+.cov-tray button img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cov-tray button:hover { border-color: #e2c9a3; }
+.cov-tray button.on { border-color: #c9a87c; outline: none; }
+.cov-form { min-width: 0; }
