@@ -649,6 +649,17 @@ export default function AlbumTab({
           </p>
         )}
       </section>
+      {project.spreads.length > 0 && (
+        <CoverDesigner
+          id={id}
+          project={project}
+          byName={byName}
+          used={[...used]}
+          slug={(galleryTitle || "album").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "album"}
+          active={active}
+          onChange={(cover) => update({ cover })}
+        />
+      )}
 
       {project.spreads.length > 0 && (
         <>
@@ -733,17 +744,6 @@ export default function AlbumTab({
             )}
           </section>
 
-          {project.spreads.length > 0 && (
-            <CoverDesigner
-              id={id}
-              project={project}
-              byName={byName}
-              used={[...used]}
-              slug={(galleryTitle || "album").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "album"}
-              active={active}
-              onChange={(cover) => update({ cover })}
-            />
-          )}
 
           <section className="settings-card alb-download">
             <h2>{t("Pliki do drukarni", "Print files")}</h2>

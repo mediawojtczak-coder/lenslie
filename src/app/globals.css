@@ -3311,3 +3311,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .cov-tray button.on { outline: 3px solid #c9a87c; }
 .cov-form .btn { justify-self: start; }
 @media (max-width: 900px) { .cov-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cov-main { grid-template-columns: 1fr; } }
+.ui-dark .cov-form label, .ui-dark .cov-pair figure { color: #b9ad9e; }
+.ui-dark .cov-row button { border-color: rgba(255, 255, 255, .18); }
+.ui-dark .cov-row button.on { background: #c9a87c; border-color: #c9a87c; color: #231e1b; }
+.cov { margin-bottom: 18px; }
