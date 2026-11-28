@@ -16,6 +16,11 @@ type Drag =
 const MIN = 0.06; // najmniejszy bok ramki (część wysokości strony)
 const SNAP = 0.012;
 
+// Historia zmian (Cmd/Ctrl+Z, Cmd+Shift+Z) osobno dla każdej rozkładówki – zostaje przy przechodzeniu między nimi
+const HISTORY = new Map<string, { undo: Spread[]; redo: Spread[] }>();
+const HISTORY_MAX = 100;
+const same = (a: Spread, b: Spread) => JSON.stringify(a) === JSON.stringify(b);
+
 // Swobodna edycja rozkładówki: przesuwanie i zmiana rozmiaru ramek, przesuwanie i powiększanie kadru
 export default function SpreadEditor({
   spread,
@@ -46,11 +51,57 @@ export default function SpreadEditor({
   const drag = useRef<Drag | null>(null);
   const cur = useRef(spread);
   cur.current = spread;
+  const [, bump] = useState(0);
+  if (!HISTORY.has(spread.id)) HISTORY.set(spread.id, { undo: [], redo: [] });
+  const hist = HISTORY.get(spread.id)!;
+  const pending = useRef<Spread | null>(null);
+
+  // zapamiętuje stan sprzed zmiany (jedna pozycja historii na jeden ruch)
+  function remember(before: Spread = cur.current) {
+    hist.undo.push(structuredClone(before));
+    if (hist.undo.length > HISTORY_MAX) hist.undo.shift();
+    hist.redo = [];
+    bump((n) => n + 1);
+  }
+  // przy przeciąganiu: zapisz stan z początku, a do historii dodaj dopiero, gdy coś się zmieniło
+  const begin = () => (pending.current = structuredClone(cur.current));
+  function commit() {
+    const before = pending.current;
+    pending.current = null;
+    if (before && !same(before, cur.current)) remember(before);
+  }
+  function undo() {
+    const prev = hist.undo.pop();
+    if (!prev) return;
+    hist.redo.push(structuredClone(cur.current));
+    onChange(prev);
+    setSel((k) => (k !== null && k < prev.slots.length ? k : null));
+    bump((n) => n + 1);
+  }
+  function redo() {
+    const next = hist.redo.pop();
+    if (!next) return;
+    hist.undo.push(structuredClone(cur.current));
+    onChange(next);
+    setSel((k) => (k !== null && k < next.slots.length ? k : null));
+    bump((n) => n + 1);
+  }
+  const undoRef = useRef(undo);
+  const redoRef = useRef(redo);
+  undoRef.current = undo;
+  redoRef.current = redo;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       const tg = e.target as HTMLElement | null;
+      const typing = tg?.closest?.("textarea, select, input:not([type=range])");
+      if ((e.metaKey || e.ctrlKey) && !typing && (e.key === "z" || e.key === "Z" || e.key === "y" || e.key === "Y")) {
+        e.preventDefault();
+        if (e.key === "y" || e.key === "Y" || e.shiftKey) redoRef.current();
+        else undoRef.current();
+        return;
+      }
       if (tg?.closest?.("input, textarea, select")) return;
       if ((e.key === "ArrowLeft" || e.key === "PageUp") && nav?.onPrev) nav.onPrev();
       if ((e.key === "ArrowRight" || e.key === "PageDown") && nav?.onNext) nav.onNext();
@@ -100,6 +151,7 @@ export default function SpreadEditor({
     e.preventDefault();
     e.stopPropagation();
     setSel(i);
+    begin();
     const s = cur.current.slots[i];
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     if (cropMode || e.altKey) drag.current = { kind: "crop", i, sx: e.clientX, sy: e.clientY, fx: s.fx ?? 0.5, fy: s.fy ?? 0.45 };
@@ -111,6 +163,7 @@ export default function SpreadEditor({
     e.preventDefault();
     e.stopPropagation();
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    begin();
     drag.current = { kind: "resize", i: sel, corner, sx: e.clientX, sy: e.clientY, start: { ...cur.current.slots[sel].frame } };
   }
 
@@ -203,6 +256,7 @@ export default function SpreadEditor({
   }
 
   function end() {
+    if (drag.current) commit();
     drag.current = null;
     setGuides({ x: [], y: [] });
   }
@@ -222,6 +276,7 @@ export default function SpreadEditor({
     if (w > 2) (w = 2), (h = (w * ratio) / a);
     const cx = s.frame.x + s.frame.w / 2;
     const cy = s.frame.y + s.frame.h / 2;
+    remember();
     setSlot(sel, {
       frame: { x: Math.min(2 - w, Math.max(0, cx - w / 2)), y: Math.min(1 - h, Math.max(0, cy - h / 2)), w, h },
       fx: 0.5,
@@ -234,6 +289,12 @@ export default function SpreadEditor({
     <div className="spe-modal" role="dialog" aria-modal="true" aria-label={t("Edycja rozkładówki", "Edit spread")}>
       <div className="spe-bar">
         <div className="spe-tools">
+          <button type="button" disabled={!hist.undo.length} onClick={undo} title={t("Cofnij (⌘Z / Ctrl+Z)", "Undo (⌘Z / Ctrl+Z)")} aria-label={t("Cofnij", "Undo")}>
+            ↶ {t("Cofnij", "Undo")}
+          </button>
+          <button type="button" disabled={!hist.redo.length} onClick={redo} title={t("Ponów (⇧⌘Z / Ctrl+Y)", "Redo (⇧⌘Z / Ctrl+Y)")} aria-label={t("Ponów", "Redo")}>
+            ↷ {t("Ponów", "Redo")}
+          </button>
           <button type="button" className={cropMode ? "on" : ""} onClick={() => setCropMode(!cropMode)} title={t("Albo przeciągaj z wciśniętym Alt", "Or drag holding Alt")}>
             {cropMode ? t("✓ Przesuwanie kadru", "✓ Moving the crop") : t("Przesuń kadr w ramce", "Move the crop")}
           </button>
@@ -246,20 +307,36 @@ export default function SpreadEditor({
               step={0.02}
               disabled={!s}
               value={s?.zoom ?? 1}
+              onPointerDown={begin}
+              onPointerUp={commit}
+              onKeyDown={() => remember()}
               onChange={(e) => sel !== null && setSlot(sel, { zoom: Number(e.target.value) })}
             />
           </label>
           <button type="button" disabled={!s} onClick={fitToPhoto}>{t("Ramka jak zdjęcie", "Fit frame to photo")}</button>
-          <button type="button" disabled={!s} onClick={() => sel !== null && setSlot(sel, { layer: maxLayer + 1 })}>{t("Na wierzch", "Bring to front")}</button>
-          <button type="button" disabled={!s} onClick={() => sel !== null && setSlot(sel, { layer: minLayer - 1 < 0 ? 0 : minLayer - 1 })}>{t("Pod spód", "Send to back")}</button>
+          <button type="button" disabled={!s} onClick={() => {
+            if (sel === null) return;
+            remember();
+            setSlot(sel, { layer: maxLayer + 1 });
+          }}>{t("Na wierzch", "Bring to front")}</button>
+          <button type="button" disabled={!s} onClick={() => {
+            if (sel === null) return;
+            remember();
+            setSlot(sel, { layer: minLayer - 1 < 0 ? 0 : minLayer - 1 });
+          }}>{t("Pod spód", "Send to back")}</button>
           {isBlurBg(project.bg) && (
-            <button type="button" disabled={!s} onClick={() => s && onChange({ ...spread, bgPhoto: s.photo })}>{t("To zdjęcie w tle", "Use as background")}</button>
+            <button type="button" disabled={!s} onClick={() => {
+              if (!s) return;
+              remember();
+              onChange({ ...spread, bgPhoto: s.photo });
+            }}>{t("To zdjęcie w tle", "Use as background")}</button>
           )}
           <button
             type="button"
             disabled={!s}
             onClick={() => {
               if (sel === null) return;
+              remember();
               onRemovePhoto(sel);
               setSel(null);
             }}
@@ -333,8 +410,8 @@ export default function SpreadEditor({
 
       <p className="spe-help">
         {t(
-          "Przeciągnij zdjęcie, aby je przesunąć (przyciąga się do krawędzi, środka i grzbietu). Narożniki zmieniają rozmiar – z Shift zachowują proporcje. Kadr w ramce przesuniesz przyciskiem „Przesuń kadr” albo z wciśniętym Alt, a suwakiem go powiększysz.",
-          "Drag a photo to move it (it snaps to edges, centre and the spine). Corners resize – hold Shift to keep proportions. Move the crop with “Move the crop” or by holding Alt, and zoom it with the slider.",
+          "Przeciągnij zdjęcie, aby je przesunąć (przyciąga się do krawędzi, środka i grzbietu). Narożniki zmieniają rozmiar – z Shift zachowują proporcje. Kadr w ramce przesuniesz przyciskiem „Przesuń kadr” albo z wciśniętym Alt, a suwakiem go powiększysz. Cmd+Z (Ctrl+Z) cofa ruch, Cmd+Shift+Z ponawia.",
+          "Drag a photo to move it (it snaps to edges, centre and the spine). Corners resize – hold Shift to keep proportions. Move the crop with “Move the crop” or by holding Alt, and zoom it with the slider. Cmd+Z (Ctrl+Z) undoes, Cmd+Shift+Z redoes.",
         )}
       </p>
     </div>
