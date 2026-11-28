@@ -133,14 +133,24 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
     } else setError(t("Nie udało się wysłać – spróbuj ponownie.", "Could not send – try again."));
   }
 
-  if (hidden)
-    return (
-      <button type="button" className="pa-mini" onClick={() => minimize(false)} aria-label={t("Pokaż asystenta Lenslie", "Show the Lenslie assistant")} title={t("Asystent Lenslie", "Lenslie assistant")}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-192.png" alt="" width={48} height={48} />
-        <i aria-hidden="true" />
+  // zamknięty czat: zakładka przy prawej krawędzi – widać logo, po najechaniu płynnie wysuwa się napis
+  const tab = (onClick: () => void) => (
+    <div className="pa pa-tabwrap">
+      <button type="button" className="pa-tab" onClick={onClick} aria-label={t("Zapytaj asystenta Lenslie", "Ask the Lenslie assistant")}>
+        <span className="pa-tab-ico">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon-192.png" alt="" width={30} height={30} />
+          <i aria-hidden="true" />
+        </span>
+        <span className="pa-tab-label">{t("Zapytaj asystenta Lenslie", "Ask the Lenslie assistant")}</span>
       </button>
-    );
+    </div>
+  );
+  if (hidden) return tab(() => {
+    minimize(false);
+    setOpen(true);
+  });
+  if (!open) return tab(() => setOpen(true));
 
   return (
     <div className={open ? "pa pa-open" : "pa"}>
