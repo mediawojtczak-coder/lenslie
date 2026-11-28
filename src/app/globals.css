@@ -3329,7 +3329,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 
 /* Strona główna: pierwszy ekran pod reklamy – konkretna obietnica, przycisk, cena */
 .hero .hero-eyebrow { margin: 0 auto 18px; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--taupe); max-width: none; }
-.hero h1 { max-width: 15em; margin-left: auto; margin-right: auto; margin-bottom: 24px; }
+.hero h1 { max-width: 22em; margin-left: auto; margin-right: auto; margin-bottom: 24px; text-wrap: balance; }
 .hero > p { margin-left: auto; margin-right: auto; margin-bottom: 30px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .hero-cta .btn { padding: 15px 28px; font-size: 1rem; }
