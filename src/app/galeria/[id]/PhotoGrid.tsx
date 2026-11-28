@@ -136,18 +136,19 @@ export default function PhotoGrid({
   const [onlyFavs, setOnlyFavs] = useState(false);
   // Pasek ulubionych pokazujemy dopiero przy zdjęciach, nie na okładce
   const [pastCover, setPastCover] = useState(false);
+  // Obserwator zamiast liczenia przy każdym ruchu palcem – przewijanie zostaje płynne
   useEffect(() => {
-    const check = () => {
-      const bar = document.getElementById("zdjecia");
-      setPastCover(bar ? bar.getBoundingClientRect().top < window.innerHeight * 0.5 : true);
-    };
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    return () => {
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", check);
-    };
+    const bar = document.getElementById("zdjecia");
+    if (!bar || typeof IntersectionObserver === "undefined") {
+      setPastCover(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => setPastCover(e.boundingClientRect.top < window.innerHeight * 0.5),
+      { rootMargin: "0px 0px -50% 0px", threshold: [0, 1] }
+    );
+    io.observe(bar);
+    return () => io.disconnect();
   }, []);
   const [pending, setPending] = useState<string | null>(null);
   const [favError, setFavError] = useState("");
@@ -325,6 +326,7 @@ export default function PhotoGrid({
           src={p.webUrl}
           alt={p.name}
           loading="lazy"
+          decoding="async"
           draggable={downloads !== "none" || p.unlocked}
           onContextMenu={downloads === "none" && !p.unlocked ? (e) => e.preventDefault() : undefined}
         />
