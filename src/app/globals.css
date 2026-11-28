@@ -588,6 +588,11 @@ input:focus { outline: none; border-bottom-color: var(--ink); }
 
 .photo-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .photo-open img { display: block; width: 100%; height: auto; }
+/* Miejsce na zdjęcie, zanim się wczyta (potem prawdziwe proporcje) */
+.photo-open img:not([data-ok]) { aspect-ratio: 3 / 4; background: var(--tile-1, #eee7df); }
+.even-grid .photo-open img:not([data-ok]) { aspect-ratio: auto; }
+/* Pasek ulubionych dopiero przy zdjęciach, nie na okładce */
+html:not(.past-cover) .fav-bar { opacity: 0; pointer-events: none; visibility: hidden; }
 .even-grid .photo-open { height: 100%; }
 .even-grid .photo-open img { height: 100%; object-fit: cover; }
 .p-img { display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in; }

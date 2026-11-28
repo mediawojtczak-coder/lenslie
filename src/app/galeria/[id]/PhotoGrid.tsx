@@ -135,20 +135,24 @@ export default function PhotoGrid({
   const [who, setWho] = useState<string | null>(favorites?.name ?? null);
   const [onlyFavs, setOnlyFavs] = useState(false);
   // Pasek ulubionych pokazujemy dopiero przy zdjęciach, nie na okładce
-  const [pastCover, setPastCover] = useState(false);
-  // Obserwator zamiast liczenia przy każdym ruchu palcem – przewijanie zostaje płynne
+  // Pasek ulubionych chowamy na okładce samą klasą na <html> – bez przerysowywania całej siatki w trakcie przewijania
+  const pastCover = true;
   useEffect(() => {
+    const root = document.documentElement;
     const bar = document.getElementById("zdjecia");
     if (!bar || typeof IntersectionObserver === "undefined") {
-      setPastCover(true);
+      root.classList.add("past-cover");
       return;
     }
     const io = new IntersectionObserver(
-      ([e]) => setPastCover(e.boundingClientRect.top < window.innerHeight * 0.5),
+      ([e]) => root.classList.toggle("past-cover", e.boundingClientRect.top < window.innerHeight * 0.5),
       { rootMargin: "0px 0px -50% 0px", threshold: [0, 1] }
     );
     io.observe(bar);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      root.classList.remove("past-cover");
+    };
   }, []);
   const [pending, setPending] = useState<string | null>(null);
   const [favError, setFavError] = useState("");
@@ -327,6 +331,13 @@ export default function PhotoGrid({
           alt={p.name}
           loading="lazy"
           decoding="async"
+          // Zanim zdjęcie się wczyta, zajmuje miejsce (CSS) – inaczej wszystkie puste miniatury „są w ekranie”
+          // i telefon ściąga oraz rozpakowuje dziesiątki dużych zdjęć naraz, co szarpie przewijanie
+          ref={(el) => {
+            if (el && el.complete) el.dataset.ok = "1";
+          }}
+          onLoad={(e) => (e.currentTarget.dataset.ok = "1")}
+          onError={(e) => (e.currentTarget.dataset.ok = "1")}
           draggable={downloads !== "none" || p.unlocked}
           onContextMenu={downloads === "none" && !p.unlocked ? (e) => e.preventDefault() : undefined}
         />
