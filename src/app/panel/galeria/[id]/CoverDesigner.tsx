@@ -119,15 +119,20 @@ export default function CoverDesigner({
         let canvas = document.createElement("canvas");
         drawCoverPage(canvas, W, H, c, side, img, font);
         if (labFmt === "uk") {
-          // Uwolnij Kolory: pole przodu/tyłu okładki jest ok. 3,8% szersze niż wysokie (pół grzbietu + zgięcie);
-          // projekt zostaje kwadratem przy zewnętrznej krawędzi, a pasek od strony grzbietu ma kolor tła
+          // Uwolnij Kolory 25×25 twarda: pole przodu/tyłu okładki w edytorze ma 308,64 × 286,37 mm
+          // (strona 250 mm + zawinięcie ok. 18 mm dookoła + ok. 40 mm od strony grzbietu).
+          // Projekt 250×250 mm wstawiamy w środek strony, a zawinięcie i grzbiet mają kolor tła.
+          const mm = (v: number) => Math.round((v / 25.4) * 300);
           const out = document.createElement("canvas");
-          out.width = Math.round(H * 1.038);
-          out.height = H;
+          out.width = mm(308.64);
+          out.height = mm(286.37);
           const o = out.getContext("2d")!;
           o.fillStyle = COVER_THEMES.find((x) => x.id === c.theme)?.bg ?? "#ffffff";
-          o.fillRect(0, 0, out.width, H);
-          o.drawImage(canvas, side === "front" ? out.width - W : 0, 0, W, H);
+          o.fillRect(0, 0, out.width, out.height);
+          const face = mm(250);
+          const page = document.createElement("canvas");
+          drawCoverPage(page, face, face, c, side, img, font);
+          o.drawImage(page, side === "front" ? mm(308.64 - 250 - 18.2) : mm(18.2), mm(18.2), face, face);
           canvas = out;
         }
         const blob = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("jpeg"))), "image/jpeg", 0.94));
