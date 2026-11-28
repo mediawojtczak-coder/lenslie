@@ -103,7 +103,14 @@ export default function SpreadEditor({
 
   // gdzie w albumie jest dane zdjęcie
   const where = new Map<string, { spread: number; slot: number }>();
-  project.spreads.forEach((sp, si) => sp.slots.forEach((sl, k) => where.has(sl.photo) || where.set(sl.photo, { spread: si, slot: k })));
+  const uses = new Map<string, number[]>(); // na których rozkładówkach jest zdjęcie (więcej niż jedna = powtórzone)
+  project.spreads.forEach((sp, si) =>
+    sp.slots.forEach((sl, k) => {
+      if (!where.has(sl.photo)) where.set(sl.photo, { spread: si, slot: k });
+      uses.set(sl.photo, [...(uses.get(sl.photo) ?? []), si + 1]);
+    }),
+  );
+  const dupes = [...uses.values()].filter((v) => v.length > 1).length;
   const here = project.spreads.findIndex((x) => x.id === spread.id);
 
   // wstawia zdjęcie do ramki; jeśli jest już w albumie – zamienia je miejscami z tym z ramki
@@ -438,18 +445,29 @@ export default function SpreadEditor({
             ? t("Kliknij zdjęcie, aby wstawić je do zaznaczonej ramki – albo przeciągnij na dowolną ramkę.", "Click a photo to put it in the selected frame – or drag it onto any frame.")
             : t("Przeciągnij zdjęcie na ramkę albo zaznacz ramkę i kliknij zdjęcie.", "Drag a photo onto a frame, or select a frame and click a photo.")}
         </p>
+        <p className="spe-legend">
+          <span><b style={{ background: "#4caf7a" }} />{t("nieużyte", "unused")}</span>
+          <span><b style={{ background: "#c9a87c" }} />{t("na tej rozkładówce", "on this spread")}</span>
+          <span><b style={{ background: "#e0475b" }} />{t("użyte 2× lub więcej", "used 2+ times")}</span>
+        </p>
+        {dupes > 0 && (
+          <p className="spe-dupes">
+            {t(`${dupes} ${dupes === 1 ? "zdjęcie jest" : "zdjęcia są"} w albumie więcej niż raz (czerwona ramka).`, `${dupes} photo${dupes === 1 ? " is" : "s are"} in the album more than once (red frame).`)}
+          </p>
+        )}
         <div className="spe-thumbs">
           {photos.map((n) => {
             const p = byName.get(n);
             if (!p) return null;
             const w = where.get(n);
             const onThis = w?.spread === here;
+            const twice = (uses.get(n)?.length ?? 0) > 1;
             return (
               <button
                 key={n}
                 type="button"
-                className={`spe-thumb${onThis ? " here" : w ? " used" : ""}${s?.photo === n ? " sel" : ""}`}
-                title={w ? (onThis ? t("Na tej rozkładówce – zamieni się miejscami", "On this spread – will swap places") : t(`Na rozkładówce ${w.spread + 1} – zamieni się miejscami`, `On spread ${w.spread + 1} – will swap places`)) : t("Jeszcze nie w albumie", "Not in the album yet")}
+                className={`spe-thumb${onThis ? " here" : w ? " used" : " free"}${twice ? " twice" : ""}${s?.photo === n ? " sel" : ""}`}
+                title={twice ? t(`Użyte ${uses.get(n)!.length} razy – rozkładówki ${uses.get(n)!.join(", ")}`, `Used ${uses.get(n)!.length} times – spreads ${uses.get(n)!.join(", ")}`) : w ? (onThis ? t("Na tej rozkładówce – zamieni się miejscami", "On this spread – will swap places") : t(`Na rozkładówce ${w.spread + 1} – zamieni się miejscami`, `On spread ${w.spread + 1} – will swap places`)) : t("Jeszcze nie w albumie", "Not in the album yet")}
                 draggable
                 onDragStart={(e) => {
                   dragPhoto.current = n;
@@ -464,7 +482,7 @@ export default function SpreadEditor({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.url} alt="" loading="lazy" draggable={false} />
-                {w && <span className="spe-thumb-tag">{onThis ? "●" : w.spread + 1}</span>}
+                {w && <span className="spe-thumb-tag">{twice ? `${uses.get(n)!.length}×` : onThis ? "●" : w.spread + 1}</span>}
               </button>
             );
           })}

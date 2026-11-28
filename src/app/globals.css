@@ -3277,3 +3277,13 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .ui-dark .pa-tab-ico i { border-color: #24201d; }
 @media (max-width: 600px) { .pa.pa-tabwrap { right: 0; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } .pa-tab { height: 50px; } }
 @media (prefers-reduced-motion: reduce) { .pa-tab, .pa-tab-label { transition: none; } }
+.spe-thumb.twice { border-color: #e0475b; }
+.spe-thumb.twice .spe-thumb-tag { background: #e0475b; color: #fff; }
+.spe-dupes { margin: 0 12px 8px; padding: 6px 9px; border-radius: 6px; background: rgba(224, 71, 91, .16); color: #f3b3bc; font-size: .72rem; line-height: 1.4; }
+.spe-thumb.free { border-color: #4caf7a; }
+.spe-thumb { display: block; width: 100%; height: auto; aspect-ratio: auto; }
+.spe-thumb::before { content: ""; display: block; padding-top: 100%; }
+.spe-thumb img { position: absolute; inset: 0; }
+@media (max-width: 900px) { .spe-thumb { width: 64px; } }
+.spe-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 12px 8px; font-size: .7rem; color: #a59d95; }
+.spe-legend b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
