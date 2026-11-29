@@ -1,4 +1,15 @@
 {
-  "regions": ["dub1"],
-  "crons": [{ "path": "/api/cron/codziennie", "schedule": "0 5 * * *" }]
+  "regions": [
+    "dub1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/codziennie",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/mailing",
+      "schedule": "*/10 * * * *"
+    }
+  ]
 }

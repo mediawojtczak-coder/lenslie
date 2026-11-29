@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 type N = { pl: number; en: number; all: number };
-type Counts = { consent: N; everyone: N };
+type Item = { id: string; subject: string; sendAt: string; status: string; audience: string; everyone: boolean; result: { recipients: number; sent: number; failed: number } | null };
+type Counts = { consent: N; everyone: N; mailings?: Item[] };
 
 // Gotowe treści do wstawienia
 const PRESETS: Record<string, { subject: string; title: string; body: string; image: string; buttonLabel: string; buttonUrl: string }> = {
@@ -26,13 +27,16 @@ export default function MailingForm() {
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState("");
   const [serviceOk, setServiceOk] = useState(false);
-  const [err, setErr] = useState("");
-
-  useEffect(() => {
+  const [when, setWhen] = useState("");
+  const reload = () =>
     fetch("/api/admin/mailing")
       .then((r) => r.json())
       .then((d) => setCounts(d))
       .catch(() => undefined);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    reload();
   }, []);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -42,15 +46,31 @@ export default function MailingForm() {
   const everyone = f.scope === "everyone";
   const n = counts ? (everyone ? counts.everyone : counts.consent)[f.audience as keyof N] : 0;
 
-  async function go(mode: "test" | "send") {
+  async function cancel(id: string) {
+    setBusy(true);
+    await fetch("/api/admin/mailing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "cancel", id }) }).catch(() => undefined);
+    await reload();
+    setBusy(false);
+  }
+
+  async function go(mode: "test" | "send" | "schedule") {
     setBusy(true);
     setErr("");
     setMsg(mode === "send" ? `Wysyłam do ${n} osób… nie zamykaj strony.` : "");
     try {
-      const res = await fetch("/api/admin/mailing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, mode, serviceOk }) });
+      const res = await fetch("/api/admin/mailing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, mode, serviceOk, sendAt: when ? new Date(when).toISOString() : "" }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error ?? "Błąd wysyłki");
-      setMsg(mode === "test" ? (d.ok ? "Test wysłany na Twój adres." : "Nie udało się wysłać testu.") : `Wysłano ${d.sent} z ${d.total}${d.failed ? ` (błędy: ${d.failed})` : ""}.`);
+      setMsg(
+        mode === "test"
+          ? d.ok
+            ? "Test wysłany na Twój adres."
+            : "Nie udało się wysłać testu."
+          : mode === "schedule"
+            ? `Zaplanowano na ${new Date(d.scheduled).toLocaleString("pl-PL", { dateStyle: "long", timeStyle: "short" })}. Odbiorców policzymy w chwili wysyłki.`
+            : `Wysłano ${d.sent} z ${d.total}${d.failed ? ` (błędy: ${d.failed})` : ""}.`,
+      );
+      if (mode !== "test") reload();
       setConfirm(false);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Błąd");
@@ -140,7 +160,59 @@ export default function MailingForm() {
           </button>
         )}
       </div>
+      <div className="pp-order-actions mailing-when">
+        <label>
+          Albo zaplanuj na dzień i godzinę
+          <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        </label>
+        <button type="button" className="inv-btn" disabled={busy || !when || (everyone && !serviceOk)} onClick={() => go("schedule")}>
+          Zaplanuj wysyłkę
+        </button>
+      </div>
       {msg && <p className="success">{msg}</p>}
+      {counts?.mailings && counts.mailings.length > 0 && (
+        <div className="table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Kiedy</th>
+                <th>Temat</th>
+                <th>Do kogo</th>
+                <th>Stan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {counts.mailings.map((m) => (
+                <tr key={m.id}>
+                  <td data-l="Kiedy">{new Date(m.sendAt).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                  <td data-l="Temat" className="wrap">
+                    {m.subject}
+                  </td>
+                  <td data-l="Do kogo">
+                    {m.audience === "en" ? "EN" : m.audience === "all" ? "PL+EN" : "PL"} · {m.everyone ? "wszystkie konta" : "ze zgodą"}
+                  </td>
+                  <td data-l="Stan">
+                    {m.status === "scheduled" ? (
+                      <>
+                        zaplanowany{" "}
+                        <button type="button" className="as-link danger" disabled={busy} onClick={() => cancel(m.id)}>
+                          anuluj
+                        </button>
+                      </>
+                    ) : m.status === "sent" ? (
+                      `wysłano ${m.result?.sent ?? 0}/${m.result?.recipients ?? 0}`
+                    ) : m.status === "sending" ? (
+                      "wysyłanie…"
+                    ) : (
+                      "anulowany"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {err && (
         <p className="error" role="alert">
           {err}

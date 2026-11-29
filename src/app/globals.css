@@ -3451,3 +3451,6 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .news-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; border: 1px solid var(--hair); border-radius: 12px; padding: 12px 16px; margin: 0 0 18px; font-size: .9rem; }
 .news-ask p { margin: 0; flex: 1 1 320px; }
 .news-ask .btn { padding: 8px 16px; }
+.mailing-when { margin-top: 10px; align-items: flex-end; }
+.mailing-when label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
+.mailing-when input { margin: 0; }
