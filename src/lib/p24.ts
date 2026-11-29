@@ -29,6 +29,7 @@ export type ProductAction =
   | { action: "product"; product: "faces"; uid: string; galleryId: string }
   | { action: "product"; product: "album"; uid: string; months: number }
   | { action: "product"; product: "print"; uid: string; orderId: string }
+  | { action: "product"; product: "photoprint"; uid: string; orderId: string }
   | { action: "product"; product: "pro"; uid: string; tier: import("@/lib/pro-plans").ProTierId; months: number; upgrade?: boolean }
   | { action: "product"; product: "domain"; uid: string; host: string; renew?: boolean };
 

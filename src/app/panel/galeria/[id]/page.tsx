@@ -45,6 +45,7 @@ import YouTubeCard from "./YouTubeCard";
 import { ytAllowed } from "@/lib/youtube";
 import { getProSub, proActive, proTier, proName, proBytes, proUsedBytes } from "@/lib/pro";
 import type { PlanId } from "@/lib/plans";
+import PhotoPrintsTab from "./PhotoPrintsTab";
 
 export const dynamic = "force-dynamic";
 
@@ -138,6 +139,8 @@ export default async function ZarzadzanieGalerii({
     { key: "wybory", label: meta?.sale?.enabled ? L("Zamówienia klientów", "Client orders") : L("Wybory klientów", "Client selections"), count: selectionCount ?? 0 },
     ...(albumAllowed(user?.email) ? [{ key: "album", label: L("Album", "Album"), count: null }] : []),
     { key: "sprzedaz", label: L("Sprzedaż zdjęć", "Photo sales"), count: null },
+    // odbitki 10×15 – tylko w polskiej wersji
+    ...(lang === "pl" ? [{ key: "odbitki", label: "Odbitki 10×15", count: null }] : []),
     { key: "powitanie", label: L("Wiadomość powitalna", "Welcome message"), count: null },
     { key: "notatka", label: L("Notatka", "Note"), count: null },
     { key: "statystyki", label: L("Statystyki", "Statistics"), count: null },
@@ -279,6 +282,32 @@ export default async function ZarzadzanieGalerii({
               photoCount={photos.length}
             />
           </>
+        ) : tab === "odbitki" && lang === "pl" ? (
+          await (async () => {
+            const sels = await supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false });
+            const selections = ((sels.data ?? []) as { id: string; client_name: string | null; photos: string[] | null }[])
+              .filter((s) => (s.photos ?? []).length > 0)
+              .map((s) => ({ id: s.id, name: s.client_name ?? "", photos: s.photos ?? [] }));
+            const blocked =
+              meta?.lang === "en"
+                ? "Galeria jest po angielsku – odbitki może zamówić tylko klient polskiej galerii."
+                : meta?.sale?.enabled
+                  ? "W tej galerii działa sprzedaż zdjęć, więc klient nie może sam zamawiać odbitek (dostałby czyste zdjęcia przed zapłatą). Ty możesz zamówić odbitki poniżej."
+                  : meta?.watermark?.enabled
+                    ? "W tej galerii jest znak wodny, więc klient nie może sam zamawiać odbitek. Ty możesz zamówić odbitki poniżej."
+                    : null;
+            return (
+              <PhotoPrintsTab
+                id={id}
+                photos={photos.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))}
+                selections={selections}
+                clientOn={Boolean(meta?.prints?.client)}
+                blocked={blocked}
+                balance={balance}
+                billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
+              />
+            );
+          })()
         ) : tab === "notatka" ? (
           <WelcomeCard id={id} welcome={meta?.note ?? ""} field="note" />
         ) : tab === "powitanie" ? (

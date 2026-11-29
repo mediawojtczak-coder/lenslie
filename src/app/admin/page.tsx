@@ -38,6 +38,8 @@ import { getReminders } from "@/lib/reminders";
 import { getAlbumSub, albumActive, ALBUM_PRICES } from "@/lib/albums";
 import { listTokens } from "@/lib/lr";
 import { listPrintOrders, zipDownloadUrl } from "@/lib/print";
+import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
+import PhotoPrintZip from "./PhotoPrintZip";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +136,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     const tier = proTier(s.tier);
     return sum + (tier ? (s.months === 12 ? tier.yearly / 12 : tier.monthly) : 0);
   }, 0);
+  const photoPrints = await listPhotoPrintOrders().catch(() => []);
   const printLinks = new Map(await Promise.all(printOrders.map(async (o) => [o.id, await zipDownloadUrl(o.id).catch(() => "")] as const)));
   const albumPaid = addons.filter((a) => albumActive(a.sub)).length;
   const albumFree = addons.filter((a) => a.sub.freeGallery).length;
@@ -255,7 +258,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   for (const o of allOrders) {
     if (o.status !== "paid" || !o.galleryId) continue;
     const a = o.action as { action: string; product?: string };
-    const cat = ["choose", "upgrade", "extend"].includes(a.action) ? "plan" : a.product === "print" ? "print" : "addons";
+    const cat = ["choose", "upgrade", "extend"].includes(a.action) ? "plan" : a.product === "print" || a.product === "photoprint" ? "print" : "addons";
     addPaid(o.galleryId, o.amount / 100, cat, o.byClient ? "client" : "p24");
   }
   const wallets = new Map<string, WalletEntry[]>(walletList);
@@ -713,6 +716,76 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
         )}
         <p className="hint-inline">Przy zmianie na „Wysłane” fotograf dostaje maila z numerem przesyłki. Link do plików jest ważny 7 dni od otwarcia tej strony.</p>
+      </details>
+
+      <details className="settings-card admin-sec" id="odbitki">
+        <summary>
+          <h2>Zamówienia odbitek 10×15</h2>
+        </summary>
+        {photoPrints.length === 0 ? (
+          <p className="hint-inline">Brak zamówień. Odbitki zamawia fotograf (zakładka „Odbitki” galerii) albo klient w galerii, jeśli fotograf na to pozwolił. 1 zł/szt., min. 20, powyżej 500 szt. rabat 10%, wysyłka 15 zł.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Odbitki</th>
+                  <th>Kwota</th>
+                  <th>Wysyłka</th>
+                  <th>Pliki</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {photoPrints.map((o) => (
+                  <tr key={o.id}>
+                    <td data-l="Data">{fmtDate(o.paidAt ?? o.createdAt)}</td>
+                    <td data-l="Odbitki" className="wrap">
+                      {o.count} szt. · {o.items.length} zdjęć · papier {PAPER_LABEL[o.paper]} · „{o.title}”
+                      <br />
+                      <small>
+                        {o.by === "client" ? "klient galerii" : "fotograf"}: {o.email}
+                      </small>
+                    </td>
+                    <td data-l="Kwota">
+                      {o.price.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł
+                      {o.discount > 0 && (
+                        <>
+                          <br />
+                          <small>rabat −{o.discount.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł</small>
+                        </>
+                      )}
+                    </td>
+                    <td data-l="Wysyłka" className="wrap">
+                      Paczkomat {o.shipping.locker}
+                      <br />
+                      <small>
+                        {o.shipping.name}, {o.shipping.phone}, {o.shipping.email}
+                      </small>
+                    </td>
+                    <td data-l="Pliki">
+                      <PhotoPrintZip id={o.id} />
+                    </td>
+                    <td data-l="Status" className="wrap">
+                      <form method="post" action="/api/admin/photo-prints" className="inv-cell">
+                        <input type="hidden" name="id" value={o.id} />
+                        <select name="status" defaultValue={o.status} className="plain-select" style={{ margin: 0 }}>
+                          <option value="paid">Opłacone – do zamówienia</option>
+                          <option value="ordered">Zamówione w drukarni</option>
+                          <option value="sent">Wysłane</option>
+                        </select>
+                        <input name="tracking" defaultValue={o.tracking ?? ""} placeholder="Nr przesyłki InPost" style={{ margin: 0 }} />
+                        <button type="submit" className="inv-btn">Zapisz</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="hint-inline">ZIP zawiera oryginały; nazwa pliku zaczyna się od liczby sztuk (np. „003_2szt_…” = 2 odbitki). Przy zmianie na „Wysłane” zamawiający dostaje maila z numerem przesyłki.</p>
       </details>
 
       <details className="settings-card admin-sec" id="pro">

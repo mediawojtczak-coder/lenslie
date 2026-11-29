@@ -1,0 +1,20 @@
+// Cennik odbitek 10×15 (tylko wersja polska) – wspólny dla panelu, galerii klienta i serwera.
+export const PHOTO_PRINT_UNIT = 1; // zł za odbitkę
+export const PHOTO_PRINT_MIN = 20; // minimalne zamówienie (sztuk)
+export const PHOTO_PRINT_DISCOUNT_FROM = 501; // „powyżej 500 odbitek”
+export const PHOTO_PRINT_DISCOUNT = 0.1; // 10% rabatu
+export const PHOTO_PRINT_SHIPPING = 15; // InPost do paczkomatu
+export const PHOTO_PRINT_MAX = 3000; // zabezpieczenie przed pomyłką
+export const PHOTO_PRINT_MAX_COPIES = 50; // odbitek jednego zdjęcia
+export const PHOTO_PRINT_SIZE = "10×15";
+export type PhotoPaper = "blysk" | "mat";
+export const PAPER_LABEL: Record<PhotoPaper, string> = { blysk: "błyszczący", mat: "matowy" };
+
+export function photoPrintPrice(count: number) {
+  const subtotal = count * PHOTO_PRINT_UNIT;
+  const discount = count >= PHOTO_PRINT_DISCOUNT_FROM ? Math.round(subtotal * PHOTO_PRINT_DISCOUNT * 100) / 100 : 0;
+  const prints = Math.round((subtotal - discount) * 100) / 100;
+  return { count, subtotal, discount, prints, shipping: PHOTO_PRINT_SHIPPING, total: Math.round((prints + PHOTO_PRINT_SHIPPING) * 100) / 100 };
+}
+
+export const zl = (n: number) => `${n.toLocaleString("pl-PL", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} zł`;

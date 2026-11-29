@@ -52,6 +52,8 @@ export type GalleryMeta = {
   guest?: GuestLink;
   // Sprzedaż zdjęć: pakiet w cenie sesji i dopłata za dodatkowe zdjęcia
   sale?: Sale;
+  // Odbitki 10×15 (tylko PL): czy klient może sam zamówić odbitki w galerii
+  prints?: { client?: boolean };
   // Limit wyboru ulubionych (np. 60 zdjęć do albumu)
   pickLimit?: { max: number; label: string };
   // Filmy (oryginały w videos/<id>/, podgląd w Cloudflare Stream) – wyświetlane na górze galerii

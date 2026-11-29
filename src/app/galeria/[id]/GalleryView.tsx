@@ -22,6 +22,7 @@ import { cardSales, ownerCardCur } from "@/lib/stripe-connect";
 import type { SaleInfo } from "./PhotoGrid";
 import VideoSection, { type ClientVideo } from "./VideoSection";
 import FaceSearch from "./FaceSearch";
+import PrintsButton from "./PrintsButton";
 import ExtendAccess from "./ExtendAccess";
 import { clientExtendOffer } from "@/lib/client-extend";
 import { refreshVideos, signedVideoUrl, iframeUrl } from "@/lib/videos";
@@ -250,6 +251,9 @@ export default async function GalleryView({
         <div className="g-bar-actions">
           {!preview && meta?.faces?.enabled && meta.faces.paid && (meta.faces.indexed ?? 0) > 0 && visible.length > 0 && (
             <FaceSearch galleryId={id} guestToken={mode === "guest" ? meta.guest?.token : undefined} lang={lang} />
+          )}
+          {!preview && mode === "client" && lang === "pl" && meta?.lang !== "en" && meta?.prints?.client && !meta?.sale?.enabled && !meta?.watermark?.enabled && visible.length > 0 && (
+            <PrintsButton galleryId={id} photos={visible.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))} favorites={favorites?.photos ?? []} />
           )}
           {visible.length > 1 && <SlideshowButton lang={lang} />}
           {visible.length > 0 && downloads !== "none" && (

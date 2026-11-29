@@ -132,6 +132,10 @@ export default function PhotoGrid({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
   const [favs, setFavs] = useState<Set<string>>(new Set(favorites?.photos ?? []));
+  // aktualne ulubione dla okna „Zamów odbitki”
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("lenslie:favs", { detail: [...favs] }));
+  }, [favs]);
   const [who, setWho] = useState<string | null>(favorites?.name ?? null);
   const [onlyFavs, setOnlyFavs] = useState(false);
   // Pasek ulubionych pokazujemy dopiero przy zdjęciach, nie na okładce
