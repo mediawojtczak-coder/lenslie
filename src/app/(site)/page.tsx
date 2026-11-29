@@ -155,6 +155,24 @@ export default async function Home() {
         <DeviceShowcase photos={devicePhotos} title={showcaseTitle} lang={lang} />
       </section>
 
+      {lang === "pl" && (
+        <section className="home-promo" aria-labelledby="promo-odbitki">
+          <Link href="/odbitki" className="home-promo-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/odbitki/odbitki-10x15.jpg" alt="Odbitki 10×15 zdjęć ślubnych" width={1600} height={1100} loading="lazy" decoding="async" />
+            <div className="home-promo-text">
+              <p className="home-promo-kicker">Nowość · Odbitki 10×15</p>
+              <h2 id="promo-odbitki">Twoi klienci zamawiają odbitki prosto z galerii</h2>
+              <p>Klient zaznacza zdjęcia i płaci BLIK-iem, a my drukujemy i wysyłamy InPostem. Ty dostajesz 10% na saldo – albo sprzedajesz odbitki sam, po swojej cenie.</p>
+              <p className="home-promo-price">
+                <b>1 zł</b> <span>za odbitkę</span>
+              </p>
+              <span className="home-promo-link">Zobacz, jak to działa →</span>
+            </div>
+          </Link>
+        </section>
+      )}
+
       <section className="home-pricing" id="cennik">
         <h2>{t("Prosty cennik", "Simple pricing")}</h2>
         <p>{t("Płacisz tylko za galerie, które oddajesz klientom. Bez abonamentu.", "Pay only for the galleries you deliver. No subscription.")}</p>
