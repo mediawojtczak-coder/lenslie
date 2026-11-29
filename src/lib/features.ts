@@ -2,7 +2,7 @@
 // Teksty po polsku i angielsku: [pl, en].
 
 export type L = [string, string];
-export type FeatureVisual = "album" | "print" | "lightroom" | "qr" | "sale" | "portfolio" | "booking" | "video" | "themes" | "domain" | "faces" | "app";
+export type FeatureVisual = "album" | "print" | "prints" | "lightroom" | "qr" | "sale" | "portfolio" | "booking" | "video" | "themes" | "domain" | "faces" | "app";
 
 export type Feature = {
   slug: string;
@@ -478,6 +478,15 @@ export const FEATURES: Feature[] = [
 ];
 
 // Na stronie głównej również „Znajdź siebie” (ma własną stronę)
+// Odbitki 10×15 (tylko po polsku) – karta na stronie głównej, prowadzi do /odbitki
+export const PRINTS_CARD = {
+  href: "/odbitki",
+  visual: "prints" as FeatureVisual,
+  title: ["Odbitki 10×15", "Photo prints"] as L,
+  text: ["Klient zamawia odbitki prosto z galerii, a Ty dostajesz 10% na saldo – albo sprzedajesz sam.", "Clients order prints right from the gallery."] as L,
+  price: ["1 zł za odbitkę", "from PLN 1"] as L,
+};
+
 export const FIND_ME_CARD = {
   href: "/znajdz-siebie",
   visual: "faces" as FeatureVisual,

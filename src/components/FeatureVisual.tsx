@@ -30,6 +30,13 @@ export default function FeatureVisual({ visual, lang, small = false }: { visual:
           <img src="/album/druk-hero.jpg" alt="" className="fv-photo" />
         </div>
       );
+    case "prints":
+      return (
+        <div className={cls} aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/odbitki/odbitki-10x15.jpg" alt="" className="fv-photo" />
+        </div>
+      );
     case "lightroom":
       return (
         <div className={cls} aria-hidden="true">

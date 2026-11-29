@@ -1,7 +1,7 @@
 import Link from "@/components/SiteLink";
 import { usdify } from "@/lib/lang";
 import { localizeEnPrice, type Cur } from "@/lib/foreign-prices";
-import { FEATURES, FIND_ME_CARD, type L } from "@/lib/features";
+import { FEATURES, FIND_ME_CARD, PRINTS_CARD, type L } from "@/lib/features";
 import FeatureVisual from "@/components/FeatureVisual";
 
 // Strona główna: „Więcej niż galeria” – karty funkcji z linkami do stron reklamowych
@@ -9,7 +9,11 @@ export default function FeatureCards({ lang, cur = null }: { lang: "pl" | "en"; 
   // wersja angielska z kartą: ceny w walucie odwiedzającego; druk albumów (polska drukarnia) ukryty
   const t = (x: L) => (lang === "en" ? (cur ? localizeEnPrice(x[1], cur) : usdify(x[1])) : x[0]);
   const cards = [
-    ...FEATURES.filter((f) => !(lang === "en" && f.slug === "druk-albumow")).map((f) => ({ href: `/funkcje/${f.slug}`, visual: f.visual, ...f.card })),
+    ...FEATURES.filter((f) => !(lang === "en" && f.slug === "druk-albumow")).flatMap((f) => {
+      const card = { href: `/funkcje/${f.slug}`, visual: f.visual, ...f.card };
+      // odbitki 10×15 (tylko PL) zaraz po sprzedaży zdjęć
+      return lang === "pl" && f.slug === "sprzedaz-zdjec" ? [card, { href: PRINTS_CARD.href, visual: PRINTS_CARD.visual, title: PRINTS_CARD.title, text: PRINTS_CARD.text, price: PRINTS_CARD.price }] : [card];
+    }),
     { href: FIND_ME_CARD.href, visual: FIND_ME_CARD.visual, title: FIND_ME_CARD.title, text: FIND_ME_CARD.text, price: FIND_ME_CARD.price },
   ];
   return (
