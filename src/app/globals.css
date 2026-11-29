@@ -3392,10 +3392,14 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .fav-mark.print { color: var(--ink); font-size: .78rem; font-weight: 600; padding: 3px 8px; min-width: 0; width: auto; border-radius: 999px; }
 .pp-count { margin-left: 2px; background: var(--ink); color: #fff; font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; }
 /* Odbitki: sprzedaż przez fotografa */
-.pp-modes { margin: 14px 0 6px; }
-.pp-modes label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.pp-modes label span { display: flex; flex-direction: column; gap: 3px; }
-.pp-modes small { color: var(--taupe); line-height: 1.45; }
+.pp-modes { margin: 16px 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pp-modes > label { display: flex; gap: 12px; align-items: flex-start; text-align: left; cursor: pointer; border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; margin: 0; }
+.pp-modes > label.on { border-color: var(--gold, #b08d57); }
+.pp-modes > label input { flex: none; width: auto; margin: 3px 0 0; accent-color: var(--gold, #b08d57); }
+.pp-modes > label > span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pp-modes strong { font-weight: 500; }
+.pp-modes small { color: var(--taupe); line-height: 1.5; font-size: .82rem; }
+@media (max-width: 760px) { .pp-modes { grid-template-columns: 1fr; } }
 .pp-own { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .pp-own .invoice-grid { width: 100%; }
 .pp-method-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto auto; gap: 8px; align-items: center; width: 100%; }

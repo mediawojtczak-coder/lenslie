@@ -97,7 +97,7 @@ export default function PhotoPrintsTab({
               <span>{on ? "Włączone – klient może zamawiać odbitki w tej galerii" : "Pozwól klientowi zamawiać odbitki w tej galerii"}</span>
             </label>
 
-            <div className="option-list pp-modes">
+            <div className="pp-modes" role="radiogroup" aria-label="Kto drukuje odbitki">
               <label className={mode === "lenslie" ? "on" : ""}>
                 <input type="radio" name="pp-mode" checked={mode === "lenslie"} disabled={busy} onChange={() => save({ mode: "lenslie" })} />
                 <span>
