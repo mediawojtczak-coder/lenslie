@@ -9,10 +9,49 @@ export default function PrintsButton({ galleryId, photos, favorites }: { gallery
   const [favs, setFavs] = useState(favorites);
   const [open, setOpen] = useState(false);
   const [paid, setPaid] = useState(false);
+  // koszyk odbitek zbierany przyciskiem „Odbitka” w powiększeniu zdjęcia
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const cartKey = `lenslie-odbitki-${galleryId}`;
+  const saveCart = (c: Record<string, number>) => {
+    setCart(c);
+    try {
+      sessionStorage.setItem(cartKey, JSON.stringify(c));
+    } catch {
+      /* bez pamięci przeglądarki */
+    }
+    window.dispatchEvent(new CustomEvent("lenslie:print-cart", { detail: c }));
+  };
 
   useEffect(() => {
     const on = (e: Event) => setFavs((e as CustomEvent<string[]>).detail ?? []);
     window.addEventListener("lenslie:favs", on);
+    let start: Record<string, number> = {};
+    try {
+      start = JSON.parse(sessionStorage.getItem(cartKey) ?? "{}") ?? {};
+    } catch {
+      /* brak */
+    }
+    setCart(start);
+    window.dispatchEvent(new CustomEvent("lenslie:print-cart", { detail: start }));
+    // zaznaczenie / odznaczenie zdjęcia do odbitek z siatki albo z powiększenia
+    const add = (e: Event) => {
+      const { name, qty } = (e as CustomEvent<{ name: string; qty: number }>).detail;
+      setCart((c) => {
+        const next = { ...c };
+        if (qty > 0) next[name] = Math.min(50, qty);
+        else delete next[name];
+        try {
+          sessionStorage.setItem(cartKey, JSON.stringify(next));
+        } catch {
+          /* bez pamięci przeglądarki */
+        }
+        setTimeout(() => window.dispatchEvent(new CustomEvent("lenslie:print-cart", { detail: next })), 0);
+        return next;
+      });
+    };
+    const openIt = () => show();
+    window.addEventListener("lenslie:print-set", add);
+    window.addEventListener("lenslie:print-open", openIt);
     // powrót z płatności
     const u = new URL(window.location.href);
     if (u.searchParams.get("odbitki") === "ok") {
@@ -20,8 +59,14 @@ export default function PrintsButton({ galleryId, photos, favorites }: { gallery
       u.searchParams.delete("odbitki");
       window.history.replaceState(null, "", u.toString());
     }
-    return () => window.removeEventListener("lenslie:favs", on);
+    return () => {
+      window.removeEventListener("lenslie:favs", on);
+      window.removeEventListener("lenslie:print-set", add);
+      window.removeEventListener("lenslie:print-open", openIt);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const inCart = Object.values(cart).reduce((a, b) => a + b, 0);
 
   const show = () => {
     setOpen(true);
@@ -41,6 +86,7 @@ export default function PrintsButton({ galleryId, photos, favorites }: { gallery
           <path d="m6 13 3-3 3 3 2-2 3 3" />
         </svg>
         <span>Odbitki</span>
+        {inCart > 0 && <b className="pp-count">{inCart}</b>}
       </button>
       <dialog ref={ref} className="modal pp-modal" onClose={() => setOpen(false)} aria-labelledby="pp-title">
         <div className="modal-body">
@@ -53,6 +99,8 @@ export default function PrintsButton({ galleryId, photos, favorites }: { gallery
               photos={photos}
               presets={[{ label: "Moje ulubione", names: favs }]}
               initial={favs.length >= 1 ? favs : undefined}
+              initialQty={cart}
+              onChange={saveCart}
               onCancel={close}
             />
           )}

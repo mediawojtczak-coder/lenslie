@@ -1,4 +1,5 @@
-import { getPhotoPrintOrder, savePhotoPrintOrder, zl, PAPER_LABEL, PHOTO_PRINT_SIZE } from "@/lib/photo-prints";
+import { getPhotoPrintOrder, savePhotoPrintOrder, zl, PAPER_LABEL, PHOTO_PRINT_SIZE, PHOTO_PRINT_COMMISSION } from "@/lib/photo-prints";
+import { addEntries } from "@/lib/wallet";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { pushAdmins } from "@/lib/admin-push";
 import { getOwnerContact } from "@/lib/profiles";
@@ -9,7 +10,14 @@ export async function photoPrintPaid(orderId: string) {
   if (!o || o.status !== "draft") return;
   o.status = "paid";
   o.paidAt = new Date().toISOString();
+  // zamówienie klienta: 10% wartości odbitek (bez wysyłki) na saldo fotografa w Lenslie
+  if (o.by === "client") o.commission = Math.round((o.subtotal - o.discount) * PHOTO_PRINT_COMMISSION * 100) / 100;
   await savePhotoPrintOrder(o);
+  if (o.commission && o.commission > 0) {
+    await addEntries(o.uid, [
+      { type: "bonus", amount: Math.round(o.commission * 100), description: `Prowizja 10% za odbitki zamówione przez klienta – „${o.title}”`, ref: o.id },
+    ]).catch((e) => console.error("Prowizja odbitek:", e));
+  }
 
   const who = o.by === "client" ? `klient galerii (${o.email})` : `fotograf (${o.email})`;
   const what = `${o.count} odbitek ${PHOTO_PRINT_SIZE}, papier ${PAPER_LABEL[o.paper]}, ${o.items.length} zdjęć – „${o.title}”`;
@@ -55,7 +63,11 @@ export async function photoPrintPaid(orderId: string) {
         subject: `Klient zamówił odbitki z galerii „${o.title}”`,
         html: emailLayout(
           "Twój klient zamówił odbitki",
-          [`Klient (${o.email}) zamówił ${o.count} odbitek ${PHOTO_PRINT_SIZE} z galerii „${o.title}”.`, "Druk i wysyłkę przygotuje Lenslie – nie musisz nic robić."],
+          [
+            `Klient (${o.email}) zamówił ${o.count} odbitek ${PHOTO_PRINT_SIZE} z galerii „${o.title}”.`,
+            o.commission ? `Na Twoje saldo w Lenslie dopisaliśmy prowizję 10%: ${zl(o.commission)}. Możesz nią zapłacić za kolejne galerie.` : "",
+            "Druk i wysyłkę przygotuje Lenslie – nie musisz nic robić.",
+          ].filter(Boolean),
           { label: "Otwórz galerię", url: `${siteUrl()}/panel/galeria/${o.galleryId}?tab=odbitki` },
         ),
       }).catch(() => undefined);

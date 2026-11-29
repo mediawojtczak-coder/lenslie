@@ -140,7 +140,7 @@ export default async function ZarzadzanieGalerii({
     ...(albumAllowed(user?.email) ? [{ key: "album", label: L("Album", "Album"), count: null }] : []),
     { key: "sprzedaz", label: L("Sprzedaż zdjęć", "Photo sales"), count: null },
     // odbitki 10×15 – tylko w polskiej wersji
-    ...(lang === "pl" ? [{ key: "odbitki", label: "Odbitki 10×15", count: null }] : []),
+    ...(lang === "pl" && isAdminEmail(user?.email) ? [{ key: "odbitki", label: "Odbitki 10×15", count: null }] : []),
     { key: "powitanie", label: L("Wiadomość powitalna", "Welcome message"), count: null },
     { key: "notatka", label: L("Notatka", "Note"), count: null },
     { key: "statystyki", label: L("Statystyki", "Statistics"), count: null },
@@ -282,7 +282,7 @@ export default async function ZarzadzanieGalerii({
               photoCount={photos.length}
             />
           </>
-        ) : tab === "odbitki" && lang === "pl" ? (
+        ) : tab === "odbitki" && lang === "pl" && isAdminEmail(user?.email) ? (
           await (async () => {
             const sels = await supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false });
             const selections = ((sels.data ?? []) as { id: string; client_name: string | null; photos: string[] | null }[])

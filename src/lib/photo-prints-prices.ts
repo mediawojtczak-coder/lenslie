@@ -6,6 +6,7 @@ export const PHOTO_PRINT_DISCOUNT = 0.1; // 10% rabatu
 export const PHOTO_PRINT_SHIPPING = 15; // InPost do paczkomatu
 export const PHOTO_PRINT_MAX = 3000; // zabezpieczenie przed pomyłką
 export const PHOTO_PRINT_MAX_COPIES = 50; // odbitek jednego zdjęcia
+export const PHOTO_PRINT_COMMISSION = 0.1; // 10% wartości odbitek (bez wysyłki) dla fotografa, gdy zamawia klient
 export const PHOTO_PRINT_SIZE = "10×15";
 export type PhotoPaper = "blysk" | "mat";
 export const PAPER_LABEL: Record<PhotoPaper, string> = { blysk: "błyszczący", mat: "matowy" };

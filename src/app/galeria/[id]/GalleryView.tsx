@@ -196,6 +196,9 @@ export default async function GalleryView({
     favorites = { name: sel?.client_name ?? null, photos: order?.photos ?? sel?.photos ?? [] };
   }
 
+  // Odbitki 10×15 zamawiane przez klienta (tylko PL; fotograf musi je włączyć; nie przy sprzedaży ani znaku wodnym)
+  const printsOn = !preview && mode === "client" && lang === "pl" && meta?.lang !== "en" && Boolean(meta?.prints?.client) && !meta?.sale?.enabled && !meta?.watermark?.enabled && visible.length > 0;
+
   // Galeria ze sprzedażą: pakiet, stan zamówienia i dane do wpłaty
   let sale: SaleInfo | null = null;
   if (selling && favorites) {
@@ -252,7 +255,7 @@ export default async function GalleryView({
           {!preview && meta?.faces?.enabled && meta.faces.paid && (meta.faces.indexed ?? 0) > 0 && visible.length > 0 && (
             <FaceSearch galleryId={id} guestToken={mode === "guest" ? meta.guest?.token : undefined} lang={lang} />
           )}
-          {!preview && mode === "client" && lang === "pl" && meta?.lang !== "en" && meta?.prints?.client && !meta?.sale?.enabled && !meta?.watermark?.enabled && visible.length > 0 && (
+          {printsOn && (
             <PrintsButton galleryId={id} photos={visible.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))} favorites={favorites?.photos ?? []} />
           )}
           {visible.length > 1 && <SlideshowButton lang={lang} />}
@@ -298,6 +301,7 @@ export default async function GalleryView({
             favorites={favorites}
             sale={sale}
             limit={meta?.pickLimit ?? null}
+            prints={printsOn}
             lang={lang}
           />
         )}

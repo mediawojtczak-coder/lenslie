@@ -756,6 +756,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                           <small>rabat −{o.discount.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł</small>
                         </>
                       )}
+                      {o.commission ? (
+                        <>
+                          <br />
+                          <small>prowizja fotografa {o.commission.toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł</small>
+                        </>
+                      ) : null}
                     </td>
                     <td data-l="Wysyłka" className="wrap">
                       Paczkomat {o.shipping.locker}

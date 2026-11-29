@@ -48,7 +48,7 @@ export default function PhotoPrintsTab({
         <h2>Klient zamawia odbitki sam</h2>
         <p className="hint-inline">
           W galerii pojawi się przycisk „Zamów odbitki”. Klient wybiera zdjęcia (np. swoje ulubione) i płaci BLIK-iem albo przelewem, a druk i wysyłkę
-          InPostem przygotowuje Lenslie. Ty nic nie musisz robić – dostaniesz tylko maila z informacją o zamówieniu.
+          InPostem przygotowuje Lenslie. Ty nic nie musisz robić – dostaniesz maila z informacją o zamówieniu, a 10% wartości odbitek trafi na Twoje saldo w Lenslie.
         </p>
         {blocked ? (
           <p className="warn-inline">{blocked}</p>

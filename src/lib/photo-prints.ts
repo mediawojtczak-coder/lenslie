@@ -22,6 +22,7 @@ export type PhotoPrintOrder = {
   subtotal: number;
   discount: number;
   price: number; // zł brutto razem z wysyłką
+  commission?: number; // zł na saldo fotografa (zamówienia klientów)
   shipping: Shipping;
   status: "draft" | "paid" | "ordered" | "sent";
   tracking?: string;

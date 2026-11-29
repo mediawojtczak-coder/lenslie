@@ -79,7 +79,10 @@ export default function PhotoGrid({
   sale = null,
   limit = null,
   lang = "pl",
+  prints = false,
 }: {
+  // odbitki 10×15: klient może zaznaczać zdjęcia do odbitek (przełącznik „do albumu / do odbitek”)
+  prints?: boolean;
   groups: Group[];
   layout: "mozaika" | "siatka";
   zipBase: string;
@@ -132,6 +135,24 @@ export default function PhotoGrid({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
   const [favs, setFavs] = useState<Set<string>>(new Set(favorites?.photos ?? []));
+  // Odbitki: tryb zaznaczania i koszyk (prowadzi go przycisk „Odbitki” na pasku)
+  const [pickMode, setPickMode] = useState<"album" | "prints">("album");
+  const [printCart, setPrintCart] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const on = (e: Event) => setPrintCart({ ...((e as CustomEvent<Record<string, number>>).detail ?? {}) });
+    window.addEventListener("lenslie:print-cart", on);
+    return () => window.removeEventListener("lenslie:print-cart", on);
+  }, []);
+  const printMode = prints && !sale && (pickMode === "prints" || !favorites);
+  const printCount = Object.values(printCart).reduce((a, b) => a + b, 0);
+  const togglePrint = (name: string) => window.dispatchEvent(new CustomEvent("lenslie:print-set", { detail: { name, qty: printCart[name] ? 0 : 1 } }));
+  const PrintIcon = ({ size = 22 }: { size?: number }) => (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <rect x="3" y="5" width="14" height="11" rx="1.5" />
+      <path d="M7 19h12a2 2 0 0 0 2-2V9" />
+      <path d="m6 13 3-3 3 3 2-2 3 3" />
+    </svg>
+  );
   // aktualne ulubione dla okna „Zamów odbitki”
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("lenslie:favs", { detail: [...favs] }));
@@ -351,7 +372,12 @@ export default function PhotoGrid({
           {Array.from({ length: 24 }, () => watermark).join("   ·   ")}
         </span>
       )}
-      {favorites && favs.has(p.name) &&
+      {printMode && printCart[p.name] ? (
+        <button type="button" className="fav-mark print" onClick={() => togglePrint(p.name)} aria-label={`Usuń z odbitek: ${p.fileName}`}>
+          {printCart[p.name]}×
+        </button>
+      ) : null}
+      {!printMode && favorites && favs.has(p.name) &&
         (locked || done.has(p.name) ? (
           <span className={sale ? "fav-mark pick" : "fav-mark"} aria-label={L.name}>
             <Mark on size={18} />
@@ -362,7 +388,19 @@ export default function PhotoGrid({
           </button>
         ))}
       <div className="photo-actions">
-        {favorites && !locked && !done.has(p.name) && (
+        {printMode && (
+          <button
+            type="button"
+            className={printCart[p.name] ? "pa-btn fav on" : "pa-btn fav"}
+            onClick={() => togglePrint(p.name)}
+            aria-pressed={Boolean(printCart[p.name])}
+            aria-label={`${printCart[p.name] ? "Usuń z odbitek" : "Dodaj do odbitek"}: ${p.fileName}`}
+          >
+            <PrintIcon />
+            <span>{printCart[p.name] ? "W odbitkach" : "Odbitka"}</span>
+          </button>
+        )}
+        {!printMode && favorites && !locked && !done.has(p.name) && (
           <button
             type="button"
             className={favs.has(p.name) ? "pa-btn fav on" : "pa-btn fav"}
@@ -395,6 +433,17 @@ export default function PhotoGrid({
 
   return (
     <>
+      {prints && favorites && !sale && (
+        <div className="pick-mode" role="radiogroup" aria-label="Zaznaczam zdjęcia">
+          <span>Zaznaczam zdjęcia:</span>
+          <button type="button" role="radio" aria-checked={pickMode === "album"} className={pickMode === "album" ? "on" : ""} onClick={() => setPickMode("album")}>
+            <Heart on={pickMode === "album"} size={15} /> {limit?.label ? limit.label : "do albumu / ulubione"}
+          </button>
+          <button type="button" role="radio" aria-checked={pickMode === "prints"} className={pickMode === "prints" ? "on" : ""} onClick={() => setPickMode("prints")}>
+            <PrintIcon size={15} /> do odbitek{printCount ? ` (${printCount})` : ""}
+          </button>
+        </div>
+      )}
       {named.length > 1 && (
         <nav className="section-nav" aria-label={t.sections}>
           {shownGroups
@@ -549,7 +598,25 @@ export default function PhotoGrid({
           allowDownload={downloads !== "none" || all.some((p) => p.unlocked)}
           lang={lang}
           tools={
-            favorites && !locked
+            printMode
+              ? (i) => {
+                  const p = all[i];
+                  if (!p) return null;
+                  const on = Boolean(printCart[p.name]);
+                  return (
+                    <button
+                      type="button"
+                      className={on ? "lb-btn lb-fav on" : "lb-btn lb-fav"}
+                      onClick={() => togglePrint(p.name)}
+                      aria-pressed={on}
+                      aria-label={on ? "Usuń z odbitek" : "Dodaj do odbitek"}
+                      title={on ? "Usuń z odbitek" : "Dodaj do odbitek"}
+                    >
+                      <PrintIcon />
+                    </button>
+                  );
+                }
+              : favorites && !locked
               ? (i) => {
                   const p = all[i];
                   if (!p || done.has(p.name)) return null;
@@ -608,7 +675,18 @@ export default function PhotoGrid({
         </p>
       )}
 
-      {!sale && favorites && pastCover && (favs.size > 0 || onlyFavs) && (
+      {printMode && printCount > 0 && (
+        <div className="fav-bar" role="region" aria-label="Odbitki">
+          <span className="fav-count">
+            <PrintIcon size={16} /> {printCount} {printCount === 1 ? "odbitka" : printCount % 10 >= 2 && printCount % 10 <= 4 && (printCount % 100 < 12 || printCount % 100 > 14) ? "odbitki" : "odbitek"}
+          </span>
+          <button type="button" className="fav-send" onClick={() => window.dispatchEvent(new Event("lenslie:print-open"))}>
+            Zamów odbitki
+          </button>
+        </div>
+      )}
+
+      {!printMode && !sale && favorites && pastCover && (favs.size > 0 || onlyFavs) && (
         <div className="fav-bar" role="region" aria-label={t.favorites}>
           <span className={limitMax && favs.size >= limitMax ? "fav-count full" : "fav-count"}>
             <Heart on size={16} /> {limitMax ? `${favs.size} / ${limitMax}` : favs.size}

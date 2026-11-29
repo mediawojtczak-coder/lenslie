@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getUser } from "@/lib/supabase/server";
 import { requireOwner } from "@/lib/owner";
-import { adminClient } from "@/lib/supabase/admin";
+import { adminClient, isAdminEmail } from "@/lib/supabase/admin";
 import { galleryPrefix, baseName, isValidGalleryId } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
 import { getMeta, saveMeta, hasAccess, accessCookieName, isExpired } from "@/lib/galleries";
@@ -46,6 +46,12 @@ export async function POST(req: Request) {
   if (!body) return bad("Nieprawidłowe dane.");
   const id = String(body.gallery ?? "");
   if (!isValidGalleryId(id)) return bad("Nie znaleziono galerii.", 404);
+
+  // Na razie test tylko na koncie administratora (włączanie i zamówienia fotografa)
+  if (body.action === "settings" || body.action === "order") {
+    const { user } = await getUser();
+    if (!user || !isAdminEmail(user.email)) return bad("Odbitki są jeszcze w testach.", 403);
+  }
 
   // Fotograf: czy klienci mogą zamawiać odbitki w galerii
   if (body.action === "settings") {

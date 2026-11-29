@@ -26,6 +26,8 @@ export default function PhotoPrintsOrder({
   photos,
   presets = [],
   initial,
+  initialQty,
+  onChange,
   balance = 0,
   billing,
   onCancel,
@@ -35,11 +37,21 @@ export default function PhotoPrintsOrder({
   photos: Photo[];
   presets?: Preset[];
   initial?: string[];
+  initialQty?: Record<string, number>; // np. koszyk odbitek zebrany w powiększeniu zdjęć
+  onChange?: (qty: Record<string, number>) => void;
   balance?: number;
   billing?: Billing;
   onCancel?: () => void;
 }) {
-  const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries((initial ?? []).map((n) => [n, 1])));
+  const [qty, setQtyRaw] = useState<Record<string, number>>(() =>
+    initialQty && Object.keys(initialQty).length ? initialQty : Object.fromEntries((initial ?? []).map((n) => [n, 1])),
+  );
+  const setQty = (v: Record<string, number> | ((q: Record<string, number>) => Record<string, number>)) =>
+    setQtyRaw((q) => {
+      const next = typeof v === "function" ? v(q) : v;
+      onChange?.(next);
+      return next;
+    });
   const [paper, setPaper] = useState<PhotoPaper>("blysk");
   const [ship, setShip] = useState({ name: "", phone: "", email: "", locker: "" });
   const [invoice, setInvoice] = useState<Billing>(billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" });
