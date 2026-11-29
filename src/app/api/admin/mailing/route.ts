@@ -20,8 +20,12 @@ async function admin() {
 // Liczba odbiorców ze zgodą na nowości (PL / EN / wszyscy)
 export async function GET() {
   if (!(await admin())) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
-  const all = await consentingUsers("all");
-  return NextResponse.json({ pl: all.filter((u) => u.lang === "pl").length, en: all.filter((u) => u.lang === "en").length, all: all.length });
+  const [c, e] = await Promise.all([consentingUsers("all"), consentingUsers("all", true)]);
+  const n = (l: typeof c, lang?: "pl" | "en") => (lang ? l.filter((u) => u.lang === lang).length : l.length);
+  return NextResponse.json({
+    consent: { pl: n(c, "pl"), en: n(c, "en"), all: n(c) },
+    everyone: { pl: n(e, "pl"), en: n(e, "en"), all: n(e) },
+  });
 }
 
 // Wysyłka maila z nowościami: test do siebie albo do wszystkich ze zgodą (każdy dostaje własny link „wypisz się”)
@@ -39,11 +43,14 @@ export async function POST(req: Request) {
   if (image && !/^https:\/\//.test(image)) return NextResponse.json({ error: "Adres obrazka musi zaczynać się od https://" }, { status: 400 });
   if (btnLabel && !/^https:\/\//.test(btnUrl)) return NextResponse.json({ error: "Adres przycisku musi zaczynać się od https://" }, { status: 400 });
   const audience = aud(b.audience);
+  // „Wszystkie konta” – tylko komunikat o usłudze (nowa funkcja, zmiana cen, regulaminu); reklama tylko do osób ze zgodą
+  const everyone = b.scope === "everyone";
+  if (everyone && b.serviceOk !== true) return NextResponse.json({ error: "Potwierdź, że to informacja o usłudze, a nie reklama." }, { status: 400 });
   const lang = audience === "en" ? "en" : "pl";
   const one = (uid: string) => {
     const unsub = unsubUrl(uid);
     return {
-      html: marketingHtml({ title, body, image: image || undefined, button: btnLabel ? { label: btnLabel, url: btnUrl } : undefined, lang, unsub }),
+      html: marketingHtml({ title, body, image: image || undefined, button: btnLabel ? { label: btnLabel, url: btnUrl } : undefined, lang, unsub, service: everyone }),
       headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     };
   };
@@ -55,7 +62,7 @@ export async function POST(req: Request) {
   }
   if (b.mode !== "send") return NextResponse.json({ error: "Nieprawidłowe dane." }, { status: 400 });
 
-  const list = await consentingUsers(audience);
+  const list = await consentingUsers(audience, everyone);
   let sent = 0;
   const failed: string[] = [];
   for (const u of list) {
@@ -71,7 +78,7 @@ export async function POST(req: Request) {
       new PutObjectCommand({
         Bucket: BUCKET,
         Key: `system/mailings/${at}.json`,
-        Body: JSON.stringify({ at, by: me.email, audience, subject, title, body, image, btnLabel, btnUrl, recipients: list.length, sent, failed: failed.length }),
+        Body: JSON.stringify({ at, by: me.email, audience, scope: everyone ? "wszystkie konta (usługa)" : "zgoda", subject, title, body, image, btnLabel, btnUrl, recipients: list.length, sent, failed: failed.length }),
         ContentType: "application/json",
       }),
     )

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-type Counts = { pl: number; en: number; all: number };
+type N = { pl: number; en: number; all: number };
+type Counts = { consent: N; everyone: N };
 
 // Gotowe treści do wstawienia
 const PRESETS: Record<string, { subject: string; title: string; body: string; image: string; buttonLabel: string; buttonUrl: string }> = {
@@ -20,10 +21,11 @@ const PRESETS: Record<string, { subject: string; title: string; body: string; im
 // Panel administratora: mail z nowościami do fotografów, którzy zgodzili się na takie wiadomości
 export default function MailingForm() {
   const [counts, setCounts] = useState<Counts | null>(null);
-  const [f, setF] = useState({ audience: "pl", subject: "", title: "", body: "", image: "", buttonLabel: "", buttonUrl: "" });
+  const [f, setF] = useState({ audience: "pl", scope: "consent", subject: "", title: "", body: "", image: "", buttonLabel: "", buttonUrl: "" });
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState("");
+  const [serviceOk, setServiceOk] = useState(false);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -37,14 +39,15 @@ export default function MailingForm() {
     setF({ ...f, [k]: e.target.value });
     setConfirm(false);
   };
-  const n = counts ? counts[f.audience as keyof Counts] : 0;
+  const everyone = f.scope === "everyone";
+  const n = counts ? (everyone ? counts.everyone : counts.consent)[f.audience as keyof N] : 0;
 
   async function go(mode: "test" | "send") {
     setBusy(true);
     setErr("");
     setMsg(mode === "send" ? `Wysyłam do ${n} osób… nie zamykaj strony.` : "");
     try {
-      const res = await fetch("/api/admin/mailing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, mode }) });
+      const res = await fetch("/api/admin/mailing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, mode, serviceOk }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error ?? "Błąd wysyłki");
       setMsg(mode === "test" ? (d.ok ? "Test wysłany na Twój adres." : "Nie udało się wysłać testu.") : `Wysłano ${d.sent} z ${d.total}${d.failed ? ` (błędy: ${d.failed})` : ""}.`);
@@ -60,11 +63,11 @@ export default function MailingForm() {
   return (
     <div className="mailing">
       <p className="hint-inline">
-        Mail trafia tylko do fotografów, którzy zgodzili się na nowości (przy rejestracji albo w ustawieniach konta). Każdy dostaje własny link „wypisz się”.
+        Reklamy i promocje wysyłaj do osób ze zgodą. „Wszystkie konta” – tylko informacje o usłudze (nowa funkcja, zmiana cen lub regulaminu). Każdy mail ma link do wypisania.
         {counts && (
           <>
             {" "}
-            Teraz: <b>{counts.pl}</b> PL · <b>{counts.en}</b> EN.
+            Ze zgodą: <b>{counts.consent.pl}</b> PL · <b>{counts.consent.en}</b> EN. Wszystkie konta: <b>{counts.everyone.pl}</b> PL · <b>{counts.everyone.en}</b> EN.
           </>
         )}
       </p>
@@ -80,6 +83,13 @@ export default function MailingForm() {
             <option value="pl">Polskie konta</option>
             <option value="en">Angielskie konta</option>
             <option value="all">Wszyscy ze zgodą</option>
+          </select>
+        </label>
+        <label>
+          Odbiorcy
+          <select value={f.scope} onChange={set("scope")} className="plain-select">
+            <option value="consent">Tylko ze zgodą na nowości</option>
+            <option value="everyone">Wszystkie konta (informacja o usłudze)</option>
           </select>
         </label>
         <label>
@@ -107,12 +117,21 @@ export default function MailingForm() {
         Treść (pusta linia = nowy akapit)
         <textarea rows={9} value={f.body} onChange={set("body")} />
       </label>
+      {everyone && (
+        <label className="check">
+          <input type="checkbox" checked={serviceOk} onChange={(e) => setServiceOk(e.target.checked)} />
+          <span>
+            Potwierdzam, że to informacja o usłudze Lenslie (nowa funkcja, zmiana cen lub regulaminu), a nie reklama ani promocja. Bez zgody odbiorców nie wysyłaj
+            rabatów ani ofert.
+          </span>
+        </label>
+      )}
       <div className="pp-order-actions">
         <button type="button" className="inv-btn" disabled={busy} onClick={() => go("test")}>
           Wyślij test do siebie
         </button>
         {!confirm ? (
-          <button type="button" className="inv-btn" disabled={busy || !n} onClick={() => setConfirm(true)}>
+          <button type="button" className="inv-btn" disabled={busy || !n || (everyone && !serviceOk)} onClick={() => setConfirm(true)}>
             Wyślij do {n} osób…
           </button>
         ) : (

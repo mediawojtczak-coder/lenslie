@@ -34,7 +34,7 @@ export function checkUnsub(uid: string, token: string) {
 export const unsubUrl = (uid: string) => `${siteUrl()}/api/nowosci/wypisz?u=${encodeURIComponent(uid)}&t=${unsubToken(uid)}`;
 
 // Odbiorcy z aktywną zgodą i potwierdzonym adresem; język konta: pl / en
-export async function consentingUsers(audience: "pl" | "en" | "all") {
+export async function consentingUsers(audience: "pl" | "en" | "all", everyone = false) {
   const db = adminClient();
   if (!db) return [];
   const out: { id: string; email: string; lang: "pl" | "en" }[] = [];
@@ -43,7 +43,9 @@ export async function consentingUsers(audience: "pl" | "en" | "all") {
     if (error || !data?.users?.length) break;
     for (const u of data.users) {
       const c = u.user_metadata?.marketing as Consent | undefined;
-      if (!c?.on || !u.email || !u.email_confirmed_at) continue;
+      // everyone: komunikat o usłudze do wszystkich kont (bez tych, którzy wypisali się linkiem lub w ustawieniach)
+      if (!u.email || !u.email_confirmed_at) continue;
+      if (everyone ? c?.on === false : !c?.on) continue;
       out.push({ id: u.id, email: u.email, lang: "pl" });
     }
     if (data.users.length < 1000) break;
@@ -56,13 +58,16 @@ export async function consentingUsers(audience: "pl" | "en" | "all") {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Mail z nowościami: tytuł, akapity (pusta linia = nowy akapit), opcjonalny obrazek i przycisk, stopka z wypisaniem
-export function marketingHtml(o: { title: string; body: string; image?: string; button?: { label: string; url: string }; lang: "pl" | "en"; unsub: string }) {
+export function marketingHtml(o: { title: string; body: string; image?: string; button?: { label: string; url: string }; lang: "pl" | "en"; unsub: string; service?: boolean }) {
   const paras = o.body
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const why =
-    o.lang === "en"
+  const why = o.service
+    ? o.lang === "en"
+      ? `You are receiving this message because you have a Lenslie account – it is about changes to the service. <a href="${esc(o.unsub)}" style="color:#958c85">Don't send me such messages</a>.`
+      : `Dostajesz tę wiadomość, bo masz konto w Lenslie – dotyczy zmian w usłudze. <a href="${esc(o.unsub)}" style="color:#958c85">Nie wysyłaj mi takich wiadomości</a>.`
+    : o.lang === "en"
       ? `You are receiving this email because news emails are switched on for your Lenslie account. <a href="${esc(o.unsub)}" style="color:#958c85">Unsubscribe</a>.`
       : `Dostajesz tę wiadomość, bo na Twoim koncie Lenslie włączona jest zgoda na informacje o nowościach. <a href="${esc(o.unsub)}" style="color:#958c85">Wypisz się</a> – jednym kliknięciem.`;
   return `<!doctype html><html lang="${o.lang}"><body style="margin:0;background:#f8f4f1;font-family:Helvetica,Arial,sans-serif;color:#3b3633">
