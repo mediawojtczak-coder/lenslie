@@ -40,6 +40,7 @@ import { listTokens } from "@/lib/lr";
 import { listPrintOrders, zipDownloadUrl } from "@/lib/print";
 import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
+import MailingForm from "./MailingForm";
 
 export const dynamic = "force-dynamic";
 
@@ -716,6 +717,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
         )}
         <p className="hint-inline">Przy zmianie na „Wysłane” fotograf dostaje maila z numerem przesyłki. Link do plików jest ważny 7 dni od otwarcia tej strony.</p>
+      </details>
+
+      <details className="settings-card admin-sec" id="mailing">
+        <summary>
+          <h2>Mailing do fotografów</h2>
+        </summary>
+        <MailingForm />
       </details>
 
       <details className="settings-card admin-sec" id="odbitki">

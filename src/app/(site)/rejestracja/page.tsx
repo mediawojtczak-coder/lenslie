@@ -141,6 +141,14 @@ export default async function Rejestracja({
                   {t.accept} <Link href="/regulamin">{t.terms}</Link> {t.and} <Link href="/polityka-prywatnosci">{t.privacy}</Link>.
                 </span>
               </label>
+              <label className="check">
+                <input type="checkbox" name="news" value="1" />
+                <span>
+                  {lang === "en"
+                    ? "Send me emails about Lenslie news and offers (optional, you can unsubscribe at any time)."
+                    : "Chcę dostawać maile o nowościach i promocjach Lenslie (dobrowolne, wypiszesz się w każdej chwili)."}
+                </span>
+              </label>
               {blad && (
                 <p className="error" role="alert">
                   {t.errors[blad] ?? t.errors.serwer}

@@ -21,7 +21,7 @@ function PolitykaPl() {
         <p className="legal-draft">Wersja robocza. Dokument zostanie sprawdzony przez prawnika przed uruchomieniem płatności.</p>
       )}
       <h1>Polityka prywatności</h1>
-      <p className="legal-meta">Obowiązuje od: {COMPANY.effective}</p>
+      <p className="legal-meta">Obowiązuje od: {COMPANY.effective} · ostatnia zmiana: 30 listopada 2026 (zgoda na nowości, zamówienia odbitek)</p>
 
       <h2>1. Administrator danych</h2>
       <p>
@@ -51,13 +51,24 @@ function PolitykaPl() {
           <strong>Wiadomości e-mail</strong>: przypomnienia o wygasaniu galerii i powiadomienia o wyborach Klientów – jako
           część usługi.
         </li>
+        <li>
+          <strong>Nowości i promocje mailem</strong>: e-mail Fotografa – tylko gdy wyrazi zgodę przy rejestracji albo w ustawieniach konta
+          (art. 6 ust. 1 lit. a RODO). Zgodę można w każdej chwili wycofać w ustawieniach konta albo linkiem „wypisz się” w każdej wiadomości.
+        </li>
+        <li>
+          <strong>Zamówienia odbitek</strong>: imię i nazwisko, telefon, e-mail i adres dostawy lub paczkomat zamawiającego oraz wybrane
+          zdjęcia – w celu wykonania zamówienia (art. 6 ust. 1 lit. b RODO). Gdy odbitki drukuje Lenslie, jesteśmy administratorem tych danych
+          i przekazujemy zdjęcia laboratorium fotograficznemu, a dane do wysyłki firmie InPost. Gdy odbitki sprzedaje Fotograf, administratorem
+          danych zamawiającego jest Fotograf, a Lenslie przetwarza je w jego imieniu.
+        </li>
       </ul>
 
       <h2>3. Jak długo przechowujemy dane</h2>
       <ul>
         <li>Zdjęcia: do 30 dni po wygaśnięciu dostępu do galerii, potem są trwale usuwane.</li>
         <li>Dane Konta: do czasu usunięcia Konta.</li>
-        <li>Dane rozliczeniowe: przez okres wymagany przepisami podatkowymi (5 lat).</li>
+        <li>Dane rozliczeniowe i zamówienia odbitek: przez okres wymagany przepisami podatkowymi (5 lat).</li>
+        <li>Zgoda na nowości: do jej wycofania.</li>
         <li>Statystyki: do 90 dni w widoku panelu, usuwane razem z galerią.</li>
       </ul>
 
@@ -68,6 +79,7 @@ function PolitykaPl() {
         <li>Supabase – konta i baza danych (serwery w Unii Europejskiej, Irlandia),</li>
         <li>Vercel – hosting strony,</li>
         <li>Resend – wysyłka wiadomości e-mail,</li>
+        <li>laboratorium fotograficzne i InPost – druk i wysyłka odbitek zamówionych przez Lenslie,</li>
         <li>PayPro S.A. (Przelewy24) – obsługa płatności.</li>
       </ul>
       <p>
@@ -148,7 +160,7 @@ function PrivacyEn() {
         English translation for information. In case of any discrepancy, the <strong>Polish version</strong> prevails.
       </p>
       <h1>Privacy policy</h1>
-      <p className="legal-meta">Effective from: 27 October 2026</p>
+      <p className="legal-meta">Effective from: 27 October 2026 · last updated: 30 November 2026 (news consent)</p>
 
       <h2>1. Data controller</h2>
       <p>
@@ -166,6 +178,7 @@ function PrivacyEn() {
         <li><strong>Payments and invoices</strong>: billing details – to meet tax obligations (Art. 6(1)(c) GDPR).</li>
         <li><strong>Gallery statistics</strong>: number of views and downloads, without identifying people – to show them to the Photographer (Art. 6(1)(f) GDPR).</li>
         <li><strong>Emails</strong>: gallery expiry reminders and notifications about Clients’ selections – as part of the service.</li>
+        <li><strong>News and offers by email</strong>: the Photographer’s email – only with consent given at sign-up or in account settings (Art. 6(1)(a) GDPR). Consent can be withdrawn at any time in account settings or with the “unsubscribe” link in every message.</li>
       </ul>
 
       <h2>3. How long we keep data</h2>
@@ -173,6 +186,7 @@ function PrivacyEn() {
         <li>Photos: up to 30 days after gallery access expires, then permanently deleted.</li>
         <li>Account data: until the account is deleted.</li>
         <li>Billing data: for the period required by tax law (5 years).</li>
+        <li>News consent: until withdrawn.</li>
         <li>Statistics: up to 90 days in the dashboard, deleted together with the gallery.</li>
       </ul>
 

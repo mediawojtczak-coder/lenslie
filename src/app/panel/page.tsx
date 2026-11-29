@@ -1,6 +1,7 @@
 import { viewerCur, addonLabel, proFromLabel } from "@/lib/viewer-cur";
 import Link from "next/link";
 import GalleryNudge from "./GalleryNudge";
+import NewsAsk from "./NewsAsk";
 import { listSaleOrders, type SaleOrder } from "@/lib/sales";
 import InstallApp from "@/components/InstallApp";
 import { getProSub, proActive } from "@/lib/pro";
@@ -203,6 +204,7 @@ export default async function Panel({
       </aside>
 
       <main className="app-main">
+        {!query && me && (me.user_metadata as { marketing?: unknown } | undefined)?.marketing === undefined && <NewsAsk lang={lang === "en" ? "en" : "pl"} />}
         {query && (
           <div className="app-head">
             <p className="search-note">{t("Wyniki dla", "Results for")} „{q.trim()}”</p>

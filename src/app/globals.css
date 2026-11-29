@@ -3418,3 +3418,36 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .pp-fname { font-size: .7rem; color: var(--taupe); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-order-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 600px) { .pp-method-row { grid-template-columns: 1fr 80px; } }
+
+/* Strona reklamowa odbitek /odbitki */
+.odb-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: center; padding: 56px 0 40px; }
+.odb-copy h1 { font-size: clamp(2.3rem, 4.6vw, 3.6rem); line-height: 1.05; margin: 0 0 18px; font-weight: 400; }
+.odb-price { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 4px; }
+.odb-price b { font-family: var(--serif, inherit); font-size: 3.4rem; font-weight: 500; line-height: 1; color: var(--ink); }
+.odb-price span { font-style: italic; font-family: var(--serif, inherit); font-size: 1.25rem; color: var(--taupe); }
+.odb-facts { margin: 0 0 26px; color: var(--taupe); font-size: .92rem; }
+.odb-visual img { width: 100%; height: auto; display: block; border-radius: 18px; }
+.odb-steps { padding: 32px 0; }
+.odb-steps ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.odb-steps li { border-top: 1px solid var(--hair); padding-top: 18px; }
+.odb-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--gold, #b08d57); color: var(--gold, #b08d57); font-size: .85rem; margin-bottom: 10px; }
+.odb-steps h3 { font-weight: 500; margin: 0 0 8px; font-size: 1.15rem; }
+.odb-steps p { margin: 0; color: var(--taupe); line-height: 1.6; }
+.odb-modes { padding: 32px 0; }
+.odb-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+.odb-cards article { border: 1px solid var(--hair); border-radius: 16px; padding: 26px 28px; background: var(--paper, #fff); }
+.odb-cards h3 { margin: 4px 0 14px; font-weight: 500; font-size: 1.4rem; }
+.odb-cards ul { margin: 0; padding-left: 18px; color: var(--taupe); line-height: 1.8; }
+.odb-cards b { color: var(--ink); font-weight: 600; }
+.odb-tag { margin: 0; text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; color: var(--gold, #b08d57); }
+@media (max-width: 900px) {
+  .odb-hero { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+  .odb-visual { order: -1; }
+  .odb-steps ol, .odb-cards { grid-template-columns: 1fr; }
+}
+.inv-btn.danger { background: #a4483c; border-color: #a4483c; color: #fff; }
+.mailing .invoice-grid { margin: 12px 0; }
+/* Panel: prośba o zgodę na nowości */
+.news-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; border: 1px solid var(--hair); border-radius: 12px; padding: 12px 16px; margin: 0 0 18px; font-size: .9rem; }
+.news-ask p { margin: 0; flex: 1 1 320px; }
+.news-ask .btn { padding: 8px 16px; }

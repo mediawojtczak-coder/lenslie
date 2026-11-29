@@ -4,12 +4,15 @@ import { sendSignupMail } from "@/lib/auth-mail";
 import { getLang, setUserLang } from "@/lib/lang-server";
 import { recordReferral, cleanCode } from "@/lib/referrals";
 import { notifyAdmins } from "@/lib/email";
+import { setConsent } from "@/lib/marketing";
 import { cookies } from "next/headers";
 import { readTouch, saveSignupSource, sourceLabel, SRC_COOKIE } from "@/lib/signup-source";
 
 // Zakładanie konta fotografa. Supabase wysyła e-mail z linkiem potwierdzającym.
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
+  // dobrowolna zgoda na maile z nowościami
+  const news = form?.get("news") === "1";
   const email = String(form?.get("email") ?? "").trim();
   const password = String(form?.get("password") ?? "");
   const studio = String(form?.get("studio") ?? "").trim().slice(0, 80);
@@ -52,6 +55,7 @@ export async function POST(req: Request) {
       await recordReferral(result.userId, email, refCode).catch(() => undefined);
       await remember(result.userId);
       await setUserLang(result.userId, lang).catch(() => undefined);
+      if (news) await setConsent(result.userId, true, "rejestracja").catch(() => undefined);
     }
     if (result.status === "sent") {
       await announce(lang);
@@ -78,6 +82,7 @@ export async function POST(req: Request) {
       await recordReferral(signed.user.id, email, refCode).catch(() => undefined);
       await remember(signed.user.id);
       await setUserLang(signed.user.id, lang).catch(() => undefined);
+      if (news) await setConsent(signed.user.id, true, "rejestracja").catch(() => undefined);
       await announce(lang);
     }
   } catch (err) {

@@ -27,7 +27,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return { ...e, alternates: { languages: { pl: `${SITE}${path}`, en: `${SITE}${toEn(path)}` } } };
   };
   // Strony tylko po polsku (bez wersji /en – dostaną własny angielski odpowiednik później)
-  const plOnly: MetadataRoute.Sitemap = [{ url: `${SITE}/galeria-online-dla-fotografa`, changeFrequency: "monthly", priority: 0.8 }];
+  const plOnly: MetadataRoute.Sitemap = [
+    { url: `${SITE}/galeria-online-dla-fotografa`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/odbitki`, changeFrequency: "monthly", priority: 0.8 },
+  ];
   return [
     ...pl.map(withLangs),
     ...plOnly,

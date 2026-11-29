@@ -22,6 +22,7 @@ import { siteUrl } from "@/lib/email";
 import RefreshSoon from "../galeria/[id]/RefreshSoon";
 import { getLang } from "@/lib/lang-server";
 import { tr } from "@/lib/lang";
+import NewsCard from "./NewsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
               ["wplaty", t("Wpłaty od klientów", "Client payments")],
               ["domena", t("Własna domena", "Custom domain")],
               ["polecenia", t("Poleć Lenslie", "Refer a friend")],
-              ["logowanie", t("Logowanie i hasło", "Sign-in & password")],
+              ["logowanie", t("Logowanie, hasło i nowości", "Sign-in, password & news")],
             ] as [Tab, string][]
           ).filter(([k]) => !hidden.includes(k)).map(([k, label]) => (
             <Link key={k} href={`/panel/konto?tab=${k}`} className={tab === k ? "side-link active" : "side-link"} aria-current={tab === k ? "page" : undefined}>
@@ -135,6 +136,7 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
             logoUrl={await logoUrl(profile?.logo_key)}
             billing={billing}
           />}
+          {tab === "logowanie" && <NewsCard on={Boolean((user!.user_metadata?.marketing as { on?: boolean } | undefined)?.on)} lang={lang === "en" ? "en" : "pl"} />}
         </div>
       </main>
     </div>

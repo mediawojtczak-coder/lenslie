@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { langAlternates } from "@/lib/en-paths";
 import { usdify } from "@/lib/lang";
@@ -41,6 +42,7 @@ const TXT = {
       ["Czy goście wesela mogą dodawać swoje zdjęcia?", "Tak – „Zdjęcia od gości” to 99 zł za wydarzenie. Goście skanują kod QR ze stołu i wrzucają zdjęcia i filmy z telefonów, bez aplikacji i logowania. Rok dodawania i oglądania, do 30 GB, kartki z kodem QR do druku w zestawie."],
       ["Czy muszę płacić abonament?", "Nie. Płacisz tylko za galerie, które publikujesz. Konto, panel i wersje robocze galerii są bezpłatne. Jeśli robisz dużo sesji, możesz wybrać abonament Pro – wtedy publikujesz galerie bez opłat w ramach miejsca, a wszystkie dodatki są w cenie."],
       ["Jak działa abonament Pro?", "Płacisz miesięcznie albo rocznie za miejsce na wszystkie galerie i filmy (500 GB, 700 GB, 1 TB albo 2 TB) – filmy są w cenie do 5, 8, 10 albo 20 godzin, a w pakietach dla filmowców do 30 albo 60 godzin. Galerie nie wygasają, dopóki trwa abonament. Abonament nie odnawia się sam – 7 dni przed końcem przypomnimy mailem, a po końcu galerie działają jeszcze 30 dni. Na większy pakiet przejdziesz w każdej chwili, dopłacając tylko różnicę za pozostałe dni."],
+      ["Czy mogę zamówić odbitki zdjęć?", "Tak – odbitki 10×15 kosztują 1 zł za sztukę (papier błyszczący albo matowy), minimalnie 20 sztuk, a powyżej 500 sztuk dostajesz 10% rabatu. Wysyłka InPost do paczkomatu 15 zł. Zamawiasz w zakładce „Odbitki 10×15” galerii, a jeśli chcesz, klient może zamówić odbitki sam w swojej galerii."],
       ["Jak mogę zapłacić?", "BLIK-iem, przelewem lub kartą przez Przelewy24 – za każdą galerię osobno albo z doładowanego salda konta (przy doładowaniu 200 zł dostajesz 10 zł gratis)."],
     ],
   },
@@ -96,6 +98,28 @@ export default async function Cennik() {
       <PricingPlans cur={cur} />
 
       <ProPlans lang={lang} cur={cur} />
+
+      {lang === "pl" && (
+        <section className="included prints-price" id="odbitki">
+          <h2>Odbitki 10×15</h2>
+          <p className="hint-inline">
+            Wywołanie zdjęć prosto z galerii – zamawiasz Ty w panelu albo Twój klient sam w galerii. Drukujemy z oryginałów i wysyłamy InPostem do paczkomatu.{" "}
+            <Link href="/odbitki">Jak to działa ›</Link>
+          </p>
+          <ul>
+            <li>
+              <strong>1 zł</strong> za odbitkę 10×15, papier błyszczący albo matowy
+            </li>
+            <li>Minimalne zamówienie: 20 odbitek</li>
+            <li>
+              Powyżej 500 odbitek: <strong>10% rabatu</strong> na całe zamówienie
+            </li>
+            <li>Wysyłka InPost do paczkomatu: 15 zł</li>
+            <li>Gdy zamawia Twój klient: 10% wartości odbitek na Twoje saldo</li>
+            <li>Wolisz drukować sam? Ustaw własne ceny i dostawę – prowizja Lenslie to 10% wartości odbitek</li>
+          </ul>
+        </section>
+      )}
 
       {lang === "en" && cur && (
         <p className="hint-inline usd-note">Prices in {cur === "eur" ? "euros" : cur === "usd" ? "US dollars" : "British pounds"}. Secure card payments by Stripe.</p>
