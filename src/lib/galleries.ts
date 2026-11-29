@@ -53,7 +53,8 @@ export type GalleryMeta = {
   // Sprzedaż zdjęć: pakiet w cenie sesji i dopłata za dodatkowe zdjęcia
   sale?: Sale;
   // Odbitki 10×15 (tylko PL): czy klient może sam zamówić odbitki w galerii
-  prints?: { client?: boolean };
+  // mode: "lenslie" – drukuje i wysyła Lenslie; "own" – sprzedaje fotograf (własne ceny i dostawy, 10% prowizji z salda)
+  prints?: { client?: boolean; mode?: "lenslie" | "own"; own?: import("@/lib/photo-prints-prices").OwnPrints };
   // Limit wyboru ulubionych (np. 60 zdjęć do albumu)
   pickLimit?: { max: number; label: string };
   // Filmy (oryginały w videos/<id>/, podgląd w Cloudflare Stream) – wyświetlane na górze galerii

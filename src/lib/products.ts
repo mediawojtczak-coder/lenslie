@@ -5,6 +5,7 @@ import { extendPortfolio } from "@/lib/portfolio";
 import { extendAlbumSub } from "@/lib/albums";
 import { printPaid } from "@/lib/print-fulfil";
 import { photoPrintPaid } from "@/lib/photo-prints-fulfil";
+import { ownFeePaid } from "@/lib/photo-prints-own";
 import { applyPro } from "@/lib/pro";
 
 // Wykonanie opłaconego dodatku (po płatności z salda albo po potwierdzeniu z Przelewy24)
@@ -24,6 +25,8 @@ export async function fulfillProduct(a: ProductAction) {
     await printPaid(a.orderId);
   } else if (a.product === "photoprint") {
     await photoPrintPaid(a.orderId);
+  } else if (a.product === "printfee") {
+    await ownFeePaid(a.orderId);
   } else if (a.product === "pro") {
     await applyPro(a.uid, a.tier, a.months, a.upgrade);
   } else if (a.product === "album") {

@@ -46,6 +46,7 @@ import { ytAllowed } from "@/lib/youtube";
 import { getProSub, proActive, proTier, proName, proBytes, proUsedBytes } from "@/lib/pro";
 import type { PlanId } from "@/lib/plans";
 import PhotoPrintsTab from "./PhotoPrintsTab";
+import { listOwnOrders } from "@/lib/photo-prints";
 
 export const dynamic = "force-dynamic";
 
@@ -292,16 +293,37 @@ export default async function ZarzadzanieGalerii({
               meta?.lang === "en"
                 ? "Galeria jest po angielsku – odbitki może zamówić tylko klient polskiej galerii."
                 : meta?.sale?.enabled
-                  ? "W tej galerii działa sprzedaż zdjęć, więc klient nie może sam zamawiać odbitek (dostałby czyste zdjęcia przed zapłatą). Ty możesz zamówić odbitki poniżej."
-                  : meta?.watermark?.enabled
-                    ? "W tej galerii jest znak wodny, więc klient nie może sam zamawiać odbitek. Ty możesz zamówić odbitki poniżej."
-                    : null;
+                  ? "W tej galerii działa sprzedaż zdjęć, więc klient nie może zamawiać odbitek (dostałby czyste zdjęcia przed zapłatą). Ty możesz zamówić odbitki poniżej."
+                  : null;
+            const ownOrders = (await listOwnOrders(id).catch(() => [])).map((o) => ({
+              id: o.id,
+              createdAt: o.createdAt,
+              count: o.count,
+              price: o.price,
+              fee: o.fee ?? 0,
+              feePaid: Boolean(o.feePaid),
+              status: o.status,
+              // szczegóły dopiero po opłaceniu prowizji
+              ...(o.feePaid
+                ? {
+                    paper: o.paper,
+                    items: o.items,
+                    client: { name: o.shipping.name, phone: o.shipping.phone, email: o.email },
+                    method: o.method?.name ?? "",
+                    address: o.address,
+                  }
+                : {}),
+            }));
             return (
               <PhotoPrintsTab
                 id={id}
                 photos={photos.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))}
                 selections={selections}
                 clientOn={Boolean(meta?.prints?.client)}
+                mode={meta?.prints?.mode === "own" ? "own" : "lenslie"}
+                own={meta?.prints?.own ?? null}
+                orders={ownOrders}
+                watermark={Boolean(meta?.watermark?.enabled)}
                 blocked={blocked}
                 balance={balance}
                 billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}

@@ -23,6 +23,7 @@ import type { SaleInfo } from "./PhotoGrid";
 import VideoSection, { type ClientVideo } from "./VideoSection";
 import FaceSearch from "./FaceSearch";
 import PrintsButton from "./PrintsButton";
+import { DEFAULT_OWN } from "@/lib/photo-prints-prices";
 import ExtendAccess from "./ExtendAccess";
 import { clientExtendOffer } from "@/lib/client-extend";
 import { refreshVideos, signedVideoUrl, iframeUrl } from "@/lib/videos";
@@ -197,7 +198,8 @@ export default async function GalleryView({
   }
 
   // Odbitki 10×15 zamawiane przez klienta (tylko PL; fotograf musi je włączyć; nie przy sprzedaży ani znaku wodnym)
-  const printsOn = !preview && mode === "client" && lang === "pl" && meta?.lang !== "en" && Boolean(meta?.prints?.client) && !meta?.sale?.enabled && !meta?.watermark?.enabled && visible.length > 0;
+  const printsOn = !preview && mode === "client" && lang === "pl" && meta?.lang !== "en" && Boolean(meta?.prints?.client) && !meta?.sale?.enabled && (!meta?.watermark?.enabled || meta?.prints?.mode === "own") && visible.length > 0;
+  const printsOwn = printsOn && meta?.prints?.mode === "own" ? (meta.prints.own ?? DEFAULT_OWN) : undefined;
 
   // Galeria ze sprzedażą: pakiet, stan zamówienia i dane do wpłaty
   let sale: SaleInfo | null = null;
@@ -256,7 +258,7 @@ export default async function GalleryView({
             <FaceSearch galleryId={id} guestToken={mode === "guest" ? meta.guest?.token : undefined} lang={lang} />
           )}
           {printsOn && (
-            <PrintsButton galleryId={id} photos={visible.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))} favorites={favorites?.photos ?? []} />
+            <PrintsButton galleryId={id} photos={visible.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))} favorites={favorites?.photos ?? []} own={printsOwn} />
           )}
           {visible.length > 1 && <SlideshowButton lang={lang} />}
           {visible.length > 0 && downloads !== "none" && (

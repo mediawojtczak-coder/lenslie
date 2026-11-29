@@ -2,9 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import PhotoPrintsOrder from "@/components/PhotoPrintsOrder";
+import type { OwnPrints } from "@/lib/photo-prints-prices";
 
 // Galeria klienta (tylko PL): „Zamów odbitki” – okno z wyborem zdjęć, papieru i paczkomatu, płatność Przelewy24
-export default function PrintsButton({ galleryId, photos, favorites }: { galleryId: string; photos: { name: string; url: string; fileName: string }[]; favorites: string[] }) {
+export default function PrintsButton({
+  galleryId,
+  photos,
+  favorites,
+  own,
+}: {
+  galleryId: string;
+  photos: { name: string; url: string; fileName: string }[];
+  favorites: string[];
+  own?: OwnPrints; // sprzedaje fotograf
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [favs, setFavs] = useState(favorites);
   const [open, setOpen] = useState(false);
@@ -91,7 +102,7 @@ export default function PrintsButton({ galleryId, photos, favorites }: { gallery
       <dialog ref={ref} className="modal pp-modal" onClose={() => setOpen(false)} aria-labelledby="pp-title">
         <div className="modal-body">
           <h2 id="pp-title">Zamów odbitki 10×15</h2>
-          <p className="modal-lead">Wybierz zdjęcia, a my je wywołamy i wyślemy do Twojego paczkomatu.</p>
+          <p className="modal-lead">{own ? "Wybierz zdjęcia i liczbę odbitek – zamówienie trafi prosto do Twojego fotografa." : "Wybierz zdjęcia, a my je wywołamy i wyślemy do Twojego paczkomatu."}</p>
           {open && (
             <PhotoPrintsOrder
               mode="client"
@@ -101,6 +112,7 @@ export default function PrintsButton({ galleryId, photos, favorites }: { gallery
               initial={favs.length >= 1 ? favs : undefined}
               initialQty={cart}
               onChange={saveCart}
+              own={own}
               onCancel={close}
             />
           )}

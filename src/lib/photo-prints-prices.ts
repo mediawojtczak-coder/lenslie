@@ -19,3 +19,27 @@ export function photoPrintPrice(count: number) {
 }
 
 export const zl = (n: number) => `${n.toLocaleString("pl-PL", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} zł`;
+
+// Sprzedaż odbitek przez fotografa (sam drukuje i wysyła): jego ceny i dostawy, Lenslie pobiera 10% z salda
+export const OWN_FEE = 0.1;
+export type OwnMethod = { id: string; name: string; price: number; address: boolean };
+export type OwnPrints = {
+  price: number; // zł za odbitkę 10×15
+  min: number; // minimalna liczba odbitek
+  methods: OwnMethod[]; // sposoby dostawy, w tym odbiór osobisty (address: false)
+  payInfo: string; // jak klient płaci fotografowi (BLIK, przelew…)
+};
+export const DEFAULT_OWN: OwnPrints = {
+  price: 2,
+  min: 10,
+  methods: [
+    { id: "inpost", name: "Paczkomat InPost", price: 15, address: true },
+    { id: "odbior", name: "Odbiór osobisty", price: 0, address: false },
+  ],
+  payInfo: "",
+};
+export function ownPrice(own: OwnPrints, count: number, method?: OwnMethod) {
+  const prints = Math.round(count * own.price * 100) / 100;
+  const shipping = method?.price ?? 0;
+  return { prints, shipping, total: Math.round((prints + shipping) * 100) / 100, fee: Math.round(prints * OWN_FEE * 100) / 100 };
+}

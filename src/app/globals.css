@@ -3391,3 +3391,26 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .pick-mode button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .fav-mark.print { color: var(--ink); font-size: .78rem; font-weight: 600; padding: 3px 8px; min-width: 0; width: auto; border-radius: 999px; }
 .pp-count { margin-left: 2px; background: var(--ink); color: #fff; font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; }
+/* Odbitki: sprzedaż przez fotografa */
+.pp-modes { margin: 14px 0 6px; }
+.pp-modes label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.pp-modes label span { display: flex; flex-direction: column; gap: 3px; }
+.pp-modes small { color: var(--taupe); line-height: 1.45; }
+.pp-own { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pp-own .invoice-grid { width: 100%; }
+.pp-method-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto auto; gap: 8px; align-items: center; width: 100%; }
+.pp-method-row input { margin: 0; }
+.pp-method-row .check { margin: 0; font-size: .85rem; white-space: nowrap; }
+.pp-address { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: .9rem; margin: 6px 0; }
+.pp-address textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 8px; }
+.pp-orders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.pp-order { border: 1px solid var(--hair); border-radius: 10px; padding: 14px 16px; }
+.pp-order.done { opacity: .65; }
+.pp-order-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.pp-order-head span { color: var(--taupe); font-size: .85rem; }
+.pp-status { margin-left: auto; text-transform: uppercase; letter-spacing: .06em; font-size: .72rem !important; }
+.pp-grid-small { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.pp-grid-small .pp-thumb { cursor: default; }
+.pp-fname { font-size: .7rem; color: var(--taupe); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-order-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 600px) { .pp-method-row { grid-template-columns: 1fr 80px; } }

@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-import { GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getUser } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/lib/supabase/admin";
-import { r2, BUCKET, galleryPrefix, baseName } from "@/lib/r2";
-import { listKeys } from "@/lib/photos";
+import { orderFiles } from "@/lib/photo-prints-own";
 import { getPhotoPrintOrder, savePhotoPrintOrder, PHOTO_PRINT_SIZE } from "@/lib/photo-prints";
 import { sendEmail, emailLayout } from "@/lib/email";
 
@@ -20,23 +17,7 @@ export async function GET(req: Request) {
   if (!(await admin())) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
   const o = await getPhotoPrintOrder(new URL(req.url).searchParams.get("id") ?? "");
   if (!o) return NextResponse.json({ error: "Nie znaleziono zamówienia." }, { status: 404 });
-  const prefix = galleryPrefix(o.galleryId);
-  const [orig, web] = await Promise.all([listKeys(`${prefix}original/`), listKeys(`${prefix}web/`)]);
-  const byName = new Map<string, string>();
-  for (const k of web) byName.set(baseName(k.slice(`${prefix}web/`.length)), k);
-  for (const k of orig) byName.set(baseName(k.slice(`${prefix}original/`.length)), k); // oryginał ma pierwszeństwo
-  const files = await Promise.all(
-    o.items
-      .filter((i) => byName.has(i.name))
-      .map(async (i, n) => {
-        const key = byName.get(i.name)!;
-        const ext = key.slice(key.lastIndexOf(".")) || ".jpg";
-        return {
-          name: `${String(n + 1).padStart(3, "0")}_${i.qty}szt_${i.name}${ext}`,
-          url: await getSignedUrl(r2, new GetObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: 7200 }),
-        };
-      }),
-  );
+  const files = await orderFiles(o);
   return NextResponse.json({ id: o.id, paper: o.paper, files });
 }
 
