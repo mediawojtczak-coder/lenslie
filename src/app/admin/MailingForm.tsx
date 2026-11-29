@@ -63,7 +63,7 @@ export default function MailingForm() {
   return (
     <div className="mailing">
       <p className="hint-inline">
-        Reklamy i promocje wysyłaj do osób ze zgodą. „Wszystkie konta” – tylko informacje o usłudze (nowa funkcja, zmiana cen lub regulaminu). Każdy mail ma link do wypisania.
+        „Wszystkie konta” – każdy fotograf z potwierdzonym adresem, poza tymi, którzy się wypisali. Każdy mail ma link do wypisania.
         {counts && (
           <>
             {" "}
@@ -89,7 +89,7 @@ export default function MailingForm() {
           Odbiorcy
           <select value={f.scope} onChange={set("scope")} className="plain-select">
             <option value="consent">Tylko ze zgodą na nowości</option>
-            <option value="everyone">Wszystkie konta (informacja o usłudze)</option>
+            <option value="everyone">Wszystkie konta</option>
           </select>
         </label>
         <label>
@@ -121,8 +121,8 @@ export default function MailingForm() {
         <label className="check">
           <input type="checkbox" checked={serviceOk} onChange={(e) => setServiceOk(e.target.checked)} />
           <span>
-            Potwierdzam, że to informacja o usłudze Lenslie (nowa funkcja, zmiana cen lub regulaminu), a nie reklama ani promocja. Bez zgody odbiorców nie wysyłaj
-            rabatów ani ofert.
+            Potwierdzam, że mam zgody odbiorców na maile od Lenslie albo że to informacja o usłudze (nowa funkcja, zmiana cen lub regulaminu). Potwierdzenie zapisuje
+            się w archiwum wysyłek.
           </span>
         </label>
       )}

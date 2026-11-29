@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   const audience = aud(b.audience);
   // „Wszystkie konta” – tylko komunikat o usłudze (nowa funkcja, zmiana cen, regulaminu); reklama tylko do osób ze zgodą
   const everyone = b.scope === "everyone";
-  if (everyone && b.serviceOk !== true) return NextResponse.json({ error: "Potwierdź, że to informacja o usłudze, a nie reklama." }, { status: 400 });
+  if (everyone && b.serviceOk !== true) return NextResponse.json({ error: "Zaznacz potwierdzenie zgód odbiorców." }, { status: 400 });
   const lang = audience === "en" ? "en" : "pl";
   const one = (uid: string) => {
     const unsub = unsubUrl(uid);
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
       new PutObjectCommand({
         Bucket: BUCKET,
         Key: `system/mailings/${at}.json`,
-        Body: JSON.stringify({ at, by: me.email, audience, scope: everyone ? "wszystkie konta (usługa)" : "zgoda", subject, title, body, image, btnLabel, btnUrl, recipients: list.length, sent, failed: failed.length }),
+        Body: JSON.stringify({ at, by: me.email, audience, scope: everyone ? "wszystkie konta – administrator potwierdził zgody odbiorców lub informację o usłudze" : "zgoda w Lenslie", subject, title, body, image, btnLabel, btnUrl, recipients: list.length, sent, failed: failed.length }),
         ContentType: "application/json",
       }),
     )

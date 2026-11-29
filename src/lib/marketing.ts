@@ -65,8 +65,8 @@ export function marketingHtml(o: { title: string; body: string; image?: string; 
     .filter(Boolean);
   const why = o.service
     ? o.lang === "en"
-      ? `You are receiving this message because you have a Lenslie account – it is about changes to the service. <a href="${esc(o.unsub)}" style="color:#958c85">Don't send me such messages</a>.`
-      : `Dostajesz tę wiadomość, bo masz konto w Lenslie – dotyczy zmian w usłudze. <a href="${esc(o.unsub)}" style="color:#958c85">Nie wysyłaj mi takich wiadomości</a>.`
+      ? `You are receiving this message because you have a Lenslie account. <a href="${esc(o.unsub)}" style="color:#958c85">Unsubscribe</a> – one click.`
+      : `Dostajesz tę wiadomość, bo masz konto w Lenslie. <a href="${esc(o.unsub)}" style="color:#958c85">Wypisz się</a> – jednym kliknięciem.`
     : o.lang === "en"
       ? `You are receiving this email because news emails are switched on for your Lenslie account. <a href="${esc(o.unsub)}" style="color:#958c85">Unsubscribe</a>.`
       : `Dostajesz tę wiadomość, bo na Twoim koncie Lenslie włączona jest zgoda na informacje o nowościach. <a href="${esc(o.unsub)}" style="color:#958c85">Wypisz się</a> – jednym kliknięciem.`;
