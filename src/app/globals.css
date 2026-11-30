@@ -3530,8 +3530,4 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .gift-x:hover { background: color-mix(in srgb, var(--brass) 12%, transparent); color: var(--ink); }
 @keyframes gift-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* Pobieranie dużej galerii w częściach */
-.dl-parts { margin-top: 10px; max-width: 520px; text-align: left; font-size: .88rem; }
-.dl-parts p { margin: 0 0 8px; }
-.dl-parts-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.dl-parts-list .done { opacity: .7; }
+.dl-big { max-width: 440px; margin-left: auto; margin-right: auto; font-size: .85rem; }
