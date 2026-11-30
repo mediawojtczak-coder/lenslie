@@ -47,6 +47,13 @@ export async function mailOrderPlaced(galleryId: string, title: string, o: SaleO
         en ? "New photo order" : "Nowe zamówienie zdjęć",
         [
           summary,
+          ...(o.packagePrice || o.prepaid
+            ? [
+                en
+                  ? `${o.packagePrice ? `Package: ${cash(o.packagePrice, "en", o.cur)}. ` : ""}Extra photos: ${cash(o.extra * o.extraPrice, "en", o.cur)}.${o.prepaid ? ` Already paid: ${cash(o.prepaid, "en", o.cur)}.` : ""}`
+                  : `${o.packagePrice ? `Pakiet: ${cash(o.packagePrice, "pl", o.cur)}. ` : ""}Dodatkowe zdjęcia: ${cash(o.extra * o.extraPrice, "pl", o.cur)}.${o.prepaid ? ` Wpłacono wcześniej: ${cash(o.prepaid, "pl", o.cur)}.` : ""}`,
+              ]
+            : []),
           o.total > 0
             ? en
               ? o.cur

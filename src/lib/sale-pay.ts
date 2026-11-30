@@ -41,14 +41,14 @@ export async function confirmSale(galleryId: string, selection: string, s: Strip
         ? `Paid by card: ${order.clientName} – ${cash(order.total, "en", order.cur)}`
         : `Opłacone kartą: ${order.clientName} – ${cash(order.total, "pl", order.cur)}`,
       html: emailLayout(
-        en ? "Your client paid for extra photos" : "Klient zapłacił za dodatkowe zdjęcia",
+        en ? (order.packagePrice ? "Your client paid for the photos" : "Your client paid for extra photos") : order.packagePrice ? "Klient zapłacił za zdjęcia" : "Klient zapłacił za dodatkowe zdjęcia",
         en
           ? [
-              `${order.clientName} paid ${cash(order.total, "en", order.cur)} by card for ${order.extra} extra photos from “${title}” (order ${order.ref}).`,
+              `${order.clientName} paid ${cash(order.total, "en", order.cur)} by card for ${order.packagePrice ? `the photo package${order.extra ? ` and ${order.extra} extra photos` : ""}` : `${order.extra} extra photos`} from “${title}” (order ${order.ref}).`,
               "The photos have been unlocked for your client automatically. The money goes to your Stripe account and is paid out to your bank.",
             ]
           : [
-              `${order.clientName} zapłacił(a) kartą ${cash(order.total, "pl", order.cur)} za ${order.extra} dodatkowych zdjęć z galerii „${title}” (zamówienie ${order.ref}).`,
+              `${order.clientName} zapłacił(a) kartą ${cash(order.total, "pl", order.cur)} za ${order.packagePrice ? `pakiet zdjęć${order.extra ? ` i ${order.extra} dodatkowych` : ""}` : `${order.extra} dodatkowych zdjęć`} z galerii „${title}” (zamówienie ${order.ref}).`,
               "Zdjęcia zostały automatycznie udostępnione klientowi. Pieniądze trafiają na Twoje konto Stripe i są wypłacane na Twoje konto bankowe.",
             ],
         { label: en ? "See the order" : "Zobacz zamówienie", url: `${siteUrl()}/panel/galeria/${galleryId}?tab=wybory` },

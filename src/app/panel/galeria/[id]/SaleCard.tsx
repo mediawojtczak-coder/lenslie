@@ -39,6 +39,8 @@ export default function SaleCard({
   const p = Math.max(0, Number(price.replace(",", ".")) || 0);
   const example = inc + 3;
   const pkgN = Math.max(0, Number(pkgPrice.replace(",", ".")) || 0);
+  // waluta w etykietach: zł albo €/$/£ (galerie angielskie z płatnością kartą)
+  const curLabel = card && cur !== "pln" ? fmtCur(0, cur).replace(/[\d.,\s]/g, "") : lang === "en" ? "PLN" : "zł";
   const preN = Math.max(0, Number(prepaid.replace(",", ".")) || 0);
   const fmt = (n: number) => (cur !== "pln" ? fmtCur(n, cur) : money(n, lang));
 
@@ -94,11 +96,11 @@ export default function SaleCard({
               <input id="sale-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
             </div>
             <div>
-              <label htmlFor="sale-pkg">{t("Cena pakietu zdjęć (zł, opcjonalnie)", "Package price (optional)")}</label>
+              <label htmlFor="sale-pkg">{t(`Cena pakietu zdjęć (${curLabel}, opcjonalnie)`, `Package price (${curLabel}, optional)`)}</label>
               <input id="sale-pkg" inputMode="decimal" placeholder={t("np. 380", "e.g. 380")} value={pkgPrice} onChange={(e) => setPkgPrice(e.target.value)} />
             </div>
             <div>
-              <label htmlFor="sale-prepaid">{t("Klient już wpłacił (zł) – np. zadatek", "Client has already paid – e.g. deposit")}</label>
+              <label htmlFor="sale-prepaid">{t(`Klient już wpłacił (${curLabel}) – np. zadatek`, `Client has already paid (${curLabel}) – e.g. deposit`)}</label>
               <input id="sale-prepaid" inputMode="decimal" placeholder="0" value={prepaid} onChange={(e) => setPrepaid(e.target.value)} />
             </div>
             {card && (

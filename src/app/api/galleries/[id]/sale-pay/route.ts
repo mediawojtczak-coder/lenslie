@@ -41,7 +41,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       sid,
       amount,
       cur: order.cur,
-      name: `${order.extra} extra photo${order.extra === 1 ? "" : "s"} – ${meta.title}`.slice(0, 200),
+      name: (order.packagePrice
+        ? `Photo package${order.extra ? ` + ${order.extra} extra photo${order.extra === 1 ? "" : "s"}` : ""} – ${meta.title}`
+        : `${order.extra} extra photo${order.extra === 1 ? "" : "s"} – ${meta.title}`
+      ).slice(0, 200),
       email: order.clientEmail ?? "",
       successUrl: `${origin}/api/platnosci/stripe?${q.toString()}`,
       cancelUrl: back,

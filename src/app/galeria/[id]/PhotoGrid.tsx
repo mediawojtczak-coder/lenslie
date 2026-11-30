@@ -549,6 +549,13 @@ export default function PhotoGrid({
             <div>
               <h2>{t.saleTitle}</h2>
               <p>{t.saleLead(sale.included, cash(sale.extraPrice), sale.extraPrice === 0)}</p>
+              {(pkgPrice > 0 || prePaid > 0) && (
+                <p className="sale-pkg-note">
+                  {lang === "en"
+                    ? `${pkgPrice > 0 ? `Package price: ${cash(pkgPrice)}.` : ""}${prePaid > 0 ? ` Already paid: ${cash(prePaid)}.` : ""}`
+                    : `${pkgPrice > 0 ? `Cena pakietu: ${cash(pkgPrice)}.` : ""}${prePaid > 0 ? ` Wpłacono już: ${cash(prePaid)}.` : ""}`}
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -661,6 +668,12 @@ export default function PhotoGrid({
             <Check on size={16} />{" "}
             {locked ? favs.size : done.size ? t.addCount(fresh) : t.saleCount(favs.size, sale.included)}
             {!locked && extra > 0 && sale.extraPrice > 0 && <em> {t.saleExtra(extra, cash(extraSum))}</em>}
+            {!locked && (pkgPrice > 0 || prePaid > 0) && favs.size > 0 && (
+              <em>
+                {" "}
+                · {lang === "en" ? "to pay" : "do zapłaty"} {cash(dueSum)}
+              </em>
+            )}
           </span>
           <button type="button" onClick={() => setOnlyFavs((v) => !v)}>
             {onlyFavs ? t.showAll : L.showOnly}

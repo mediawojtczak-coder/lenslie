@@ -3470,3 +3470,4 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .sale-calc dd { margin: 0; }
 .sale-calc-due { border-top: 1px solid var(--hair); padding-top: 8px; font-weight: 600; }
 .sale-calc-due dt { color: inherit; }
+.sale-pkg-note { margin: 4px 0 0; font-size: .9rem; opacity: .85; }
