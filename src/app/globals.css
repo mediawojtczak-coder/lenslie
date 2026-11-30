@@ -3471,3 +3471,15 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .sale-calc-due { border-top: 1px solid var(--hair); padding-top: 8px; font-weight: 600; }
 .sale-calc-due dt { color: inherit; }
 .sale-pkg-note { margin: 4px 0 0; font-size: .9rem; opacity: .85; }
+/* Pasek galerii klienta: „Wyloguj” jako ikona na telefonie, ciaśniej, żeby wszystko się mieściło */
+.g-logout { display: inline-flex; align-items: center; gap: 6px; }
+.g-logout svg { display: none; }
+@media (max-width: 600px) {
+  .g-bar { padding: 10px 12px; gap: 8px; }
+  .g-bar-actions { gap: 8px; }
+  .g-bar-actions .download-all .btn { padding: 8px 14px; font-size: .8rem; }
+  .g-logout { text-decoration: none; padding: 6px; }
+  .g-logout svg { display: block; }
+  .g-logout span { display: none; }
+  .g-bar .wordmark { font-size: 1.15rem; }
+}
