@@ -91,7 +91,13 @@ export const cleanPaper = (p: unknown): PhotoPaper => (p === "mat" ? "mat" : "bl
 export async function listOwnOrders(galleryId: string): Promise<PhotoPrintOrder[]> {
   const prefix = `photo-prints-by-gallery/${galleryId}/`;
   const res = await r2.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix, MaxKeys: 1000 }));
-  const all = await Promise.all((res.Contents ?? []).map((o) => getPhotoPrintOrder(o.Key!.slice(prefix.length))));
+  let ids = (res.Contents ?? []).map((o) => o.Key!.slice(prefix.length));
+  if (!ids.length) {
+    // zamówienia sprzed indeksu (29.11) – jednorazowo pełna lista
+    const old = await r2.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: "photo-prints/", MaxKeys: 1000 }));
+    ids = (old.Contents ?? []).map((o) => o.Key!).filter((k) => /^photo-prints\/[^/]+\.json$/.test(k)).map((k) => k.slice("photo-prints/".length, -5));
+  }
+  const all = await Promise.all(ids.map((id) => getPhotoPrintOrder(id)));
   return all
     .filter((o): o is PhotoPrintOrder => Boolean(o) && o!.seller === "photographer" && o!.galleryId === galleryId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
