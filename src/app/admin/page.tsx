@@ -678,6 +678,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <p className={gratis === "ok" ? "success-box" : "warn-inline"}>
             {gratis === "ok"
               ? "Gratis dopisany do salda."
+              : gratis === "album"
+                ? "Dostęp do albumów włączony (przedłużony)."
               : gratis === "brak"
                 ? "Nie ma konta z tym adresem e-mail."
                 : "Sprawdź e-mail i kwotę."}
@@ -709,6 +711,18 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <input id="gift-note" name="note" defaultValue="Gratis od Lenslie" maxLength={80} />
           </div>
           <button type="submit" className="btn">Dodaj gratis</button>
+        </form>
+        <form method="post" action="/api/admin/gift" className="slot-gen" style={{ marginTop: 18 }}>
+          <input type="hidden" name="kind" value="album" />
+          <div>
+            <label htmlFor="album-email">Dostęp do albumów – e-mail fotografa</label>
+            <input id="album-email" name="email" type="email" required list="gift-users" />
+          </div>
+          <div>
+            <label htmlFor="album-months">Na ile miesięcy</label>
+            <input id="album-months" name="months" type="number" min={1} max={36} defaultValue={12} required />
+          </div>
+          <button type="submit" className="btn">Włącz albumy gratis</button>
         </form>
       </details>
 
