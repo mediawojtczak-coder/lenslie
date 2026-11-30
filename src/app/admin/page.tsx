@@ -115,6 +115,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   const orders = allOrders.slice(0, 200);
   const paidOrders = orders.filter((o) => o.status === "paid").slice(0, 100);
+  const invoiceTodo = allOrders.filter((o) => o.status === "paid" && o.invoice && !o.invoiceIssued);
   const pendingOrders = orders.filter((o) => o.status !== "paid" && Date.now() - new Date(o.createdAt).getTime() < 7 * 24 * 3600 * 1000);
   // Skąd przyszli fotografowie (zapisywane przy rejestracji od 29.10.2026)
   const sources = new Map<string, SignupSource | null>(sourceList);
@@ -439,6 +440,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <p className="hint-inline">Te same przypomnienia przychodzą raz w tygodniu mailem.</p>
         </details>
       )}
+
+      <details className="settings-card admin-sec" id="faktury" open={invoiceTodo.length > 0}>
+        <summary>
+          <h2>Faktury do wystawienia ({invoiceTodo.length})</h2>
+        </summary>
+        {invoiceTodo.length === 0 ? (
+          <p className="hint-inline">Wszystkie prośby o fakturę są oznaczone jako wystawione. Starsze znajdziesz w sekcji Płatności.</p>
+        ) : (
+          <>
+            <p className="hint-inline">Faktura bez VAT (zwolnienie z art. 113 ust. 1). Po wystawieniu w Taxxo kliknij „Oznacz jako wystawioną”.</p>
+            {ordersTable(invoiceTodo)}
+          </>
+        )}
+      </details>
 
       <details className="settings-card admin-sec" id="lejek" open>
         <summary>
