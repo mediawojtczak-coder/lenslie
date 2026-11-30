@@ -145,6 +145,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await db.from("selections").update({ note, updated_at: new Date().toISOString() }).eq("id", sel.id);
     let notified = false;
     if (body.notify) {
+      after(() => import("@/lib/admin-feed").then(({ logAdminEvent }) => logAdminEvent(`✅ Klient wysłał wybór zdjęć`, `„${meta.title}” – ${sel.photos?.length ?? 0} zdj.`)).catch(() => undefined));
       const owner = await getOwnerContact(id);
       if (owner?.lang === "en") {
         notified = await sendEmail({
