@@ -1,5 +1,5 @@
 // Filmy z YouTube w galerii (linki) – na razie tylko dla kont z listy
-const YT_BETA = ["adamwojtczak7@gmail.com"];
+const YT_BETA = ["adamwojtczak7@gmail.com", "mateuszrachwalski@interia.eu"];
 export function ytAllowed(email?: string | null) {
   return Boolean(email && YT_BETA.includes(email.toLowerCase()));
 }
