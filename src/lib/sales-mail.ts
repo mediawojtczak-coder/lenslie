@@ -1,4 +1,5 @@
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
+import { getGalleryBrand } from "@/lib/profiles";
 import { getOwnerContact } from "@/lib/profiles";
 import { money } from "@/lib/lang";
 import { fmtCur, type Cur } from "@/lib/foreign-prices";
@@ -117,4 +118,36 @@ export async function mailDelivered(galleryId: string, title: string, o: SaleOrd
       galleryLang,
     ),
   }).catch(() => undefined);
+}
+
+// Fotograf zapisał wpłatę (częściową albo całość) – potwierdzenie dla klienta
+export async function mailPaymentNoted(galleryId: string, title: string, o: SaleOrder, galleryLang: L) {
+  if (!o.clientEmail || o.total <= 0) return;
+  const en = galleryLang === "en";
+  const lang = en ? "en" : "pl";
+  const paid = Math.min(o.paidAmount ?? o.total, o.total);
+  const left = Math.max(0, Math.round((o.total - paid) * 100) / 100);
+  const brand = await getGalleryBrand(galleryId).catch(() => null);
+  await sendEmail({
+    to: o.clientEmail,
+    fromName: brand?.studioName ? `${brand.studioName}${en ? " via Lenslie" : " przez Lenslie"}` : null,
+    subject: left > 0 ? (en ? `Payment received – ${title}` : `Wpłata zaksięgowana – ${title}`) : en ? `Order paid – ${title}` : `Zamówienie opłacone – ${title}`,
+    html: emailLayout(
+      left > 0 ? (en ? "Thank you for your payment" : "Dziękujemy za wpłatę") : en ? "Your order is paid" : "Zamówienie opłacone",
+      [
+        en
+          ? `Your photographer has recorded ${cash(paid, lang, o.cur)} paid for order ${o.ref} (“${title}”).`
+          : `Fotograf zapisał wpłatę ${cash(paid, lang, o.cur)} za zamówienie ${o.ref} (galeria „${title}”).`,
+        left > 0
+          ? en
+            ? `Left to pay: ${cash(left, lang, o.cur)}.`
+            : `Zostało do zapłaty: ${cash(left, lang, o.cur)}.`
+          : en
+            ? "The whole amount is paid – your photographer will share the photos without the watermark soon."
+            : "Całość jest opłacona – fotograf wkrótce udostępni zdjęcia bez znaku wodnego.",
+      ],
+      { label: en ? "Open the gallery" : "Otwórz galerię", url: `${siteUrl()}/galeria/${galleryId}` },
+      lang,
+    ),
+  });
 }

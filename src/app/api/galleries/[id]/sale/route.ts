@@ -3,7 +3,7 @@ import { E } from "@/lib/api-lang";
 import { getMeta, saveMeta } from "@/lib/galleries";
 import { requireOwner } from "@/lib/owner";
 import { cleanSale, getSaleOrder, saveSaleOrder, deleteSaleOrder } from "@/lib/sales";
-import { mailDelivered } from "@/lib/sales-mail";
+import { mailDelivered, mailPaymentNoted } from "@/lib/sales-mail";
 import { getUser } from "@/lib/supabase/server";
 import { stripeAllowed } from "@/lib/stripe";
 import { getConnect } from "@/lib/stripe-connect";
@@ -58,20 +58,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (body.action === "paid-amount") {
     const amount = Math.round(Number(String(body.amount ?? "").replace(",", ".")) * 100) / 100;
     if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000) return NextResponse.json({ error: await E("Sprawdź kwotę wpłaty.") }, { status: 400 });
+    const before = order.paidAmount ?? 0;
     order.paidAmount = amount;
     if (order.status === "ordered" && order.total > 0 && amount >= order.total) {
       order.status = "paid";
       order.paidAt = now;
     }
     await saveSaleOrder(id, order);
+    // klient dostaje potwierdzenie, gdy wpłata wzrosła
+    if (amount > before) await mailPaymentNoted(id, meta.title, order, meta.lang ?? "pl").catch(() => undefined);
     return NextResponse.json({ ok: true, order });
   }
 
   if (body.action === "paid") {
     order.status = "paid";
     order.paidAt = now;
+    const wasPaid = (order.paidAmount ?? 0) >= order.total;
     order.paidAmount = order.total;
     await saveSaleOrder(id, order);
+    if (!wasPaid && order.total > 0) await mailPaymentNoted(id, meta.title, order, meta.lang ?? "pl").catch(() => undefined);
     return NextResponse.json({ ok: true, order });
   }
 

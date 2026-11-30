@@ -33,7 +33,7 @@ export type SaleInfo = {
   // galeria angielska: ceny w €/$/£ i płatność kartą (Stripe)
   cur?: Cur | null;
   card?: boolean;
-  order: { status: OrderStatus; total: number; extra: number; count: number; ref: string } | null;
+  order: { status: OrderStatus; total: number; extra: number; count: number; ref: string; paid?: number; left?: number } | null;
   delivered: ZipItem[];
   // zdjęcia już udostępnione klientowi (przy domówieniu zostają zaznaczone na stałe)
   done?: string[];
@@ -519,7 +519,9 @@ export default function PhotoGrid({
                     : order.total > 0
                       ? sale.card
                         ? `To pay: ${cash(order.total)}. Pay by card and download your photos without the watermark right away.`
-                        : t.statusOrdered(cash(order.total))
+                        : order.paid
+                          ? `${t.statusOrdered(cash(order.left ?? order.total))} ${lang === "en" ? `(paid so far: ${cash(order.paid)} of ${cash(order.total)})` : `(wpłacono już ${cash(order.paid)} z ${cash(order.total)})`}`
+                          : t.statusOrdered(cash(order.total))
                       : t.statusOrderedFree}
                 </p>
               </div>
@@ -893,7 +895,7 @@ export default function PhotoGrid({
                 <dl className="sale-sum pay">
                   <div className="sale-total">
                     <dt>{t.amount}</dt>
-                    <dd>{cash(order.total)}</dd>
+                    <dd>{cash(!sale.card && order.paid ? (order.left ?? order.total) : order.total)}</dd>
                   </div>
                   {!sale.card && sale.payout?.account && (
                     <>
