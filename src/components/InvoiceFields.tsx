@@ -4,7 +4,7 @@ import type { Billing } from "@/lib/billing";
 import { useLang, useTr } from "./LangProvider";
 import { COUNTRIES } from "@/lib/countries";
 
-// Pole „Chcę fakturę VAT” z danymi firmy (w oknach płatności i w Moim koncie).
+// Pole „Chcę fakturę” (faktura bez VAT, zwolnienie z art. 113) z danymi firmy (w oknach płatności i w Moim koncie).
 // W wersji angielskiej: kraj i numer VAT zamiast polskiego NIP-u.
 export default function InvoiceFields({
   value,

@@ -321,6 +321,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     if (i !== undefined) months[i].users += 1;
   }
   const thisMonth = months[months.length - 1];
+  // Limit zwolnienia z VAT (art. 113): przychód Lenslie od 1 stycznia
+  const yearKey = monthKey(new Date()).slice(0, 4);
+  const ytd = allOrders.reduce((s, o) => (o.status === "paid" && o.paidAt && monthKey(new Date(o.paidAt)).startsWith(yearKey) ? s + o.amount : s), 0);
+  const VAT_LIMIT = 240_000_00;
+  const ytdPct = Math.min(100, (ytd / VAT_LIMIT) * 100);
   const maxRev = Math.max(1, ...months.map((m) => m.revenue));
   const gr = (n: number) => `${(n / 100).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
 
@@ -559,6 +564,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <p className="stat-value">{gr(months.reduce((s, m) => s + m.revenue, 0))}</p>
             <p className="stat-label">Przychód z 12 miesięcy</p>
           </div>
+        </div>
+        <div className="vat-limit">
+          <p>
+            <strong>Limit zwolnienia z VAT {yearKey}:</strong> Lenslie {gr(ytd)} z 240 000 zł ({ytdPct.toLocaleString("pl-PL", { maximumFractionDigits: 1 })}%)
+          </p>
+          <div className="vat-bar"><span style={{ width: `${ytdPct}%` }} /></div>
+          <p className="hint-inline">Liczy się sprzedaż całej firmy – dodaj zlecenia foto/wideo spoza Lenslie (sprawdź u księgowej).</p>
         </div>
         <div className="rev-chart" role="img" aria-label="Przychód miesiąc po miesiącu">
           {months.map((m) => (

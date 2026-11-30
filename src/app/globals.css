@@ -3483,3 +3483,8 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   .g-logout span { display: none; }
   .g-bar .wordmark { font-size: 1.15rem; }
 }
+
+.vat-limit{margin:12px 0 4px}
+.vat-limit p{margin:0 0 6px}
+.vat-bar{height:8px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}
+.vat-bar span{display:block;height:100%;background:var(--brass);border-radius:99px}
