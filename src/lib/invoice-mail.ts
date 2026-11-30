@@ -1,5 +1,4 @@
 import { siteUrl } from "@/lib/email";
-import { COMPANY } from "@/lib/company";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -25,6 +24,6 @@ ${row(t.what, o.what)}${row(t.paid, o.paid)}${row(t.buyer, o.company)}${row(t.fi
 <p style="font-size:15px;line-height:1.6;margin:0 0 4px">${esc(t.thanks)}</p>
 <p style="font-size:15px;line-height:1.6;margin:0">${esc(t.q)}</p>
 </div>
-<p style="font-size:12px;line-height:1.6;color:#958c85;margin:20px 0 0">${esc(COMPANY.name)} · ${esc(COMPANY.address)} · NIP ${esc(COMPANY.nip)}<br><a href="${siteUrl()}" style="color:#958c85">lenslie.com</a></p>
+<p style="font-size:12px;line-height:1.6;color:#958c85;margin:20px 0 0"><a href="${siteUrl()}" style="color:#958c85">lenslie.com</a></p>
 </div></body></html>`;
 }
