@@ -49,10 +49,6 @@ export async function removePushSub(endpoint: string) {
 
 // Wysyła powiadomienie na wszystkie urządzenia administratora. Nigdy nie rzuca błędem.
 export async function pushAdmins(title: string, body: string, url = "/admin") {
-  if (!/test powiadomień/.test(title)) {
-    const { logAdminEvent } = await import("@/lib/admin-feed");
-    await logAdminEvent(title, body);
-  }
   try {
     const s = await load();
     if (!s?.subs?.length) return;

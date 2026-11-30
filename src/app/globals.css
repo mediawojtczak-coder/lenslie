@@ -3535,16 +3535,3 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .dl-parts p { margin: 0 0 8px; }
 .dl-parts-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .dl-parts-list .done { opacity: .7; }
-
-/* Głośny panel admina */
-.speak-panel { display: grid; gap: 14px; }
-.speak-switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
-.speak-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brass); }
-.speak-switch span { display: grid; gap: 2px; }
-.speak-switch small { color: var(--taupe); }
-.speak-kinds { border: 1px solid var(--hair, #ece4de); border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.speak-kinds legend { font-size: 12px; color: var(--taupe); padding: 0 4px; }
-.speak-kinds label, .speak-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
-.speak-kinds input, .speak-row input { width: auto; accent-color: var(--brass); }
-.speak-row { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
-.speak-row select { width: auto; padding: 4px 8px; }

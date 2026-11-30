@@ -42,7 +42,6 @@ import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
-import SpeakPanel from "./SpeakPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -429,12 +428,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <h2>Powiadomienia na telefonie</h2>
         </summary>
         <AdminPush devices={pushDevs.length} />
-      </details>
-      <details className="settings-card admin-sec" id="glosny-panel">
-        <summary>
-          <h2>Głośny panel</h2>
-        </summary>
-        <SpeakPanel />
       </details>
       {reminders.length > 0 && (
         <details className="settings-card admin-sec reminders" open>
