@@ -3454,3 +3454,11 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .mailing-when { margin-top: 10px; align-items: flex-end; }
 .mailing-when label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
 .mailing-when input { margin: 0; }
+/* Wybory klientów: wpłacono / zostało do zapłaty, wycena bez zamówienia */
+.ob-facts .ob-left dd { font-weight: 600; color: #a4483c; }
+.ob-facts .ob-left.done dd { color: #4f7a52; }
+.ob-estimate { border-style: dashed; }
+.ob-estimate .hint-inline { margin: 10px 0 0; }
+.ob-paid-edit { display: inline-flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.ob-paid-edit label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; }
+.ob-paid-edit input { width: 110px; margin: 0; padding: 6px 10px; }

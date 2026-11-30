@@ -25,6 +25,8 @@ export type SaleOrder = {
   note: string | null;
   createdAt: string;
   paidAt?: string;
+  // Wpłacona kwota zapisana przez fotografa (np. zaliczka); brak = całość po „Wpłata otrzymana”
+  paidAmount?: number;
   deliveredAt?: string;
   // Domówienie: zdjęcia z wcześniejszych, już udostępnionych zamówień (klient dalej je pobiera) i numer rundy
   deliveredPhotos?: string[];
@@ -161,3 +163,9 @@ export async function listSaleOrders(galleryId: string): Promise<Map<string, Sal
 
 // Krótki kod zamówienia do tytułu przelewu
 export const orderRef = (selection: string) => selection.replace(/-/g, "").slice(0, 6).toUpperCase();
+
+// Ile klient już wpłacił i ile zostało do zapłaty
+export function orderPaid(o: SaleOrder) {
+  const paid = o.paidAmount ?? (o.status === "ordered" ? 0 : o.total);
+  return { paid: Math.round(paid * 100) / 100, left: Math.max(0, Math.round((o.total - paid) * 100) / 100) };
+}

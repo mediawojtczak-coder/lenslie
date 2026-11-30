@@ -48,6 +48,8 @@ export default function ShareBar({
   const [qr, setQr] = useState("");
   const [email, setEmail] = useState("");
   const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState("");
 
   useEffect(() => setOrigin(publicOrigin()), []);
   // hasło zmienione gdzie indziej (np. w ustawieniach) – pokazujemy je; nasz własny zapis nie przerywa pisania
@@ -134,6 +136,27 @@ export default function ShareBar({
       setError(err instanceof Error ? err.message : t("Nie udało się zapisać hasła.", "Could not save the password."));
     } finally {
       setSaving(false);
+    }
+  }
+
+  // Wysyłka maila z Lenslie (działa także bez programu pocztowego na komputerze)
+  async function sendMail() {
+    setSending(true);
+    setError("");
+    setSentTo("");
+    try {
+      const res = await fetch(`/api/galleries/${id}/share-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: email, subject: `${ge ? "Your photos" : "Twoje zdjęcia"}: ${title}`, body, link }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? t("Nie udało się wysłać maila.", "Could not send the email."));
+      setSentTo(email.trim());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Nie udało się wysłać maila.", "Could not send the email."));
+    } finally {
+      setSending(false);
     }
   }
 
@@ -253,7 +276,9 @@ export default function ShareBar({
               <label htmlFor="share-email">{t("Adres e-mail klienta", "Client email")}</label>
               <input
                 id="share-email"
-                type="email"
+                type="text"
+                inputMode="email"
+                autoComplete="email"
                 placeholder={t("klient@example.com", "client@example.com")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -261,13 +286,24 @@ export default function ShareBar({
               <label htmlFor="share-body">{t("Treść", "Message")}</label>
               <textarea id="share-body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
               <div className="email-actions">
-                <a className="btn" href={mailto}>
+                <button type="button" className="btn btn-dark" disabled={sending || !email.trim()} onClick={sendMail}>
+                  {sending ? t("Wysyłam…", "Sending…") : t("Wyślij z Lenslie", "Send with Lenslie")}
+                </button>
+                <a className="as-link" href={mailto}>
                   {t("Otwórz w programie pocztowym", "Open in email app")}
                 </a>
                 <button type="button" className="as-link" onClick={() => copy(body, "email")}>
                   {copied === "email" ? t("Skopiowano", "Copied") : t("Kopiuj treść", "Copy text")}
                 </button>
               </div>
+              {sentTo && (
+                <p className="success" role="status">
+                  {t(`Wysłano do ${sentTo}. Odpowiedź klienta przyjdzie na Twój adres e-mail.`, `Sent to ${sentTo}. Your client's reply will come to your email.`)}
+                </p>
+              )}
+              <p className="hint-inline">
+                {t("Mail wyjdzie z Lenslie z nazwą Twojego studia. Kilka adresów oddziel przecinkami.", "The email is sent by Lenslie with your studio name. Separate several addresses with commas.")}
+              </p>
             </div>
           )}
 

@@ -13,7 +13,8 @@ export const runtime = "nodejs";
 type Body =
   | { action: "save"; sale?: unknown }
   | { action: "limit"; max?: unknown; label?: unknown }
-  | { action: "paid" | "deliver" | "reopen"; selection?: string };
+  | { action: "paid" | "deliver" | "reopen"; selection?: string }
+  | { action: "paid-amount"; selection?: string; amount?: unknown };
 
 // Sprzedaż zdjęć: ustawienia pakietu i obsługa zamówień przez fotografa
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -53,9 +54,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!order) return NextResponse.json({ error: await E("Nie znaleziono zamówienia.") }, { status: 404 });
   const now = new Date().toISOString();
 
+  // Fotograf zapisuje, ile klient już wpłacił (np. zaliczkę); pełna kwota = opłacone
+  if (body.action === "paid-amount") {
+    const amount = Math.round(Number(String(body.amount ?? "").replace(",", ".")) * 100) / 100;
+    if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000) return NextResponse.json({ error: await E("Sprawdź kwotę wpłaty.") }, { status: 400 });
+    order.paidAmount = amount;
+    if (order.status === "ordered" && order.total > 0 && amount >= order.total) {
+      order.status = "paid";
+      order.paidAt = now;
+    }
+    await saveSaleOrder(id, order);
+    return NextResponse.json({ ok: true, order });
+  }
+
   if (body.action === "paid") {
     order.status = "paid";
     order.paidAt = now;
+    order.paidAmount = order.total;
     await saveSaleOrder(id, order);
     return NextResponse.json({ ok: true, order });
   }

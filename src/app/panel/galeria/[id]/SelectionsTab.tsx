@@ -4,7 +4,7 @@ import OrderActions from "./OrderActions";
 import ReplaceEdited from "./ReplaceEdited";
 import ClientLink from "./ClientLink";
 import { siteUrl } from "@/lib/email";
-import { listSaleOrders, type SaleOrder } from "@/lib/sales";
+import { listSaleOrders, orderPaid, priceFor, type SaleOrder } from "@/lib/sales";
 import { money } from "@/lib/lang";
 import { fmtCur, type Cur } from "@/lib/foreign-prices";
 import { getLang } from "@/lib/lang-server";
@@ -26,10 +26,13 @@ export default async function SelectionsTab({
   id,
   photos,
   selling = false,
+  sale = null,
   edited = [],
 }: {
   id: string;
   selling?: boolean;
+  // ustawienia sprzedaży galerii – do wyceny wyborów, w których klient nie złożył jeszcze zamówienia
+  sale?: { included: number; extraPrice: number; cur?: Cur } | null;
   edited?: string[];
   photos: { name: string; fileName: string; url: string; dl: string }[];
 }) {
@@ -143,6 +146,22 @@ export default async function SelectionsTab({
                       </dd>
                     </div>
                   )}
+                  {o.total > 0 && (
+                    <>
+                      <div>
+                        <dt>{t("Do zapłaty razem", "Total")}</dt>
+                        <dd>{cash(o.total, o.cur)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("Wpłacono", "Paid")}</dt>
+                        <dd>{cash(orderPaid(o).paid, o.cur)}</dd>
+                      </div>
+                      <div className={orderPaid(o).left > 0 ? "ob-left" : "ob-left done"}>
+                        <dt>{t("Zostało do zapłaty", "Left to pay")}</dt>
+                        <dd>{cash(orderPaid(o).left, o.cur)}</dd>
+                      </div>
+                    </>
+                  )}
                   {o.total > 0 && !o.cur && (
                     <div>
                       <dt>{t("Tytuł przelewu", "Transfer title")}</dt>
@@ -151,11 +170,57 @@ export default async function SelectionsTab({
                   )}
                 </dl>
                 <div className="ob-bottom">
-                  <OrderActions galleryId={id} selection={r.id} status={o.status} total={o.total} />
+                  <OrderActions galleryId={id} selection={r.id} status={o.status} total={o.total} paid={orderPaid(o).paid} card={o.paidBy === "card"} />
                   <ClientLink url={`${siteUrl()}/galeria/${id}/moje/${r.id}`} />
                 </div>
               </div>
             )}
+            {!o && sale && items.length > 0 && (() => {
+              const est = priceFor(items.length, sale);
+              return (
+                <div className="order-box ob-estimate">
+                  <div className="ob-top">
+                    <div className="ob-title">
+                      <span className="order-status">{t("Wycena wyboru", "Selection quote")}</span>
+                      <b>{t("Klient nie kliknął jeszcze „Zamawiam”", "The client has not ordered yet")}</b>
+                    </div>
+                    <div className="ob-sum">
+                      <strong>{est.total > 0 ? cash(est.total, sale.cur) : t("bez dopłaty", "no extra payment")}</strong>
+                      {est.total > 0 && <span>{t("do zapłaty", "to pay")}</span>}
+                    </div>
+                  </div>
+                  <dl className="ob-facts">
+                    <div>
+                      <dt>{t("Zdjęcia", "Photos")}</dt>
+                      <dd>{items.length}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("W pakiecie", "Included")}</dt>
+                      <dd>{Math.min(items.length, sale.included)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("Dodatkowe", "Extra")}</dt>
+                      <dd>
+                        {est.extra} × {cash(sale.extraPrice, sale.cur)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("Wpłacono", "Paid")}</dt>
+                      <dd>{cash(0, sale.cur)}</dd>
+                    </div>
+                    <div className="ob-left">
+                      <dt>{t("Zostało do zapłaty", "Left to pay")}</dt>
+                      <dd>{cash(est.total, sale.cur)}</dd>
+                    </div>
+                  </dl>
+                  <p className="hint-inline">
+                    {selling
+                      ? t("Gdy klient kliknie „Zamawiam” w galerii, wycena zamieni się w zamówienie i zapiszesz w nim wpłatę.", "Once the client clicks “Order” in the gallery, this becomes an order where you can record the payment.")
+                      : t("Sprzedaż zdjęć jest wyłączona – to tylko wycena według ustawień z zakładki „Sprzedaż zdjęć”.", "Photo sales are off – this is only a quote based on your sales settings.")}
+                  </p>
+                </div>
+              );
+            })()}
             {items.length > 0 && <ReplaceEdited galleryId={id} photos={items.map((p) => ({ name: p.name, fileName: p.fileName }))} edited={edited} />}
             {r.note && <blockquote className="selection-note">{r.note}</blockquote>}
             {items.length > 0 ? (
