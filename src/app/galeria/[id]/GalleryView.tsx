@@ -117,6 +117,7 @@ export default async function GalleryView({
         downloadUrl: c.downloadUrl,
         webDownloadUrl: c.webDownloadUrl,
         webFileName: c.webFileName,
+        size: c.size,
         unlocked: true,
       };
     }
@@ -129,6 +130,7 @@ export default async function GalleryView({
     downloadUrl: downloads === "all" ? p.downloadUrl : undefined,
     webDownloadUrl: downloads !== "none" ? p.webDownloadUrl : undefined,
     webFileName: p.webFileName,
+    size: p.size,
     wmPending: Boolean(watermark) && p.watermarked === false,
   });
 
@@ -273,6 +275,7 @@ export default async function GalleryView({
                 fileName: p.fileName,
                 webUrl: p.webDownloadUrl ?? "",
                 webFileName: p.webFileName,
+                size: p.size,
               }))}
             />
           )}

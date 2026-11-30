@@ -1,6 +1,31 @@
 import { downloadZip } from "client-zip";
 
-export type ZipItem = { url: string; fileName: string; webUrl: string; webFileName: string };
+export type ZipItem = { url: string; fileName: string; webUrl: string; webFileName: string; size?: number };
+
+// Duże paczki w pełnej rozdzielczości dzielimy na części: archiwa ponad 4 GB (Zip64) nie otwierają się w części programów
+// (np. Archiwizator na Macu pokazuje pusty folder), a Safari i telefony składają ZIP w pamięci.
+export function zipParts(items: ZipItem[], kind: ZipKind): ZipItem[][] {
+  if (kind !== "full") return [items];
+  const big = typeof window !== "undefined" && "showSaveFilePicker" in window;
+  const limit = (big ? 3.5 : 1.5) * 1024 ** 3;
+  const parts: ZipItem[][] = [];
+  let cur: ZipItem[] = [];
+  let sum = 0;
+  for (const it of items) {
+    const sz = it.size || 25 * 1024 ** 2; // brak rozmiaru – zakładamy 25 MB
+    if (cur.length && sum + sz > limit) {
+      parts.push(cur);
+      cur = [];
+      sum = 0;
+    }
+    cur.push(it);
+    sum += sz;
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
+
+export const partsSize = (items: ZipItem[]) => items.reduce((s, it) => s + (it.size || 0), 0);
 export type ZipKind = "full" | "web";
 
 type SaveWindow = Window & {

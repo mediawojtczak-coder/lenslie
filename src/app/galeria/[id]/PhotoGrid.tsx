@@ -18,6 +18,8 @@ export type GridItem = {
   downloadUrl?: string;
   webDownloadUrl?: string;
   webFileName: string;
+  // rozmiar oryginału w bajtach (do dzielenia dużych paczek ZIP)
+  size?: number;
   // Znak wodny jeszcze się nakłada – pokazujemy nakładkę z napisem
   wmPending?: boolean;
   // Zdjęcie z dostarczonego zamówienia – bez znaku wodnego, do pobrania
@@ -582,6 +584,7 @@ export default function PhotoGrid({
                       fileName: p.fileName,
                       webUrl: p.webDownloadUrl ?? "",
                       webFileName: p.webFileName,
+                      size: p.size,
                     }))}
                   />
                 )}
