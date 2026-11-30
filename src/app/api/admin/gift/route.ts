@@ -3,6 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { adminClient, isAdminEmail } from "@/lib/supabase/admin";
 import { addEntries } from "@/lib/wallet";
 import { extendAlbumSub } from "@/lib/albums";
+import { setPanelNotice } from "@/lib/panel-notice";
 
 export const runtime = "nodejs";
 
@@ -23,7 +24,26 @@ export async function POST(req: Request) {
     const u0 = d0?.users.find((u) => (u.email ?? "").toLowerCase() === email);
     if (!u0) return back0("brak");
     await extendAlbumSub(u0.id, months);
+    const yr = months === 12 ? "rok" : `${months} mies.`;
+    await setPanelNotice(u0.id, {
+      title: `Projektor albumów na ${yr} – gratis`,
+      text: "Dziękujemy, że jesteś z nami! Włączyliśmy Ci za darmo projektor albumów. Otwórz dowolną galerię i wejdź w zakładkę „Album”, żeby zaprojektować album dla klienta.",
+      at: new Date().toISOString(),
+    }).catch(() => false);
     return back0("album");
+  }
+  // Samo powiadomienie w panelu (bez zmian w koncie)
+  if (form?.get("kind") === "notice") {
+    const title = String(form?.get("title") ?? "").trim().slice(0, 80);
+    const text = String(form?.get("text") ?? "").trim().slice(0, 300);
+    if (!email || !title || !text) return back0("dane");
+    const db1 = adminClient();
+    if (!db1) return back0("baza");
+    const { data: d1 } = await db1.auth.admin.listUsers({ perPage: 1000 });
+    const u1 = d1?.users.find((u) => (u.email ?? "").toLowerCase() === email);
+    if (!u1) return back0("brak");
+    await setPanelNotice(u1.id, { title, text, at: new Date().toISOString() });
+    return back0("notice");
   }
   // dowolna kwota w złotych, także z groszami („37,50”)
   const amount = Math.round((Number(String(form?.get("amount") ?? "").replace(/\s/g, "").replace(",", ".")) || 0) * 100) / 100;

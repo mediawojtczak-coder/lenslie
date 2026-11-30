@@ -679,7 +679,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             {gratis === "ok"
               ? "Gratis dopisany do salda."
               : gratis === "album"
-                ? "Dostęp do albumów włączony (przedłużony)."
+                ? "Dostęp do albumów włączony – fotograf zobaczy w panelu powiadomienie o prezencie."
+                : gratis === "notice"
+                  ? "Powiadomienie zapisane – fotograf zobaczy je po wejściu do panelu."
               : gratis === "brak"
                 ? "Nie ma konta z tym adresem e-mail."
                 : "Sprawdź e-mail i kwotę."}
@@ -723,6 +725,22 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <input id="album-months" name="months" type="number" min={1} max={36} defaultValue={12} required />
           </div>
           <button type="submit" className="btn">Włącz albumy gratis</button>
+        </form>
+        <form method="post" action="/api/admin/gift" className="slot-gen" style={{ marginTop: 18 }}>
+          <input type="hidden" name="kind" value="notice" />
+          <div>
+            <label htmlFor="notice-email">Powiadomienie w panelu – e-mail fotografa</label>
+            <input id="notice-email" name="email" type="email" required list="gift-users" />
+          </div>
+          <div>
+            <label htmlFor="notice-title">Tytuł</label>
+            <input id="notice-title" name="title" required maxLength={80} defaultValue="Projektor albumów na rok – gratis" />
+          </div>
+          <div style={{ flexBasis: "100%" }}>
+            <label htmlFor="notice-text">Treść</label>
+            <input id="notice-text" name="text" required maxLength={300} defaultValue="Dziękujemy, że jesteś z nami! Włączyliśmy Ci za darmo projektor albumów. Otwórz dowolną galerię i wejdź w zakładkę „Album”, żeby zaprojektować album dla klienta." />
+          </div>
+          <button type="submit" className="btn">Pokaż powiadomienie</button>
         </form>
       </details>
 
