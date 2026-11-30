@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/lib/supabase/admin";
 import { getOrder, saveOrder } from "@/lib/p24";
-import { sendEmail, emailLayout } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
 import { COMPANY } from "@/lib/company";
+import { invoiceMail } from "@/lib/invoice-mail";
 
 export const runtime = "nodejs";
 
@@ -26,23 +27,8 @@ export async function POST(req: Request) {
     const amount = order.foreign && en
       ? `${order.foreign.amount.toFixed(2)} ${order.foreign.cur.toUpperCase()}`
       : `${(order.amount / 100).toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł`;
-    const footer = `${COMPANY.name}, ${COMPANY.address}, NIP ${COMPANY.nip}`;
-    const html = en
-      ? emailLayout("Your invoice", [
-          "Hello,",
-          `Please find attached the invoice for: ${what} (${amount}, paid on ${paid}).`,
-          "The invoice is issued without VAT – the seller is VAT-exempt under Art. 113(1) of the Polish VAT Act.",
-          "Thank you for using Lenslie. If you have any questions, just reply to this email.",
-          footer,
-        ], undefined, "en")
-      : emailLayout("Twoja faktura", [
-          "Dzień dobry,",
-          `w załączniku przesyłamy fakturę za: ${what} (${amount}, opłacone ${paid}).`,
-          "Faktura jest bez VAT – sprzedawca korzysta ze zwolnienia na podstawie art. 113 ust. 1 ustawy o VAT.",
-          "Dziękujemy, że korzystasz z Lenslie. W razie pytań po prostu odpowiedz na tę wiadomość.",
-          footer,
-        ]);
     const name = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 80) || "faktura.pdf";
+    const html = invoiceMail({ what, amount, paid, file: name, company: order.invoice?.company || order.email, en });
     const ok = await sendEmail({
       to: order.email,
       subject: en ? `Invoice – ${what}` : `Faktura – ${what}`,

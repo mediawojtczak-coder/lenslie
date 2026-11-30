@@ -41,6 +41,7 @@ import { listPrintOrders, zipDownloadUrl } from "@/lib/print";
 import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
+import InvoiceCard from "./InvoiceCard";
 
 export const dynamic = "force-dynamic";
 
@@ -376,14 +377,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                             <br />
                             {o.invoice.street}, {o.invoice.postcode} {o.invoice.city}
                           </span>
-                          <form method="post" action="/api/admin/invoice" encType="multipart/form-data" className="inv-send">
-                            <input type="hidden" name="sid" value={o.sessionId} />
-                            <label>
-                              <span>{o.invoiceSentAt ? `Wysłana mailem ${fmtDate(o.invoiceSentAt)} – wyślij ponownie:` : "PDF faktury z Taxxo:"}</span>
-                              <input type="file" name="pdf" accept="application/pdf,.pdf" required />
-                            </label>
-                            <button type="submit" className="inv-btn">Wyślij fakturę mailem</button>
-                          </form>
                           <form method="post" action="/api/admin/invoice">
                             <input type="hidden" name="sid" value={o.sessionId} />
                             <input type="hidden" name="issued" value={o.invoiceIssued ? "0" : "1"} />
@@ -464,8 +457,26 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <p className="hint-inline">Wszystkie prośby o fakturę są oznaczone jako wystawione. Starsze znajdziesz w sekcji Płatności.</p>
         ) : (
           <>
-            <p className="hint-inline">Faktura bez VAT (zwolnienie z art. 113 ust. 1). Po wystawieniu w Taxxo kliknij „Oznacz jako wystawioną”.</p>
-            {ordersTable(invoiceTodo)}
+            <p className="hint-inline">
+              Wystaw fakturę w Taxxo (bez VAT, zwolnienie z art. 113 ust. 1) – dane skopiujesz przyciskami „kopiuj”. Potem pobierz PDF i wyślij go tutaj:
+              fotograf dostanie elegancki mail od Lenslie z fakturą w załączniku.
+            </p>
+            <div className="inv-cards">
+              {invoiceTodo.map((o) => (
+                <InvoiceCard
+                  key={o.sessionId}
+                  sid={o.sessionId}
+                  date={fmtDate(o.paidAt ?? o.createdAt)}
+                  amount={`${(o.amount / 100).toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł`}
+                  what={o.description.replace(/^Lenslie [–-] /, "")}
+                  email={o.email}
+                  company={o.invoice!.company}
+                  taxId={o.invoice!.country ? `${o.invoice!.country} ${o.invoice!.nip || "–"}` : o.invoice!.nip}
+                  address={`${o.invoice!.street}, ${o.invoice!.postcode} ${o.invoice!.city}`}
+                  sentAt={o.invoiceSentAt ? fmtDate(o.invoiceSentAt) : undefined}
+                />
+              ))}
+            </div>
           </>
         )}
       </details>
