@@ -3,7 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { adminClient, isAdminEmail } from "@/lib/supabase/admin";
 import { addEntries } from "@/lib/wallet";
 import { extendAlbumSub } from "@/lib/albums";
-import { setPanelNotice } from "@/lib/panel-notice";
+import { addPanelNotice } from "@/lib/panel-notice";
 
 export const runtime = "nodejs";
 
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     if (!u0) return back0("brak");
     await extendAlbumSub(u0.id, months);
     const yr = months === 12 ? "rok" : `${months} mies.`;
-    await setPanelNotice(u0.id, {
+    await addPanelNotice(u0.id, {
       title: `Projektor albumów na ${yr} – gratis`,
       text: "Dziękujemy, że jesteś z nami! Włączyliśmy Ci za darmo projektor albumów. Otwórz dowolną galerię i wejdź w zakładkę „Album”, żeby zaprojektować album dla klienta.",
       at: new Date().toISOString(),
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const { data: d1 } = await db1.auth.admin.listUsers({ perPage: 1000 });
     const u1 = d1?.users.find((u) => (u.email ?? "").toLowerCase() === email);
     if (!u1) return back0("brak");
-    await setPanelNotice(u1.id, { title, text, at: new Date().toISOString() });
+    await addPanelNotice(u1.id, { title, text, at: new Date().toISOString() });
     return back0("notice");
   }
   // dowolna kwota w złotych, także z groszami („37,50”)

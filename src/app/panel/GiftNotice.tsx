@@ -3,13 +3,13 @@
 import { useState } from "react";
 
 // Eleganckie, jednorazowe powiadomienie (prezent od Lenslie) – znika na zawsze po zamknięciu
-export default function GiftNotice({ title, text, lang }: { title: string; text: string; lang: "pl" | "en" }) {
+export default function GiftNotice({ id, title, text, lang }: { id: string; title: string; text: string; lang: "pl" | "en" }) {
   const [gone, setGone] = useState(false);
   const [leaving, setLeaving] = useState(false);
   if (gone) return null;
   const close = () => {
     setLeaving(true);
-    fetch("/api/account/notice", { method: "POST" }).catch(() => undefined);
+    fetch("/api/account/notice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at: id }) }).catch(() => undefined);
     setTimeout(() => setGone(true), 280);
   };
   return (

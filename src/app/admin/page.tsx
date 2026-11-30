@@ -734,7 +734,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
           <div>
             <label htmlFor="notice-title">Tytuł</label>
-            <input id="notice-title" name="title" required maxLength={80} defaultValue="Projektor albumów na rok – gratis" />
+            <input id="notice-title" name="title" required maxLength={80} defaultValue="Projektor albumów na rok – gratis" list="notice-titles" />
+            <datalist id="notice-titles">
+              <option value="Projektor albumów na rok – gratis" />
+              <option value="Linki do Instagrama w galeriach – gratis" />
+            </datalist>
           </div>
           <div style={{ flexBasis: "100%" }}>
             <label htmlFor="notice-text">Treść</label>

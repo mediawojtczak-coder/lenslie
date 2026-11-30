@@ -3,7 +3,7 @@ import Link from "next/link";
 import GalleryNudge from "./GalleryNudge";
 import NewsAsk from "./NewsAsk";
 import GiftNotice from "./GiftNotice";
-import { readPanelNotice } from "@/lib/panel-notice";
+import { readPanelNotices } from "@/lib/panel-notice";
 import { listSaleOrders, type SaleOrder } from "@/lib/sales";
 import InstallApp from "@/components/InstallApp";
 import { getProSub, proActive } from "@/lib/pro";
@@ -206,9 +206,9 @@ export default async function Panel({
       </aside>
 
       <main className="app-main">
-        {!query && me && readPanelNotice(me.user_metadata) && (
-          <GiftNotice title={readPanelNotice(me.user_metadata)!.title} text={readPanelNotice(me.user_metadata)!.text} lang={lang === "en" ? "en" : "pl"} />
-        )}
+        {!query && me && readPanelNotices(me.user_metadata).map((n) => (
+          <GiftNotice key={n.at} id={n.at} title={n.title} text={n.text} lang={lang === "en" ? "en" : "pl"} />
+        ))}
         {!query && me && (me.user_metadata as { marketing?: unknown } | undefined)?.marketing === undefined && <NewsAsk lang={lang === "en" ? "en" : "pl"} />}
         {query && (
           <div className="app-head">
