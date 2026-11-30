@@ -143,6 +143,13 @@ export default function PhotoGrid({
     window.addEventListener("lenslie:print-cart", on);
     return () => window.removeEventListener("lenslie:print-cart", on);
   }, []);
+  // okno „Zamów odbitki” prosi siatkę o listę zdjęć
+  useEffect(() => {
+    if (!prints) return;
+    const on = (e: Event) => (e as CustomEvent<(l: { name: string; url: string; fileName: string }[]) => void>).detail?.(groups.flatMap((g) => g.photos).map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName })));
+    window.addEventListener("lenslie:print-photos", on);
+    return () => window.removeEventListener("lenslie:print-photos", on);
+  }, [prints, groups]);
   const printMode = prints && !sale && (pickMode === "prints" || !favorites);
   const printCount = Object.values(printCart).reduce((a, b) => a + b, 0);
   const togglePrint = (name: string) => window.dispatchEvent(new CustomEvent("lenslie:print-set", { detail: { name, qty: printCart[name] ? 0 : 1 } }));

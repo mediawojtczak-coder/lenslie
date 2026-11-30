@@ -27,14 +27,14 @@ export default function FeatureVisual({ visual, lang, small = false }: { visual:
       return (
         <div className={cls} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/album/druk-hero.jpg" alt="" className="fv-photo" />
+          <img src="/album/druk-hero.jpg" alt="" className="fv-photo" loading={small ? "lazy" : undefined} decoding="async" />
         </div>
       );
     case "prints":
       return (
         <div className={cls} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/odbitki/odbitki-10x15.jpg" alt="" className="fv-photo" />
+          <img src="/odbitki/odbitki-10x15.jpg" alt="" className="fv-photo" loading={small ? "lazy" : undefined} decoding="async" />
         </div>
       );
     case "lightroom":

@@ -285,7 +285,10 @@ export default async function ZarzadzanieGalerii({
           </>
         ) : tab === "odbitki" && lang === "pl" ? (
           await (async () => {
-            const sels = await supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false });
+            const [sels, ownList] = await Promise.all([
+              supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false }),
+              listOwnOrders(id).catch(() => []),
+            ]);
             const selections = ((sels.data ?? []) as { id: string; client_name: string | null; photos: string[] | null }[])
               .filter((s) => (s.photos ?? []).length > 0)
               .map((s) => ({ id: s.id, name: s.client_name ?? "", photos: s.photos ?? [] }));
@@ -295,7 +298,7 @@ export default async function ZarzadzanieGalerii({
                 : meta?.sale?.enabled
                   ? "W tej galerii działa sprzedaż zdjęć, więc klient nie może zamawiać odbitek (dostałby czyste zdjęcia przed zapłatą). Ty możesz zamówić odbitki poniżej."
                   : null;
-            const ownOrders = (await listOwnOrders(id).catch(() => [])).map((o) => ({
+            const ownOrders = ownList.map((o) => ({
               id: o.id,
               createdAt: o.createdAt,
               count: o.count,

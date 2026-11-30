@@ -258,7 +258,7 @@ export default async function GalleryView({
             <FaceSearch galleryId={id} guestToken={mode === "guest" ? meta.guest?.token : undefined} lang={lang} />
           )}
           {printsOn && (
-            <PrintsButton galleryId={id} photos={visible.map((p) => ({ name: p.name, url: p.webUrl, fileName: p.fileName }))} favorites={favorites?.photos ?? []} own={printsOwn} />
+            <PrintsButton galleryId={id} favorites={favorites?.photos ?? []} own={printsOwn} />
           )}
           {visible.length > 1 && <SlideshowButton lang={lang} />}
           {visible.length > 0 && downloads !== "none" && (

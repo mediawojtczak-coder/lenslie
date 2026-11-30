@@ -53,6 +53,8 @@ export async function getPhotoPrintOrder(id: string): Promise<PhotoPrintOrder | 
 
 export async function savePhotoPrintOrder(o: PhotoPrintOrder) {
   await r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: orderKey(o.id), Body: JSON.stringify(o), ContentType: "application/json" }));
+  // znacznik pod galerią – panel galerii czyta tylko jej zamówienia, a nie wszystkie
+  if (o.seller === "photographer") await r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: `photo-prints-by-gallery/${o.galleryId}/${o.id}`, Body: "" }));
 }
 
 export async function listPhotoPrintOrders(limit = 200): Promise<PhotoPrintOrder[]> {
@@ -87,9 +89,9 @@ export const cleanPaper = (p: unknown): PhotoPaper => (p === "mat" ? "mat" : "bl
 
 // Zamówienia odbitek w galerii sprzedawane przez fotografa (do panelu fotografa)
 export async function listOwnOrders(galleryId: string): Promise<PhotoPrintOrder[]> {
-  const res = await r2.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: "photo-prints/", MaxKeys: 1000 }));
-  const keys = (res.Contents ?? []).map((o) => o.Key!).filter((k) => /^photo-prints\/[^/]+\.json$/.test(k));
-  const all = await Promise.all(keys.map((k) => getPhotoPrintOrder(k.slice("photo-prints/".length, -5))));
+  const prefix = `photo-prints-by-gallery/${galleryId}/`;
+  const res = await r2.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix, MaxKeys: 1000 }));
+  const all = await Promise.all((res.Contents ?? []).map((o) => getPhotoPrintOrder(o.Key!.slice(prefix.length))));
   return all
     .filter((o): o is PhotoPrintOrder => Boolean(o) && o!.seller === "photographer" && o!.galleryId === galleryId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

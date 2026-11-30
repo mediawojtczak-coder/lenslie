@@ -137,8 +137,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     const tier = proTier(s.tier);
     return sum + (tier ? (s.months === 12 ? tier.yearly / 12 : tier.monthly) : 0);
   }, 0);
-  const photoPrints = await listPhotoPrintOrders().catch(() => []);
-  const printLinks = new Map(await Promise.all(printOrders.map(async (o) => [o.id, await zipDownloadUrl(o.id).catch(() => "")] as const)));
+  // zamówienia odbitek i linki do ZIP-ów albumów – równolegle
+  const [photoPrints, printLinkList] = await Promise.all([
+    listPhotoPrintOrders().catch(() => []),
+    Promise.all(printOrders.map(async (o) => [o.id, await zipDownloadUrl(o.id).catch(() => "")] as const)),
+  ]);
+  const printLinks = new Map(printLinkList);
   const albumPaid = addons.filter((a) => albumActive(a.sub)).length;
   const albumFree = addons.filter((a) => a.sub.freeGallery).length;
   const lrUsers = addons.filter((a) => a.lr > 0).length;

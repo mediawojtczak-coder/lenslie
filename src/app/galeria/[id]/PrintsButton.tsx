@@ -7,12 +7,10 @@ import type { OwnPrints } from "@/lib/photo-prints-prices";
 // Galeria klienta (tylko PL): „Zamów odbitki” – okno z wyborem zdjęć, papieru i paczkomatu, płatność Przelewy24
 export default function PrintsButton({
   galleryId,
-  photos,
   favorites,
   own,
 }: {
   galleryId: string;
-  photos: { name: string; url: string; fileName: string }[];
   favorites: string[];
   own?: OwnPrints; // sprzedaje fotograf
 }) {
@@ -20,6 +18,8 @@ export default function PrintsButton({
   const [favs, setFavs] = useState(favorites);
   const [open, setOpen] = useState(false);
   const [paid, setPaid] = useState(false);
+  // lista zdjęć pobierana z siatki galerii przy otwarciu okna (bez drugiej kopii w kodzie strony)
+  const [photos, setPhotos] = useState<{ name: string; url: string; fileName: string }[]>([]);
   // koszyk odbitek zbierany przyciskiem „Odbitka” w powiększeniu zdjęcia
   const [cart, setCart] = useState<Record<string, number>>({});
   const cartKey = `lenslie-odbitki-${galleryId}`;
@@ -80,6 +80,11 @@ export default function PrintsButton({
   const inCart = Object.values(cart).reduce((a, b) => a + b, 0);
 
   const show = () => {
+    window.dispatchEvent(
+      new CustomEvent("lenslie:print-photos", {
+        detail: (list: { name: string; url: string; fileName: string }[]) => setPhotos(list),
+      }),
+    );
     setOpen(true);
     ref.current?.showModal();
   };
@@ -103,7 +108,7 @@ export default function PrintsButton({
         <div className="modal-body">
           <h2 id="pp-title">Zamów odbitki 10×15</h2>
           <p className="modal-lead">{own ? "Wybierz zdjęcia i liczbę odbitek – zamówienie trafi prosto do Twojego fotografa." : "Wybierz zdjęcia, a my je wywołamy i wyślemy do Twojego paczkomatu."}</p>
-          {open && (
+          {open && photos.length > 0 && (
             <PhotoPrintsOrder
               mode="client"
               galleryId={galleryId}
