@@ -118,8 +118,19 @@ export default async function SelectionsTab({
                     </b>
                   </div>
                   <div className="ob-sum">
-                    <strong>{o.total > 0 ? cash(o.total, o.cur) : t("bez dopłaty", "no extra payment")}</strong>
-                    {o.total > 0 && <span>{o.status === "ordered" ? t("do zapłaty", "to pay") : t("opłacone", "paid")}</span>}
+                    {o.total > 0 && orderPaid(o).paid > 0 && orderPaid(o).left > 0 ? (
+                      <>
+                        <strong>{cash(orderPaid(o).left, o.cur)}</strong>
+                        <span>
+                          {t("zostało z", "left of")} {cash(o.total, o.cur)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>{o.total > 0 ? cash(o.total, o.cur) : t("bez dopłaty", "no extra payment")}</strong>
+                        {o.total > 0 && <span>{orderPaid(o).left > 0 ? t("do zapłaty", "to pay") : t("opłacone", "paid")}</span>}
+                      </>
+                    )}
                   </div>
                 </div>
                 <dl className="ob-facts">
