@@ -16,7 +16,7 @@ export default function SaleCard({
   card = null,
 }: {
   id: string;
-  sale: { enabled: boolean; included: number; extraPrice: number; cur?: Cur } | null;
+  sale: { enabled: boolean; included: number; extraPrice: number; cur?: Cur; packagePrice?: number; prepaid?: number } | null;
   watermark: boolean;
   hasPayout: boolean;
   // galeria angielska: waluta i płatność kartą (Stripe); ready – fotograf ma podłączone konto Stripe
@@ -28,6 +28,8 @@ export default function SaleCard({
   const [enabled, setEnabled] = useState(sale?.enabled ?? false);
   const [included, setIncluded] = useState(String(sale?.included ?? 10));
   const [price, setPrice] = useState(String(sale?.extraPrice ?? 20));
+  const [pkgPrice, setPkgPrice] = useState(sale?.packagePrice ? String(sale.packagePrice) : "");
+  const [prepaid, setPrepaid] = useState(sale?.prepaid ? String(sale.prepaid) : "");
   const [cur, setCur] = useState<Cur | "pln">(card && sale?.cur ? sale.cur : card ? "eur" : "pln");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -36,6 +38,8 @@ export default function SaleCard({
   const inc = Math.max(0, Math.floor(Number(included) || 0));
   const p = Math.max(0, Number(price.replace(",", ".")) || 0);
   const example = inc + 3;
+  const pkgN = Math.max(0, Number(pkgPrice.replace(",", ".")) || 0);
+  const preN = Math.max(0, Number(prepaid.replace(",", ".")) || 0);
   const fmt = (n: number) => (cur !== "pln" ? fmtCur(n, cur) : money(n, lang));
 
   async function save() {
@@ -46,7 +50,7 @@ export default function SaleCard({
       const res = await fetch(`/api/galleries/${id}/sale`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save", sale: { enabled, included, extraPrice: price, ...(card && cur !== "pln" ? { cur } : {}) } }),
+        body: JSON.stringify({ action: "save", sale: { enabled, included, extraPrice: price, packagePrice: pkgPrice, prepaid, ...(card && cur !== "pln" ? { cur } : {}) } }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? t("Nie udało się zapisać.", "Could not save."));
@@ -89,6 +93,14 @@ export default function SaleCard({
               </label>
               <input id="sale-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
             </div>
+            <div>
+              <label htmlFor="sale-pkg">{t("Cena pakietu zdjęć (zł, opcjonalnie)", "Package price (optional)")}</label>
+              <input id="sale-pkg" inputMode="decimal" placeholder={t("np. 380", "e.g. 380")} value={pkgPrice} onChange={(e) => setPkgPrice(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="sale-prepaid">{t("Klient już wpłacił (zł) – np. zadatek", "Client has already paid – e.g. deposit")}</label>
+              <input id="sale-prepaid" inputMode="decimal" placeholder="0" value={prepaid} onChange={(e) => setPrepaid(e.target.value)} />
+            </div>
             {card && (
               <div>
                 <label htmlFor="sale-cur">Currency</label>
@@ -112,6 +124,39 @@ export default function SaleCard({
                 </>
               )}
             </p>
+          )}
+          {(pkgN > 0 || preN > 0) && (
+            <div className="sale-calc">
+              <p className="field-title">{t("Kalkulacja – przykład dla", "Calculation – example for")} {example} {t("zdjęć", "photos")}</p>
+              <dl>
+                {pkgN > 0 && (
+                  <div>
+                    <dt>
+                      {t("Pakiet", "Package")} ({inc} {t("zdj.", "photos")})
+                    </dt>
+                    <dd>{fmt(pkgN)}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t("Dodatkowe", "Extra")} (3 × {fmt(p)})</dt>
+                  <dd>{fmt(3 * p)}</dd>
+                </div>
+                <div>
+                  <dt>{t("Razem", "Total")}</dt>
+                  <dd>{fmt(pkgN + 3 * p)}</dd>
+                </div>
+                {preN > 0 && (
+                  <div>
+                    <dt>{t("Klient już wpłacił", "Already paid")}</dt>
+                    <dd>−{fmt(preN)}</dd>
+                  </div>
+                )}
+                <div className="sale-calc-due">
+                  <dt>{t("Do zapłaty", "To pay")}</dt>
+                  <dd>{fmt(Math.max(0, pkgN + 3 * p - preN))}</dd>
+                </div>
+              </dl>
+            </div>
           )}
           <p className="hint-inline">
             {inc > 0

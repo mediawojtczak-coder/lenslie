@@ -207,6 +207,8 @@ export default async function GalleryView({
     sale = {
       included: meta!.sale!.included,
       extraPrice: meta!.sale!.extraPrice,
+      packagePrice: meta!.sale!.packagePrice ?? 0,
+      prepaid: meta!.sale!.prepaid ?? 0,
       title,
       payout: await payoutP,
       cur,

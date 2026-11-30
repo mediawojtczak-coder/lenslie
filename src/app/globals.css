@@ -1139,7 +1139,7 @@ html:not(.past-cover) .fav-bar { opacity: 0; pointer-events: none; visibility: h
 .option span { display: flex; flex-direction: column; gap: 2px; }
 .option strong { font-weight: 500; font-size: .92rem; }
 .option small { font-size: .8rem; color: var(--taupe); }
-.option.active { border-color: var(--blush-deep); background: #fffaf7; }
+.option.active { border-color: var(--blush-deep); background: color-mix(in srgb, var(--blush-deep) 12%, transparent); }
 .check input[type="checkbox"] { accent-color: var(--brass); width: 16px; height: 16px; }
 .settings-card .check { margin: 4px 0 18px; }
 .warn-inline { margin: 0 0 18px; padding: 10px 14px; border-radius: 8px; background: #fbf3e9; font-size: .86rem; }
@@ -3462,3 +3462,11 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .ob-paid-edit { display: inline-flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
 .ob-paid-edit label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; }
 .ob-paid-edit input { width: 110px; margin: 0; padding: 6px 10px; }
+/* Sprzedaż zdjęć: kalkulacja w ustawieniach */
+.sale-calc { border: 1px solid var(--hair); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+.sale-calc dl { margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.sale-calc dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
+.sale-calc dt { color: var(--taupe); }
+.sale-calc dd { margin: 0; }
+.sale-calc-due { border-top: 1px solid var(--hair); padding-top: 8px; font-weight: 600; }
+.sale-calc-due dt { color: inherit; }

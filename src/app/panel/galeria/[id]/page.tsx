@@ -240,7 +240,7 @@ export default async function ZarzadzanieGalerii({
         )}
 
         {tab === "wybory" ? (
-          <SelectionsTab id={id} selling={Boolean(meta?.sale?.enabled)} sale={meta?.sale && (meta.sale.enabled || meta.sale.extraPrice > 0) ? { included: meta.sale.included, extraPrice: meta.sale.extraPrice, cur: meta.sale.cur } : null} edited={meta?.edited ?? []} photos={photos.map((p) => ({ name: p.name, fileName: p.fileName, url: p.webUrl, dl: p.downloadUrl }))} />
+          <SelectionsTab id={id} selling={Boolean(meta?.sale?.enabled)} sale={meta?.sale && (meta.sale.enabled || meta.sale.extraPrice > 0 || (meta.sale.packagePrice ?? 0) > 0) ? { included: meta.sale.included, extraPrice: meta.sale.extraPrice, cur: meta.sale.cur, packagePrice: meta.sale.packagePrice, prepaid: meta.sale.prepaid } : null} edited={meta?.edited ?? []} photos={photos.map((p) => ({ name: p.name, fileName: p.fileName, url: p.webUrl, dl: p.downloadUrl }))} />
         ) : tab === "album" && albumAllowed(user?.email) ? (
           await (async () => {
             const [project, sub, sels] = await Promise.all([

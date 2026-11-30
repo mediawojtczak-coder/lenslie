@@ -9,7 +9,8 @@ import { isCur, type Cur } from "@/lib/foreign-prices";
 // (przelewem albo BLIK-iem na telefon), fotograf potwierdza wpłatę i udostępnia zdjęcia bez znaku wodnego.
 
 // cur – waluta w galeriach angielskich z płatnością kartą (Stripe); bez niej złotówki
-export type Sale = { enabled: boolean; included: number; extraPrice: number; cur?: Cur };
+// packagePrice – cena pakietu (np. 380 zł za 5 zdjęć); prepaid – ile klient już wpłacił fotografowi (zadatek, pakiet)
+export type Sale = { enabled: boolean; included: number; extraPrice: number; cur?: Cur; packagePrice?: number; prepaid?: number };
 export type OrderStatus = "ordered" | "paid" | "delivered";
 export type SaleOrder = {
   selection: string;
@@ -21,6 +22,9 @@ export type SaleOrder = {
   included: number;
   extraPrice: number;
   extra: number;
+  // pierwsze zamówienie: cena pakietu i kwota wpłacona wcześniej (zadatek) – total to już kwota do zapłaty po ich uwzględnieniu
+  packagePrice?: number;
+  prepaid?: number;
   total: number;
   note: string | null;
   createdAt: string;
@@ -55,13 +59,37 @@ export function priceFor(count: number, sale: Pick<Sale, "included" | "extraPric
   return { extra, total: Math.round(extra * sale.extraPrice * 100) / 100 };
 }
 
+// Pełna kalkulacja wyboru: pakiet + dodatkowe − wpłacone wcześniej (pakiet i zadatek liczą się tylko w pierwszym zamówieniu)
+export function saleQuote(count: number, sale: Pick<Sale, "included" | "extraPrice" | "packagePrice" | "prepaid">, first = true) {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const extra = Math.max(0, count - sale.included);
+  const extrasTotal = r2(extra * sale.extraPrice);
+  const pkg = first ? sale.packagePrice ?? 0 : 0;
+  const value = r2(pkg + extrasTotal);
+  const prepaid = first ? Math.min(sale.prepaid ?? 0, value) : 0;
+  return { extra, extrasTotal, packagePrice: pkg, value, prepaid, due: r2(Math.max(0, value - prepaid)) };
+}
+
 export function cleanSale(raw: unknown): Sale | null {
   const r = (raw ?? {}) as Record<string, unknown>;
+  const money = (v: unknown) => {
+    const n = Math.round(Number(String(v ?? "").replace(",", ".").replace(/\s/g, "")) * 100) / 100;
+    return Number.isFinite(n) && n > 0 ? Math.min(n, 100000) : 0;
+  };
   const included = Math.floor(Number(r.included));
   const extraPrice = Math.round(Number(String(r.extraPrice ?? "").replace(",", ".")) * 100) / 100;
   if (!Number.isFinite(included) || included < 0 || included > MAX_INCLUDED) return null;
   if (!Number.isFinite(extraPrice) || extraPrice < 0 || extraPrice > MAX_EXTRA_PRICE) return null;
-  return { enabled: Boolean(r.enabled), included, extraPrice, ...(isCur(r.cur) ? { cur: r.cur } : {}) };
+  const packagePrice = money(r.packagePrice);
+  const prepaid = money(r.prepaid);
+  return {
+    enabled: Boolean(r.enabled),
+    included,
+    extraPrice,
+    ...(isCur(r.cur) ? { cur: r.cur } : {}),
+    ...(packagePrice ? { packagePrice } : {}),
+    ...(prepaid ? { prepaid } : {}),
+  };
 }
 
 // Waluta sprzedaży: tylko galerie angielskie mogą mieć €, $ albo £

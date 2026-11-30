@@ -4,7 +4,7 @@ import OrderActions from "./OrderActions";
 import ReplaceEdited from "./ReplaceEdited";
 import ClientLink from "./ClientLink";
 import { siteUrl } from "@/lib/email";
-import { listSaleOrders, orderPaid, priceFor, type SaleOrder } from "@/lib/sales";
+import { listSaleOrders, orderPaid, saleQuote, type SaleOrder } from "@/lib/sales";
 import { money } from "@/lib/lang";
 import { fmtCur, type Cur } from "@/lib/foreign-prices";
 import { getLang } from "@/lib/lang-server";
@@ -32,7 +32,7 @@ export default async function SelectionsTab({
   id: string;
   selling?: boolean;
   // ustawienia sprzedaży galerii – do wyceny wyborów, w których klient nie złożył jeszcze zamówienia
-  sale?: { included: number; extraPrice: number; cur?: Cur } | null;
+  sale?: { included: number; extraPrice: number; cur?: Cur; packagePrice?: number; prepaid?: number } | null;
   edited?: string[];
   photos: { name: string; fileName: string; url: string; dl: string }[];
 }) {
@@ -157,14 +157,32 @@ export default async function SelectionsTab({
                       </dd>
                     </div>
                   )}
+                  {o.packagePrice ? (
+                    <div>
+                      <dt>{t("Pakiet", "Package")}</dt>
+                      <dd>{cash(o.packagePrice, o.cur)}</dd>
+                    </div>
+                  ) : null}
+                  {o.packagePrice || o.prepaid ? (
+                    <div>
+                      <dt>{t("Wartość razem", "Total value")}</dt>
+                      <dd>{cash((o.packagePrice ?? 0) + o.extra * o.extraPrice, o.cur)}</dd>
+                    </div>
+                  ) : null}
+                  {o.prepaid ? (
+                    <div>
+                      <dt>{t("Wpłacono wcześniej (zadatek)", "Paid earlier (deposit)")}</dt>
+                      <dd>−{cash(o.prepaid, o.cur)}</dd>
+                    </div>
+                  ) : null}
                   {o.total > 0 && (
                     <>
                       <div>
-                        <dt>{t("Do zapłaty razem", "Total")}</dt>
+                        <dt>{t("Do zapłaty", "To pay")}</dt>
                         <dd>{cash(o.total, o.cur)}</dd>
                       </div>
                       <div>
-                        <dt>{t("Wpłacono", "Paid")}</dt>
+                        <dt>{t("Wpłacono w galerii", "Paid since order")}</dt>
                         <dd>{cash(orderPaid(o).paid, o.cur)}</dd>
                       </div>
                       <div className={orderPaid(o).left > 0 ? "ob-left" : "ob-left done"}>
@@ -187,7 +205,7 @@ export default async function SelectionsTab({
               </div>
             )}
             {!o && sale && items.length > 0 && (() => {
-              const est = priceFor(items.length, sale);
+              const q = saleQuote(items.length, sale, true);
               return (
                 <div className="order-box ob-estimate">
                   <div className="ob-top">
@@ -196,8 +214,8 @@ export default async function SelectionsTab({
                       <b>{t("Klient nie kliknął jeszcze „Zamawiam”", "The client has not ordered yet")}</b>
                     </div>
                     <div className="ob-sum">
-                      <strong>{est.total > 0 ? cash(est.total, sale.cur) : t("bez dopłaty", "no extra payment")}</strong>
-                      {est.total > 0 && <span>{t("do zapłaty", "to pay")}</span>}
+                      <strong>{q.due > 0 ? cash(q.due, sale.cur) : t("bez dopłaty", "no extra payment")}</strong>
+                      {q.due > 0 && <span>{t("do zapłaty", "to pay")}</span>}
                     </div>
                   </div>
                   <dl className="ob-facts">
@@ -209,24 +227,34 @@ export default async function SelectionsTab({
                       <dt>{t("W pakiecie", "Included")}</dt>
                       <dd>{Math.min(items.length, sale.included)}</dd>
                     </div>
+                    {q.packagePrice > 0 && (
+                      <div>
+                        <dt>{t("Pakiet", "Package")}</dt>
+                        <dd>{cash(q.packagePrice, sale.cur)}</dd>
+                      </div>
+                    )}
                     <div>
                       <dt>{t("Dodatkowe", "Extra")}</dt>
                       <dd>
-                        {est.extra} × {cash(sale.extraPrice, sale.cur)}
+                        {q.extra} × {cash(sale.extraPrice, sale.cur)} = {cash(q.extrasTotal, sale.cur)}
                       </dd>
                     </div>
                     <div>
-                      <dt>{t("Wpłacono", "Paid")}</dt>
-                      <dd>{cash(0, sale.cur)}</dd>
+                      <dt>{t("Wartość razem", "Total value")}</dt>
+                      <dd>{cash(q.value, sale.cur)}</dd>
                     </div>
-                    <div className="ob-left">
+                    <div>
+                      <dt>{t("Wpłacono", "Paid")}</dt>
+                      <dd>{cash(q.prepaid, sale.cur)}</dd>
+                    </div>
+                    <div className={q.due > 0 ? "ob-left" : "ob-left done"}>
                       <dt>{t("Zostało do zapłaty", "Left to pay")}</dt>
-                      <dd>{cash(est.total, sale.cur)}</dd>
+                      <dd>{cash(q.due, sale.cur)}</dd>
                     </div>
                   </dl>
                   <p className="hint-inline">
                     {selling
-                      ? t("Gdy klient kliknie „Zamawiam” w galerii, wycena zamieni się w zamówienie i zapiszesz w nim wpłatę.", "Once the client clicks “Order” in the gallery, this becomes an order where you can record the payment.")
+                      ? t("Gdy klient kliknie „Zamawiam” w galerii, wycena zamieni się w zamówienie i zapiszesz w nim kolejne wpłaty.", "Once the client clicks “Order” in the gallery, this becomes an order where you can record payments.")
                       : t("Sprzedaż zdjęć jest wyłączona – to tylko wycena według ustawień z zakładki „Sprzedaż zdjęć”.", "Photo sales are off – this is only a quote based on your sales settings.")}
                   </p>
                 </div>

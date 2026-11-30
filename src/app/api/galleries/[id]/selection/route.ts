@@ -6,7 +6,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { getSelection, selectionCookie } from "@/lib/selections";
 import { getOwnerContact } from "@/lib/profiles";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
-import { saleCur, saleOn, priceFor, unlockedPhotos, getSaleOrder, saveSaleOrder, getPayoutForGallery, orderRef, type SaleOrder } from "@/lib/sales";
+import { saleCur, saleOn, priceFor, unlockedPhotos, getSaleOrder, saveSaleOrder, getPayoutForGallery, orderRef, type SaleOrder, saleQuote } from "@/lib/sales";
 import { mailOrderPlaced, paymentLines } from "@/lib/sales-mail";
 
 export const runtime = "nodejs";
@@ -87,7 +87,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const all = priceFor(photos.length, sale);
     const before = priceFor(done.size, sale);
     const extra = all.extra - before.extra;
-    const total = Math.round((all.total - before.total) * 100) / 100;
+    // pierwsze zamówienie: pakiet + dodatkowe − wpłacone wcześniej; domówienie: tylko nowe dodatkowe
+    const first = done.size === 0;
+    const q = saleQuote(photos.length, sale, true);
+    const total = first ? q.due : Math.round((all.total - before.total) * 100) / 100;
     const round = existing ? (existing.round ?? 1) + 1 : 1;
     const note = String(body.note ?? "").trim().slice(0, 2000) || null;
     const order: SaleOrder = {
@@ -100,6 +103,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       included: sale.included,
       extraPrice: sale.extraPrice,
       extra,
+      ...(first && q.packagePrice ? { packagePrice: q.packagePrice } : {}),
+      ...(first && q.prepaid ? { prepaid: q.prepaid } : {}),
       total,
       note,
       createdAt: new Date().toISOString(),

@@ -28,6 +28,8 @@ export type GridItem = {
 export type SaleInfo = {
   included: number;
   extraPrice: number;
+  packagePrice?: number; // cena pakietu (pierwsze zamówienie)
+  prepaid?: number; // ile klient już wpłacił fotografowi (zadatek)
   title: string;
   payout: Payout | null;
   // galeria angielska: ceny w €/$/£ i płatność kartą (Stripe)
@@ -289,6 +291,11 @@ export default function PhotoGrid({
   const over = (n: number) => (sale ? Math.max(0, n - sale.included) : 0);
   const extra = over(favs.size) - over(done.size);
   const extraSum = sale ? Math.round(extra * sale.extraPrice * 100) / 100 : 0;
+  // pierwsze zamówienie: pakiet + dodatkowe − wpłacone wcześniej
+  const firstOrder = done.size === 0;
+  const pkgPrice = sale && firstOrder ? sale.packagePrice ?? 0 : 0;
+  const prePaid = sale && firstOrder ? Math.min(sale.prepaid ?? 0, pkgPrice + extraSum) : 0;
+  const dueSum = Math.max(0, Math.round((pkgPrice + extraSum - prePaid) * 100) / 100);
   const fresh = [...favs].filter((n) => !done.has(n)).length;
 
   async function placeOrder(form: HTMLFormElement) {
@@ -852,9 +859,21 @@ export default function PhotoGrid({
                     </dd>
                   </div>
                 )}
+                {pkgPrice > 0 && (
+                  <div>
+                    <dt>{lang === "en" ? "Package" : "Pakiet"}</dt>
+                    <dd>{cash(pkgPrice)}</dd>
+                  </div>
+                )}
+                {prePaid > 0 && (
+                  <div>
+                    <dt>{lang === "en" ? "Already paid" : "Wpłacono wcześniej"}</dt>
+                    <dd>−{cash(prePaid)}</dd>
+                  </div>
+                )}
                 <div className="sale-total">
                   <dt>{t.orderTotal}</dt>
-                  <dd>{cash(extraSum)}</dd>
+                  <dd>{cash(dueSum)}</dd>
                 </div>
               </dl>
               <label htmlFor="sale-note">{t.messageOptional}</label>
