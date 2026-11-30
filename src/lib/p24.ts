@@ -49,6 +49,7 @@ export type Order = {
   orderId?: number;
   invoice?: Billing | null; // dane do faktury, gdy klient jej chce
   invoiceIssued?: boolean;
+  invoiceSentAt?: string; // faktura PDF wysłana mailem z panelu admina
   byClient?: boolean; // przedłużenie opłacone przez klienta galerii
   // Płatność przez Stripe (angielska wersja): kwota w walucie klienta; amount to wtedy przybliżony odpowiednik w groszach
   gateway?: "p24" | "stripe";

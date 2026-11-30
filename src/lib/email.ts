@@ -6,6 +6,7 @@ export async function sendEmail({
   replyTo,
   fromName,
   headers,
+  attachments,
 }: {
   to: string;
   subject: string;
@@ -13,6 +14,7 @@ export async function sendEmail({
   replyTo?: string;
   fromName?: string | null;
   headers?: Record<string, string>;
+  attachments?: { filename: string; content: string }[]; // content w base64
 }) {
   const key = process.env.RESEND_API_KEY;
   let from = process.env.EMAIL_FROM ?? "Lenslie <powiadomienia@lenslie.com>";
@@ -24,7 +26,7 @@ export async function sendEmail({
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, html, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}) }),
+      body: JSON.stringify({ from, to, subject, html, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}), ...(attachments?.length ? { attachments } : {}) }),
     });
     if (!res.ok) console.error("Resend:", res.status, await res.text().catch(() => ""));
     return res.ok;

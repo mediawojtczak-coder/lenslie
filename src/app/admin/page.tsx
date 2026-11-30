@@ -64,8 +64,14 @@ const storageUsage = unstable_cache(
   { revalidate: 600 },
 );
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mail?: string; reset?: string; usuniete?: string; gratis?: string }> }) {
-  const { mail, reset, usuniete, gratis } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mail?: string; reset?: string; usuniete?: string; gratis?: string; faktura?: string }> }) {
+  const { mail, reset, usuniete, gratis, faktura } = await searchParams;
+  const FAKTURA: Record<string, string> = {
+    wyslana: "Faktura wysłana mailem do fotografa i oznaczona jako wystawiona.",
+    plik: "Wybierz plik PDF (maks. 5 MB).",
+    blad: "Nie udało się wysłać maila – spróbuj ponownie za chwilę.",
+    brak: "Nie znaleziono płatności.",
+  };
   const db = adminClient();
   if (!db) {
     return (
@@ -370,6 +376,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                             <br />
                             {o.invoice.street}, {o.invoice.postcode} {o.invoice.city}
                           </span>
+                          <form method="post" action="/api/admin/invoice" encType="multipart/form-data" className="inv-send">
+                            <input type="hidden" name="sid" value={o.sessionId} />
+                            <label>
+                              <span>{o.invoiceSentAt ? `Wysłana mailem ${fmtDate(o.invoiceSentAt)} – wyślij ponownie:` : "PDF faktury z Taxxo:"}</span>
+                              <input type="file" name="pdf" accept="application/pdf,.pdf" required />
+                            </label>
+                            <button type="submit" className="inv-btn">Wyślij fakturę mailem</button>
+                          </form>
                           <form method="post" action="/api/admin/invoice">
                             <input type="hidden" name="sid" value={o.sessionId} />
                             <input type="hidden" name="issued" value={o.invoiceIssued ? "0" : "1"} />
@@ -404,6 +418,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </div>
       {mail && MAIL[mail] && <p className={mail === "wyslany" ? "success-box" : "warn-inline"}>{MAIL[mail]}</p>}
       {usuniete && <p className="success-box">{usuniete}</p>}
+      {faktura && FAKTURA[faktura] && <p className={faktura === "wyslana" ? "success-box" : "warn-inline"}>{FAKTURA[faktura]}</p>}
       {reset && <p className={reset.startsWith("OK") ? "success-box" : "warn-inline"}>Reset hasła: {reset}</p>}
       <div className="stat-tiles admin-tiles">
         {tiles.map((t) => (

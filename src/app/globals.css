@@ -3488,3 +3488,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .vat-limit p{margin:0 0 6px}
 .vat-bar{height:8px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}
 .vat-bar span{display:block;height:100%;background:var(--brass);border-radius:99px}
+
+.inv-send{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin:6px 0}
+.inv-send label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.inv-send input[type=file]{font-size:12px;max-width:220px;padding:0;border:0;background:none}
