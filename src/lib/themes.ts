@@ -13,7 +13,7 @@ export const THEMES: Theme[] = [
 ];
 
 // Konta, które mają wszystkie motywy za darmo (prezent od Lenslie)
-const FREE_THEME_EMAILS = ["damian.sikora.fotograf@gmail.com"];
+const FREE_THEME_EMAILS = ["damian.sikora.fotograf@gmail.com", "fotografiapatrycja.k@gmail.com"];
 export const themesFreeFor = (email?: string | null) => Boolean(email && FREE_THEME_EMAILS.includes(email.trim().toLowerCase()));
 
 export const isThemeId = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
