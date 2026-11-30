@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { saveZip, partsSize, type ZipItem, type ZipKind } from "@/lib/zip-client";
+import { saveZip, zipParts, partsSize, type ZipItem, type ZipKind } from "@/lib/zip-client";
 import { track } from "@/lib/track";
 import { T, type Lang } from "@/lib/i18n";
 
-// Przycisk pobierania wielu zdjęć jako ZIP (cała galeria albo jedna sekcja) – zawsze jeden plik.
-// Przy archiwum > 4 GB (Zip64) podpowiadamy program, który na pewno je otworzy na Macu.
+// Przycisk pobierania wielu zdjęć jako ZIP (cała galeria albo jedna sekcja).
+// Do 4 GB zawsze jeden plik; większe paczki w pełnej rozdzielczości dzielimy na części (patrz zipParts).
 export default function DownloadAll({
   items,
   zipName,
@@ -28,8 +28,10 @@ export default function DownloadAll({
   const en = lang === "en";
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [count, setCount] = useState(0);
+  const [total, setTotal] = useState(items.length);
   const [menu, setMenu] = useState(false);
-  const [big, setBig] = useState(false);
+  const [parts, setParts] = useState<ZipItem[][] | null>(null);
+  const [doneParts, setDoneParts] = useState<number[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const loadedAt = useRef(Date.now());
 
@@ -43,6 +45,7 @@ export default function DownloadAll({
   }, [menu]);
 
   const gb = (b: number) => `${(b / 1024 ** 3).toLocaleString(en ? "en-GB" : "pl-PL", { maximumFractionDigits: 1 })} GB`;
+  const partName = (i: number, n: number) => zipName.replace(/\.zip$/, en ? `-part-${i + 1}-of-${n}.zip` : `-czesc-${i + 1}-z-${n}.zip`);
 
   // Linki do plików są ważne 2 godziny – po dłuższym czasie odświeżamy stronę, zamiast pobierać z wygasłych linków
   function stale() {
@@ -51,22 +54,41 @@ export default function DownloadAll({
     return true;
   }
 
-  async function run(kind: ZipKind) {
-    setMenu(false);
+  async function zip(list: ZipItem[], kind: ZipKind, name: string, part?: number) {
     if (stale()) return;
     setState("busy");
     setCount(0);
-    setBig(kind === "full" && partsSize(items) > 3.9 * 1024 ** 3);
+    setTotal(list.length);
     try {
-      const saved = await saveZip(items, zipName, kind, () => setCount((c) => c + 1));
+      const saved = await saveZip(list, name, kind, () => setCount((c) => c + 1));
+      if (part !== undefined) {
+        if (saved) setDoneParts((d) => (d.includes(part) ? d : [...d, part]));
+        setState("idle");
+        return;
+      }
       setState(saved ? "done" : "idle");
       if (saved) {
-        track("zip", `${items.length} zdjęć (${kind === "full" ? "pełna rozdzielczość" : "do internetu"})`);
+        track("zip", `${list.length} zdjęć (${kind === "full" ? "pełna rozdzielczość" : "do internetu"})`);
         onDone?.(kind);
       }
     } catch {
       setState("error");
     }
+  }
+
+  async function run(kind: ZipKind) {
+    setMenu(false);
+    const ps = zipParts(items, kind);
+    if (ps.length > 1) {
+      setParts(ps);
+      setDoneParts([]);
+      setState("idle");
+      track("zip", `${items.length} zdjęć w ${ps.length} częściach (pełna rozdzielczość)`);
+      onDone?.(kind);
+      return;
+    }
+    setParts(null);
+    await zip(items, kind, zipName);
   }
 
   return (
@@ -79,7 +101,7 @@ export default function DownloadAll({
         aria-haspopup={allowFull ? "menu" : undefined}
         aria-expanded={allowFull ? menu : undefined}
       >
-        {state === "busy" ? t.preparing(count, items.length) : (label ?? t.downloadAll)}
+        {state === "busy" ? t.preparing(count, total) : (label ?? t.downloadAll)}
       </button>
       {menu && (
         <div className="dl-pop dl-pop-down" role="menu">
@@ -93,14 +115,31 @@ export default function DownloadAll({
           </button>
         </div>
       )}
-      {state === "done" && <p className="hint-center">{t.downloadDone}</p>}
-      {big && (state === "busy" || state === "done") && (
-        <p className="hint-center dl-big">
-          {en
-            ? `The file is large (${gb(partsSize(items))}). On a Mac, if the unpacked folder is empty, open the ZIP with the free app The Unarchiver.`
-            : `Plik jest duży (${gb(partsSize(items))}). Na Macu, jeśli po rozpakowaniu folder jest pusty, otwórz ZIP darmowym programem The Unarchiver (App Store).`}
-        </p>
+      {parts && (
+        <div className="dl-parts" role="region" aria-label={en ? "Download in parts" : "Pobieranie w częściach"}>
+          <p>
+            {en
+              ? `This gallery is large (${gb(partsSize(items))}), so it downloads in ${parts.length} files – each one opens normally on any computer or phone. Download them one by one:`
+              : `Galeria jest duża (${gb(partsSize(items))}), dlatego pobiera się w ${parts.length} plikach – każdy otworzysz zwykłym dwuklikiem na komputerze i telefonie. Pobierz je po kolei:`}
+          </p>
+          <div className="dl-parts-list">
+            {parts.map((p, i) => (
+              <button
+                key={i}
+                type="button"
+                className={doneParts.includes(i) ? "btn btn-ghost btn-small done" : "btn btn-ghost btn-small"}
+                disabled={state === "busy"}
+                onClick={() => zip(p, "full", partName(i, parts.length), i)}
+              >
+                {doneParts.includes(i) ? "✓ " : ""}
+                {en ? `Part ${i + 1}` : `Część ${i + 1}`} · {p.length} {en ? "photos" : "zdj."} · {gb(partsSize(p))}
+              </button>
+            ))}
+          </div>
+          {doneParts.length === parts.length && <p className="hint-center">{t.downloadDone}</p>}
+        </div>
       )}
+      {state === "done" && <p className="hint-center">{t.downloadDone}</p>}
       {state === "error" && (
         <p className="error hint-center" role="alert">
           {t.downloadError}

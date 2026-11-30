@@ -2,6 +2,31 @@ import { downloadZip } from "client-zip";
 
 export type ZipItem = { url: string; fileName: string; webUrl: string; webFileName: string; size?: number };
 
+// Pełna rozdzielczość: do 4 GB zawsze jeden plik. Większe archiwa (Zip64) nie otwierają się dwuklikiem na Macu i iPhonie
+// (pusty folder), dlatego dopiero wtedy dzielimy je na części – każda poniżej 4 GB otwiera się wszędzie.
+export function zipParts(items: ZipItem[], kind: ZipKind): ZipItem[][] {
+  if (kind !== "full") return [items];
+  const sizeOf = (it: ZipItem) => it.size || 25 * 1024 ** 2; // brak rozmiaru – zakładamy 25 MB
+  const all = items.reduce((s, it) => s + sizeOf(it), 0);
+  if (all <= 3.9 * 1024 ** 3) return [items];
+  // Chrome/Edge zapisują na dysk na bieżąco – części do 3,5 GB; Safari i telefony składają ZIP w pamięci – do 1,9 GB
+  const limit = (typeof window !== "undefined" && "showSaveFilePicker" in window ? 3.5 : 1.9) * 1024 ** 3;
+  const parts: ZipItem[][] = [];
+  let cur: ZipItem[] = [];
+  let sum = 0;
+  for (const it of items) {
+    if (cur.length && sum + sizeOf(it) > limit) {
+      parts.push(cur);
+      cur = [];
+      sum = 0;
+    }
+    cur.push(it);
+    sum += sizeOf(it);
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
+
 export const partsSize = (items: ZipItem[]) => items.reduce((s, it) => s + (it.size || 0), 0);
 export type ZipKind = "full" | "web";
 
