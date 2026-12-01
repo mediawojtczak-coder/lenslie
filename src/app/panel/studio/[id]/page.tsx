@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getUser, createClient } from "@/lib/supabase/server";
+import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal } from "@/lib/studio";
+import ClientEditor, { type EditorData } from "../ClientEditor";
+import ClientActions from "./ClientActions";
+
+export const dynamic = "force-dynamic";
+
+const n = (v: number) => (v ? String(v).replace(".", ",") : "");
+
+// Karta klienta w Lenslie Studio: status umowy, wpłaty, galeria, treść umowy
+export default async function KlientStudio({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { user } = await getUser();
+  if (!user || !studioAllowed(user.email)) notFound();
+  const c = await getClient(user.id, id);
+  if (!c) notFound();
+  const supabase = await createClient();
+  const { data: galleries } = await supabase.from("galleries").select("id, title").order("created_at", { ascending: false }).limit(200);
+  const paid = paidTotal(c);
+  const initial: EditorData = {
+    id: c.id,
+    nameA: c.nameA,
+    nameB: c.nameB,
+    email: c.email,
+    phone: c.phone,
+    kind: c.kind,
+    date: c.date,
+    place: c.place,
+    hours: c.hours,
+    price: n(c.price),
+    deposit: n(c.deposit),
+    balanceDue: c.balanceDue,
+    delivery: c.delivery,
+    gallery: c.gallery,
+    extras: c.extras,
+    notes: c.notes,
+    body: c.body,
+    bodyEdited: c.bodyEdited,
+  };
+
+  return (
+    <div className="app-main" style={{ maxWidth: 1240, margin: "0 auto" }}>
+      <div className="app-head">
+        <div>
+          <Link href="/panel/studio" className="link-quiet back-link">
+            ← Klienci
+          </Link>
+          <h1>{coupleName(c)}</h1>
+          <p className="hint-inline" style={{ margin: 0 }}>
+            {c.kind} · {plDate(c.date)}
+            {c.place ? ` · ${c.place}` : ""}
+          </p>
+        </div>
+      </div>
+
+      <ClientActions
+        id={c.id}
+        status={c.status}
+        sentAt={c.sentAt ?? null}
+        signed={c.signed ? { at: c.signed.at, name: c.signed.name, portfolio: c.signed.portfolio, signature: c.signed.signature } : null}
+        price={c.price}
+        deposit={c.deposit}
+        paid={paid}
+        payments={c.payments}
+        galleryId={c.galleryId ?? ""}
+        galleries={(galleries ?? []) as { id: string; title: string }[]}
+        hasEmail={Boolean(c.email)}
+        summary={`${zl(paid)} z ${zl(c.price)}`}
+      />
+
+      <div style={{ marginTop: 22 }}>
+        {c.status === "signed" && (
+          <p className="hint-inline" style={{ marginTop: 0 }}>
+            Umowa jest podpisana, więc jej treści nie można już zmieniać. Para widzi ją pod swoim linkiem i może ją wydrukować.
+          </p>
+        )}
+        {c.status === "sent" && (
+          <p className="hint-inline" style={{ marginTop: 0 }}>
+            Umowa jest wysłana. Jeśli coś poprawisz i zapiszesz, para zobaczy nową wersję pod tym samym linkiem.
+          </p>
+        )}
+        <ClientEditor initial={initial} locked={c.status === "signed"} />
+      </div>
+    </div>
+  );
+}

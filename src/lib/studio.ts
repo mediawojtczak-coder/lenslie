@@ -1,0 +1,153 @@
+import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { createHash, randomBytes } from "crypto";
+import { r2, BUCKET } from "@/lib/r2";
+import { listObjects } from "@/lib/photos";
+import { isAdminEmail } from "@/lib/supabase/admin";
+
+// Lenslie Studio – klienci fotografa, umowy z podpisem online i zadatki.
+// Na razie tylko dla administratora (test na koncie Adama), potem dla wszystkich.
+export function studioAllowed(email?: string | null) {
+  return isAdminEmail(email);
+}
+
+export type Seller = { name: string; address: string; nip: string; email: string; phone: string };
+export type StudioSettings = { seller: Seller };
+
+export type ContractStatus = "draft" | "sent" | "signed";
+export type Payment = { amount: number; at: string; note?: string };
+
+export type StudioClient = {
+  id: string;
+  uid: string;
+  createdAt: string;
+  updatedAt: string;
+  // zawsze najpierw kobieta, potem mężczyzna
+  nameA: string;
+  nameB: string;
+  email: string;
+  phone: string;
+  kind: string; // np. „Reportaż ślubny”
+  date: string; // RRRR-MM-DD
+  place: string;
+  hours: string; // zakres zdjęć
+  price: number;
+  deposit: number;
+  balanceDue: string; // termin dopłaty
+  delivery: string; // termin oddania zdjęć
+  gallery: string; // forma przekazania zdjęć
+  extras: string; // dodatkowe ustalenia (trafiają do umowy)
+  notes: string; // prywatne notatki fotografa (nie trafiają do umowy)
+  body: string; // treść umowy (z szablonu, fotograf może ją poprawić)
+  bodyEdited?: boolean;
+  status: ContractStatus;
+  token?: string;
+  sentAt?: string;
+  signed?: {
+    at: string;
+    name: string;
+    ip: string;
+    ua: string;
+    hash: string; // SHA-256 treści umowy w chwili podpisu
+    signature: string; // podpis palcem (PNG jako data URL)
+    portfolio: boolean; // zgoda na pokazanie zdjęć w portfolio
+  };
+  payments: Payment[];
+  galleryId?: string;
+};
+
+const clientKey = (uid: string, id: string) => `studio/${uid}/clients/${id}.json`;
+const tokenKey = (token: string) => `studio/tokens/${token}.json`;
+const settingsKey = (uid: string) => `profiles/${uid}/studio.json`;
+
+async function getJson<T>(key: string): Promise<T | null> {
+  try {
+    const res = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+    const text = await res.Body?.transformToString();
+    return text ? (JSON.parse(text) as T) : null;
+  } catch {
+    return null;
+  }
+}
+const putJson = (key: string, v: unknown) =>
+  r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: JSON.stringify(v), ContentType: "application/json" }));
+
+export const getClient = (uid: string, id: string) => getJson<StudioClient>(clientKey(uid, id));
+export const saveClient = (c: StudioClient) => putJson(clientKey(c.uid, c.id), { ...c, updatedAt: new Date().toISOString() });
+
+export async function deleteClient(c: StudioClient) {
+  await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: clientKey(c.uid, c.id) }));
+  if (c.token) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: tokenKey(c.token) })).catch(() => undefined);
+}
+
+export async function listClients(uid: string): Promise<StudioClient[]> {
+  const objs = await listObjects(`studio/${uid}/clients/`).catch(() => []);
+  const list = (await Promise.all(objs.map((o) => getJson<StudioClient>(o.key)))).filter((c): c is StudioClient => Boolean(c));
+  // najbliższe wydarzenia na górze, minione na dole
+  const today = new Date().toISOString().slice(0, 10);
+  return list.sort((a, b) => {
+    const pa = a.date && a.date < today ? 1 : 0;
+    const pb = b.date && b.date < today ? 1 : 0;
+    if (pa !== pb) return pa - pb;
+    return pa ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+  });
+}
+
+export async function ensureToken(c: StudioClient) {
+  if (!c.token) c.token = randomBytes(18).toString("base64url");
+  await putJson(tokenKey(c.token), { uid: c.uid, id: c.id });
+  return c.token;
+}
+
+export async function clientByToken(token: string): Promise<StudioClient | null> {
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
+  const ref = await getJson<{ uid: string; id: string }>(tokenKey(token));
+  if (!ref) return null;
+  const c = await getClient(ref.uid, ref.id);
+  return c && c.token === token ? c : null;
+}
+
+export const getSettings = (uid: string) => getJson<StudioSettings>(settingsKey(uid));
+export const saveSettings = (uid: string, s: StudioSettings) => putJson(settingsKey(uid), s);
+
+export const newClientId = () => `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
+export const contractHash = (body: string) => createHash("sha256").update(body, "utf8").digest("hex");
+export const paidTotal = (c: Pick<StudioClient, "payments">) => Math.round(c.payments.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+export const coupleName = (c: Pick<StudioClient, "nameA" | "nameB">) => {
+  const first = (n: string) => n.trim().split(/\s+/)[0] ?? "";
+  return [first(c.nameA), first(c.nameB)].filter(Boolean).join(" & ") || "Nowy klient";
+};
+
+export const zl = (n: number) => `${n.toLocaleString("pl-PL", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} zł`;
+export function plDate(iso: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "…";
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+export type ContractFields = Pick<
+  StudioClient,
+  "nameA" | "nameB" | "kind" | "date" | "place" | "hours" | "price" | "deposit" | "balanceDue" | "delivery" | "gallery" | "extras"
+>;
+
+// Szablon umowy. To wzór – fotograf powinien go sprawdzić (najlepiej z prawnikiem) i może poprawić przed wysyłką.
+export function renderContract(c: ContractFields, seller: Seller, today = new Date()) {
+  const s = (v: string, fallback = "…") => (v && v.trim() ? v.trim() : fallback);
+  const left = Math.max(0, Math.round((c.price - c.deposit) * 100) / 100);
+  const signedOn = today.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
+  const sellerLine = [s(seller.name), seller.address?.trim(), seller.nip?.trim() && `NIP ${seller.nip.trim()}`].filter(Boolean).join(", ");
+  const kind = s(c.kind, "reportaż ślubny");
+  const extras = c.extras?.trim();
+  const parts = [
+    `UMOWA O WYKONANIE USŁUGI: ${kind.toUpperCase()}`,
+    `zawarta ${signedOn} r. pomiędzy:`,
+    `${sellerLine} – zwanym dalej „Fotografem”,\na\n${s(c.nameA)} oraz ${s(c.nameB)} – zwanymi dalej „Parą”.`,
+    `§ 1. Przedmiot umowy\n1. Fotograf wykona usługę: ${kind.toLowerCase()} w dniu ${plDate(c.date)} w miejscowości ${s(c.place)}.\n2. Zakres zdjęć: ${s(c.hours, "od przygotowań do zakończenia ustalonej części przyjęcia")}.`,
+    `§ 2. Wynagrodzenie i zadatek\n1. Wynagrodzenie za wykonanie umowy wynosi ${zl(c.price)}.\n2. Przy podpisaniu umowy Para wpłaca zadatek w wysokości ${zl(c.deposit)}, który zalicza się na poczet wynagrodzenia. Do zadatku stosuje się art. 394 Kodeksu cywilnego.\n3. Pozostała kwota ${zl(left)} płatna jest ${s(c.balanceDue, "do 7 dni po wykonaniu usługi")}.\n4. Termin uważa się za zarezerwowany dla Pary od dnia wpłaty zadatku.`,
+    `§ 3. Przekazanie zdjęć\n1. Fotograf wykona selekcję i obróbkę zdjęć zgodnie ze swoim stylem i przekaże je Parze ${s(c.delivery, "w terminie do 60 dni od dnia wydarzenia")}.\n2. Zdjęcia zostaną przekazane w formie: ${s(c.gallery, "prywatna galeria online Lenslie z możliwością pobrania zdjęć w pełnej rozdzielczości")}.\n3. Para powinna pobrać i zabezpieczyć zdjęcia w czasie dostępności galerii.`,
+    `§ 4. Prawa autorskie i wizerunek\n1. Autorskie prawa majątkowe do zdjęć przysługują Fotografowi.\n2. Para może korzystać ze zdjęć do własnego użytku prywatnego, w tym publikować je w mediach społecznościowych, w miarę możliwości z oznaczeniem Fotografa. Wykorzystanie komercyjne wymaga odrębnej zgody.\n3. Fotograf może pokazać wybrane zdjęcia w swoim portfolio i mediach społecznościowych tylko wtedy, gdy Para wyrazi na to zgodę przy podpisaniu umowy.`,
+    `§ 5. Niewykonanie umowy\n1. W razie choroby lub innej ważnej przyczyny uniemożliwiającej wykonanie umowy Fotograf niezwłocznie zawiadomi Parę i w miarę możliwości zaproponuje zastępstwo innego fotografa o podobnym stylu. Jeśli Para nie przyjmie zastępstwa, Fotograf zwróci wszystkie otrzymane kwoty.\n2. W razie rezygnacji Pary z umowy zadatek pozostaje u Fotografa, zgodnie z art. 394 Kodeksu cywilnego.`,
+    ...(extras ? [`§ 6. Dodatkowe ustalenia\n${extras}`] : []),
+    `§ ${extras ? 7 : 6}. Postanowienia końcowe\n1. Dane osobowe Pary Fotograf przetwarza w celu wykonania umowy (art. 6 ust. 1 lit. b RODO).\n2. W sprawach nieuregulowanych stosuje się przepisy Kodeksu cywilnego oraz ustawy o prawie autorskim i prawach pokrewnych.\n3. Umowa zostaje zawarta w formie dokumentowej: Fotograf akceptuje jej treść, wysyłając ją Parze, a Para – podpisując ją w serwisie Lenslie. Każda ze stron otrzymuje jej kopię.`,
+  ];
+  return parts.join("\n\n");
+}

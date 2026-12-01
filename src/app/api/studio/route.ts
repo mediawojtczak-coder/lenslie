@@ -1,0 +1,202 @@
+import { NextResponse } from "next/server";
+import { getUser } from "@/lib/supabase/server";
+import { ownsGallery } from "@/lib/lr";
+import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
+import { getUserBrand } from "@/lib/profiles";
+import {
+  studioAllowed,
+  getClient,
+  saveClient,
+  deleteClient,
+  ensureToken,
+  getSettings,
+  saveSettings,
+  newClientId,
+  renderContract,
+  coupleName,
+  zl,
+  plDate,
+  paidTotal,
+  type StudioClient,
+  type Seller,
+} from "@/lib/studio";
+
+export const runtime = "nodejs";
+
+const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+const money = (v: unknown) => {
+  const n = Number(String(v ?? "").replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+};
+
+function cleanSeller(raw: unknown, email: string): Seller {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return { name: str(r.name, 120), address: str(r.address, 200), nip: str(r.nip, 20), email: str(r.email, 120) || email, phone: str(r.phone, 30) };
+}
+
+// Lenslie Studio: klienci, umowy, wpłaty (tylko dla kont z dostępem do Studio)
+export async function POST(req: Request) {
+  const { user } = await getUser();
+  if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const action = str(body.action, 30);
+
+  if (action === "settings") {
+    const seller = cleanSeller(body.seller, user.email ?? "");
+    if (!seller.name) return NextResponse.json({ error: "Podaj nazwę firmy albo imię i nazwisko." }, { status: 400 });
+    await saveSettings(user.id, { seller });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "preview") {
+    const settings = await getSettings(user.id);
+    const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
+    return NextResponse.json({ body: renderContract(fieldsFrom(body), seller) });
+  }
+
+  if (action === "save") {
+    const id = str(body.id, 40);
+    const existing = id ? await getClient(user.id, id) : null;
+    if (id && !existing) return NextResponse.json({ error: "Nie znaleziono klienta." }, { status: 404 });
+    if (existing?.status === "signed") return NextResponse.json({ error: "Umowa jest już podpisana – nie można jej zmienić." }, { status: 400 });
+    const f = fieldsFrom(body);
+    if (!f.nameA && !f.nameB) return NextResponse.json({ error: "Podaj imiona i nazwiska pary." }, { status: 400 });
+    if (f.deposit > f.price && f.price > 0) return NextResponse.json({ error: "Zadatek nie może być wyższy niż cena." }, { status: 400 });
+    const settings = await getSettings(user.id);
+    const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
+    const edited = body.bodyEdited === true && typeof body.body === "string" && body.body.trim().length > 50;
+    const now = new Date().toISOString();
+    const c: StudioClient = {
+      id: existing?.id ?? newClientId(),
+      uid: user.id,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      ...f,
+      email: str(body.email, 120).toLowerCase(),
+      phone: str(body.phone, 30),
+      notes: str(body.notes, 2000),
+      body: edited ? String(body.body).slice(0, 30000) : renderContract(f, seller),
+      bodyEdited: edited,
+      // zmiana treści wysłanej umowy – para zobaczy nową wersję pod tym samym linkiem
+      status: existing?.status ?? "draft",
+      token: existing?.token,
+      sentAt: existing?.sentAt,
+      payments: existing?.payments ?? [],
+      galleryId: existing?.galleryId,
+    };
+    await saveClient(c);
+    return NextResponse.json({ ok: true, id: c.id });
+  }
+
+  const c = await getClient(user.id, str(body.id, 40));
+  if (!c) return NextResponse.json({ error: "Nie znaleziono klienta." }, { status: 404 });
+
+  if (action === "send") {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: "Dodaj poprawny e-mail pary." }, { status: 400 });
+    if (c.status === "signed") return NextResponse.json({ error: "Umowa jest już podpisana." }, { status: 400 });
+    const settings = await getSettings(user.id);
+    if (!settings?.seller?.name) return NextResponse.json({ error: "Najpierw uzupełnij swoje dane do umowy (Studio → Ustawienia)." }, { status: 400 });
+    const token = await ensureToken(c);
+    c.status = "sent";
+    c.sentAt = new Date().toISOString();
+    await saveClient(c);
+    const brand = await getUserBrand(user.id).catch(() => null);
+    const from = brand?.studioName || settings.seller.name;
+    const link = `${siteUrl()}/umowa/${token}`;
+    const ok = await sendEmail({
+      to: c.email,
+      subject: `Umowa do podpisu – ${from}`,
+      fromName: `${from} przez Lenslie`,
+      replyTo: settings.seller.email || user.email || undefined,
+      html: emailLayout(
+        "Twoja umowa czeka na podpis",
+        [
+          "Dzień dobry,",
+          `${from} przesyła umowę: ${c.kind.toLowerCase()} w dniu ${plDate(c.date)}${c.place ? `, ${c.place}` : ""}.`,
+          c.deposit > 0
+            ? `Przeczytaj ją spokojnie, podpisz palcem na telefonie albo myszką na komputerze, a potem wpłać zadatek ${zl(c.deposit)} – dane do przelewu zobaczysz po podpisaniu.`
+            : "Przeczytaj ją spokojnie i podpisz palcem na telefonie albo myszką na komputerze.",
+          "Po podpisaniu oboje dostaniecie kopię umowy mailem.",
+        ],
+        { label: "Zobacz i podpisz umowę", url: link },
+      ),
+    });
+    return NextResponse.json({ ok: true, mailed: ok, link });
+  }
+
+  if (action === "link") {
+    const token = await ensureToken(c);
+    await saveClient(c);
+    return NextResponse.json({ ok: true, link: `${siteUrl()}/umowa/${token}` });
+  }
+
+  if (action === "payment") {
+    const amount = money(body.amount);
+    if (amount <= 0) return NextResponse.json({ error: "Podaj kwotę wpłaty." }, { status: 400 });
+    c.payments = [...c.payments, { amount, at: new Date().toISOString(), note: str(body.note, 80) || undefined }];
+    await saveClient(c);
+    if (body.notify === true && c.email) {
+      const settings = await getSettings(user.id);
+      const from = settings?.seller?.name || "Fotograf";
+      const left = Math.max(0, Math.round((c.price - paidTotal(c)) * 100) / 100);
+      await sendEmail({
+        to: c.email,
+        subject: `Potwierdzenie wpłaty ${zl(amount)} – ${from}`,
+        fromName: `${from} przez Lenslie`,
+        replyTo: settings?.seller?.email || user.email || undefined,
+        html: emailLayout("Dziękujemy za wpłatę", [
+          "Dzień dobry,",
+          `${from} potwierdza otrzymanie wpłaty ${zl(amount)} (${coupleName(c)}, ${plDate(c.date)}).`,
+          left > 0 ? `Do zapłaty pozostało ${zl(left)} – ${c.balanceDue || "zgodnie z umową"}.` : "Całość wynagrodzenia jest opłacona. Dziękujemy!",
+        ]),
+      }).catch(() => undefined);
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "payment-remove") {
+    const at = str(body.at, 40);
+    c.payments = c.payments.filter((p) => p.at !== at);
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "gallery") {
+    const gid = str(body.galleryId, 80);
+    if (gid && !(await ownsGallery(user.id, gid).catch(() => false))) return NextResponse.json({ error: "To nie jest Twoja galeria." }, { status: 403 });
+    c.galleryId = gid || undefined;
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "notes") {
+    c.notes = str(body.notes, 2000);
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "delete") {
+    await deleteClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  return NextResponse.json({ error: "Nieznana akcja." }, { status: 400 });
+}
+
+function fieldsFrom(b: Record<string, unknown>) {
+  const date = str(b.date, 10);
+  return {
+    nameA: str(b.nameA, 80),
+    nameB: str(b.nameB, 80),
+    kind: str(b.kind, 80) || "Reportaż ślubny",
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+    place: str(b.place, 120),
+    hours: str(b.hours, 200),
+    price: money(b.price),
+    deposit: money(b.deposit),
+    balanceDue: str(b.balanceDue, 120),
+    delivery: str(b.delivery, 120),
+    gallery: str(b.gallery, 200),
+    extras: str(b.extras, 3000),
+  };
+}
