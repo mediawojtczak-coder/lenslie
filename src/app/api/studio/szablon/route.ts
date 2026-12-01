@@ -1,3 +1,4 @@
+import { isUnlocked } from "@/lib/studio-lock";
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { studioAllowed, docxToText } from "@/lib/studio";
@@ -8,6 +9,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "Wybierz plik." }, { status: 400 });

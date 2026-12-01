@@ -1,3 +1,4 @@
+import { isUnlocked } from "@/lib/studio-lock";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
@@ -52,6 +53,7 @@ function cleanSeller(raw: unknown, email: string): Seller {
 export async function POST(req: Request) {
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
   const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = str(body.action, 30);
 

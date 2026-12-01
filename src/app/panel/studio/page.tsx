@@ -9,6 +9,7 @@ import CalendarView from "./CalendarView";
 import TemplatesManager from "./TemplatesManager";
 import VouchersBoard from "./VouchersBoard";
 import InvoicesBoard from "./InvoicesBoard";
+import LockButton from "./LockButton";
 import { listInvoices } from "@/lib/studio-invoices";
 import { getClient } from "@/lib/studio";
 import { getShop, listVouchers } from "@/lib/vouchers";
@@ -133,6 +134,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             Dane i umowy
           </Link>
         </nav>
+        <LockButton />
         <SideLogout />
       </aside>
       <main className="app-main">
