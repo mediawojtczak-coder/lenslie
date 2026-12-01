@@ -133,8 +133,11 @@ export default async function Faktura({ params }: { params: Promise<{ token: str
         {exempt && <p className="fv-note">Sprzedawca zwolniony z VAT – {inv.exemptBasis || "art. 113 ust. 1 ustawy o VAT"}.</p>}
         {ks && qr && (
           <div className="fv-ksef">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="Kod QR weryfikacji faktury w KSeF" width={130} height={130} />
+            <figure className="fv-qr">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="Kod QR weryfikacji faktury w KSeF" width={130} height={130} />
+              <figcaption>{ks.ksefNumber}</figcaption>
+            </figure>
             <p>
               Faktura wystawiona w Krajowym Systemie e-Faktur
               <br />

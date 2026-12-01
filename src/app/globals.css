@@ -4085,3 +4085,5 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .fv-line input, .fv-line select { margin: 0 !important; }
 .fv-row { grid-template-columns: 2fr .8fr 1fr 1.6fr; }
 @media (max-width: 700px) { .fv-line, .fv-line.vat { grid-template-columns: 1fr 1fr; } .fv-line input:first-child { grid-column: 1 / -1; } .fv-row { grid-template-columns: 1fr auto; } .fv-row > :nth-child(4) { grid-column: 1 / -1; justify-content: flex-start; } .fv-row > :nth-child(3), .fv-row > :nth-child(4) { display: flex !important; } }
+.fv-qr { margin: 0; text-align: center; }
+.fv-qr figcaption { font-size: .6rem; letter-spacing: .02em; margin-top: 2px; }
