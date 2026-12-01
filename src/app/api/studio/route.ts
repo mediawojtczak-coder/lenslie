@@ -97,10 +97,14 @@ export async function POST(req: Request) {
       const text = String(body.body ?? "").trim().slice(0, 60000);
       if (text.length < 100) return NextResponse.json({ error: "Treść umowy jest za krótka – wklej całą umowę." }, { status: 400 });
       const now = new Date().toISOString();
-      if (templates.some((t) => t.id === tid)) templates = templates.map((t) => (t.id === tid ? { ...t, name, body: text, updatedAt: now } : t));
+      const sv = str(body.service, 10);
+      const service: Service | undefined = sv === "zdjecia" || sv === "film" || sv === "oba" ? sv : undefined;
+      // jedna umowa na każdą usługę: zdjęcia, film, film i zdjęcia – nowa podmienia starą
+      const same = service ? templates.find((t) => t.service === service) : templates.find((t) => t.id === tid);
+      if (same) templates = templates.map((t) => (t.id === same.id ? { ...t, name, body: text, updatedAt: now, service } : t));
       else {
-        if (templates.length >= 20) return NextResponse.json({ error: "Możesz mieć najwyżej 20 szablonów." }, { status: 400 });
-        templates = [...templates, { id: newClientId(), name, body: text, updatedAt: now }];
+        if (templates.length >= 20) return NextResponse.json({ error: "Za dużo szablonów." }, { status: 400 });
+        templates = [...templates, { id: newClientId(), name, body: text, updatedAt: now, service }];
       }
     }
     const next: StudioSettings = { ...base, templates };

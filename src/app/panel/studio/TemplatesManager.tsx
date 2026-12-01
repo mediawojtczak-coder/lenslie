@@ -2,18 +2,19 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PLACEHOLDERS } from "@/lib/studio-kinds";
+import { PLACEHOLDERS, SERVICES, type Service } from "@/lib/studio-kinds";
 
-type Tpl = { id: string; name: string; body: string; updatedAt: string };
+type Tpl = { id: string; name: string; body: string; updatedAt: string; service?: Service };
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch("/api/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   return ((await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null) ?? { error: "Brak połączenia." };
 }
 
-function TemplateForm({ tpl, onDone }: { tpl?: Tpl; onDone: () => void }) {
+function TemplateForm({ tpl, service, onDone }: { tpl?: Tpl; service: Service; onDone: () => void }) {
   const router = useRouter();
-  const [name, setName] = useState(tpl?.name ?? "Moja umowa");
+  const label = SERVICES.find((x) => x.id === service)?.label ?? "";
+  const [name, setName] = useState(tpl?.name ?? `Umowa – ${label.toLowerCase()}`);
   const [body, setBody] = useState(tpl?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -45,14 +46,12 @@ function TemplateForm({ tpl, onDone }: { tpl?: Tpl; onDone: () => void }) {
     setBusy(false);
     if (!j?.ok || !j.text) return setErr(j?.error ?? "Nie udało się odczytać pliku.");
     setBody(j.text);
-    if (name === "Moja umowa") setName(f.name.replace(/\.(docx|txt)$/i, ""));
+
     setMsg("Wczytano treść. Teraz zaznacz miejsca, gdzie mają trafić dane pary (np. kropki „……”), i kliknij pole poniżej, żeby je wstawić.");
   }
 
   return (
     <div className="st-form st-tpl-form">
-      <label htmlFor="t-n">Nazwa szablonu</label>
-      <input id="t-n" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="np. Umowa ślubna 2027" />
       <label htmlFor="t-f">Wczytaj z pliku Word (.docx) albo .txt – albo wklej treść niżej</label>
       <input id="t-f" type="file" accept=".docx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
       <label htmlFor="t-b">Treść umowy</label>
@@ -75,14 +74,14 @@ function TemplateForm({ tpl, onDone }: { tpl?: Tpl; onDone: () => void }) {
           onClick={async () => {
             setBusy(true);
             setErr("");
-            const d = await post({ action: "template-save", templateId: tpl?.id, name, body });
+            const d = await post({ action: "template-save", templateId: tpl?.id, name, body, service });
             setBusy(false);
             if (!d.ok) return setErr(d.error ?? "Nie udało się zapisać.");
             onDone();
             router.refresh();
           }}
         >
-          {busy ? "Chwila…" : tpl ? "Zapisz zmiany" : "Zapisz szablon"}
+          {busy ? "Chwila…" : tpl ? "Zapisz zmiany" : "Zapisz umowę"}
         </button>
         <button type="button" className="st-text" onClick={onDone}>
           Anuluj
@@ -94,55 +93,66 @@ function TemplateForm({ tpl, onDone }: { tpl?: Tpl; onDone: () => void }) {
   );
 }
 
-// Własne umowy fotografa: dodawanie, podmiana treści, usuwanie
+// Własne umowy fotografa: osobno na zdjęcia, film oraz film i zdjęcia – dodawanie, podmiana, usuwanie
 export default function TemplatesManager({ templates }: { templates: Tpl[] }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<string | null>(null); // id albo "new"
+  const [editing, setEditing] = useState<Service | null>(null);
   return (
     <div className="st-card" style={{ maxWidth: 860, marginTop: 18 }}>
       <h2>Twoje umowy</h2>
       <p className="hint-inline" style={{ marginTop: 0 }}>
-        Dodaj swoją umowę, a przy nowym kliencie wybierzesz ją zamiast szablonu Lenslie. Możesz ją w każdej chwili podmienić – umowy już wysłane i podpisane się nie zmienią.
+        Dodaj swoje umowy – osobno na zdjęcia, na film oraz na film i zdjęcia. Przy kliencie Lenslie samo wybierze umowę pasującą do usługi. Gdzie nie dodasz swojej, użyje szablonu Lenslie. Umowę możesz w każdej chwili podmienić – wysłane i podpisane się nie zmienią.
       </p>
-      {templates.length > 0 && (
-        <div className="st-tpl-list">
-          {templates.map((t) =>
-            editing === t.id ? (
-              <TemplateForm key={t.id} tpl={t} onDone={() => setEditing(null)} />
-            ) : (
-              <div className="st-tpl-row" key={t.id}>
+      <div className="st-tpl-list">
+        {SERVICES.map((sv) => {
+          const t = templates.find((x) => x.service === sv.id);
+          return editing === sv.id ? (
+            <div key={sv.id}>
+              <div className="st-tpl-row">
                 <span>
-                  <b>{t.name}</b>
-                  <small>zmieniona {new Date(t.updatedAt).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Warsaw" })}</small>
-                </span>
-                <span className="st-tpl-acts">
-                  <button type="button" className="st-text" onClick={() => setEditing(t.id)}>
-                    Edytuj / podmień
-                  </button>
-                  <button
-                    type="button"
-                    className="st-del"
-                    onClick={async () => {
-                      if (!confirm(`Usunąć szablon „${t.name}”? Umowy już wysłane się nie zmienią.`)) return;
-                      await post({ action: "template-delete", templateId: t.id });
-                      router.refresh();
-                    }}
-                  >
-                    Usuń
-                  </button>
+                  <b>Umowa: {sv.label.toLowerCase()}</b>
                 </span>
               </div>
-            ),
-          )}
-        </div>
-      )}
-      {editing === "new" ? (
-        <TemplateForm onDone={() => setEditing(null)} />
-      ) : (
-        <button type="button" className="st-btn ghost" onClick={() => setEditing("new")} style={{ marginTop: 10 }}>
-          + Dodaj swoją umowę
-        </button>
-      )}
+              <TemplateForm tpl={t} service={sv.id} onDone={() => setEditing(null)} />
+            </div>
+          ) : (
+            <div className="st-tpl-row" key={sv.id}>
+              <span>
+                <b>Umowa: {sv.label.toLowerCase()}</b>
+                <small>
+                  {t
+                    ? `Twoja umowa · zmieniona ${new Date(t.updatedAt).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Warsaw" })}`
+                    : "Szablon Lenslie"}
+                </small>
+              </span>
+              <span className="st-tpl-acts">
+                {t ? (
+                  <>
+                    <button type="button" className="st-text" onClick={() => setEditing(sv.id)}>
+                      Edytuj / podmień
+                    </button>
+                    <button
+                      type="button"
+                      className="st-del"
+                      onClick={async () => {
+                        if (!confirm(`Usunąć Twoją umowę na: ${sv.label.toLowerCase()}? Wrócisz do szablonu Lenslie. Umowy już wysłane się nie zmienią.`)) return;
+                        await post({ action: "template-delete", templateId: t.id });
+                        router.refresh();
+                      }}
+                    >
+                      Usuń
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="st-btn ghost st-btn-sm" onClick={() => setEditing(sv.id)}>
+                    + Dodaj swoją
+                  </button>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

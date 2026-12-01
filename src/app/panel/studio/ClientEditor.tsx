@@ -66,7 +66,7 @@ export default function ClientEditor({
 }: {
   initial: EditorData;
   locked?: boolean;
-  templates?: { id: string; name: string }[]; // własne umowy fotografa
+  templates?: { id: string; name: string; service?: Service }[]; // własne umowy fotografa (na zdjęcia / film / oba)
   dayJobs?: Record<string, { id: string; name: string; time?: string }[]>; // inne zlecenia wg dnia
   dayLimit?: number;
   imported?: boolean; // dodawanie klienta z umową podpisaną wcześniej poza Lenslie
@@ -79,7 +79,9 @@ export default function ClientEditor({
   const [depositPaid, setDepositPaid] = useState(true);
   const [file, setFile] = useState<File | null>(null);
   const router = useRouter();
-  const [d, setD] = useState<EditorData>(initial);
+  const [d, setD] = useState<EditorData>(() =>
+    initial.id || initial.templateId !== undefined ? initial : { ...initial, templateId: templates?.find((t) => t.service === (initial.service ?? "zdjecia"))?.id ?? "" },
+  );
   const sameDay = (d.date && dayJobs?.[d.date] ? dayJobs[d.date] : []).filter((j) => j.id !== initial.id);
   const [preview, setPreview] = useState(initial.body ?? "");
   const [edit, setEdit] = useState(Boolean(initial.bodyEdited));
@@ -102,7 +104,9 @@ export default function ClientEditor({
     const o = next.occasion ?? occasion;
     const sv = next.service ?? service;
     const gallery = d.gallery === galleryDefault(service) || d.gallery === EMPTY_GALLERY_FILM ? galleryDefault(sv) : d.gallery;
-    setD({ ...d, occasion: o, service: sv, kind: kindFor(o, sv), gallery });
+    // umowa idzie za usługą: Twoja umowa na tę usługę albo szablon Lenslie
+    const tpl = sv !== service ? (templates?.find((t) => t.service === sv)?.id ?? "") : d.templateId;
+    setD({ ...d, occasion: o, service: sv, kind: kindFor(o, sv), gallery, templateId: tpl });
   };
 
   // podgląd umowy odświeża się chwilę po zmianie pól (gdy treść nie jest edytowana ręcznie)
@@ -518,7 +522,7 @@ export default function ClientEditor({
                     <option value="">Szablon Lenslie</option>
                     {templates.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name}
+                        Twoja umowa: {SERVICES.find((x) => x.id === t.service)?.label.toLowerCase() ?? t.name}
                       </option>
                     ))}
                   </select>

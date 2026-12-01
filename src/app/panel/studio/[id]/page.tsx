@@ -90,7 +90,7 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
           </p>
         )}
         <ClientEditor initial={initial} locked={c.status === "signed" && !c.external} external={c.external ? { signedOn: c.external.signedOn, fileName: c.external.fileName } : null}
-          templates={(settings?.templates ?? []).map((t) => ({ id: t.id, name: t.name }))}
+          templates={(settings?.templates ?? []).map((t) => ({ id: t.id, name: t.name, service: t.service }))}
           dayJobs={dayJobsOf(all)}
           dayLimit={settings?.dayLimit ?? 1}
         />

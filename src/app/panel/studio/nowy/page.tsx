@@ -26,7 +26,7 @@ export default async function NowyKlient({ searchParams }: { searchParams: Promi
           Najpierw uzupełnij <Link href="/panel/studio?tab=ustawienia">swoje dane do umów</Link> – pojawią się w umowie jako „Fotograf”.
         </p>
       )}
-      <ClientEditor initial={EMPTY} imported={imported} templates={(settings?.templates ?? []).map((t) => ({ id: t.id, name: t.name }))} dayJobs={dayJobsOf(clients)} dayLimit={settings?.dayLimit ?? 1} />
+      <ClientEditor initial={EMPTY} imported={imported} templates={(settings?.templates ?? []).map((t) => ({ id: t.id, name: t.name, service: t.service }))} dayJobs={dayJobsOf(clients)} dayLimit={settings?.dayLimit ?? 1} />
     </div>
   );
 }

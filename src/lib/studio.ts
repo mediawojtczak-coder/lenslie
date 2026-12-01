@@ -15,7 +15,7 @@ export type Seller = { name: string; address: string; nip: string; email: string
 // Dysk fotografa (wpisywany ręcznie) – pojemność i wolne miejsce w GB
 export type Disk = { id: string; name: string; totalGb: number; freeGb: number; updatedAt: string };
 // Własny szablon umowy fotografa (tekst z polami {{...}})
-export type ContractTemplate = { id: string; name: string; body: string; updatedAt: string };
+export type ContractTemplate = { id: string; name: string; body: string; updatedAt: string; service?: Service };
 export type StudioSettings = {
   seller: Seller;
   disks?: Disk[];
