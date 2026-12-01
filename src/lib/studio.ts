@@ -320,3 +320,7 @@ export async function studioReminders(dry = false) {
   }
   return sent;
 }
+
+// wspólne odczyty/zapisy JSON w R2 dla modułów Studio (bony)
+export const readJson = getJson;
+export const writeJson = putJson;

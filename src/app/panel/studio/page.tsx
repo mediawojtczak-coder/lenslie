@@ -7,6 +7,9 @@ import DeliveryBoard, { type DeliveryItem } from "./DeliveryBoard";
 import DisksBoard from "./DisksBoard";
 import CalendarView from "./CalendarView";
 import TemplatesManager from "./TemplatesManager";
+import VouchersBoard from "./VouchersBoard";
+import { getShop, listVouchers } from "@/lib/vouchers";
+import { getPayout } from "@/lib/sales";
 import { siteUrl } from "@/lib/email";
 import { fmtGb } from "@/lib/studio-kinds";
 import StudioSettingsForm from "./StudioSettingsForm";
@@ -37,11 +40,12 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
-  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz");
+  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony");
   const deliveryTab = !settingsTab && tab === "wydanie";
   const disksTab = !settingsTab && tab === "dyski";
   const calTab = !settingsTab && tab === "kalendarz";
-  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab;
+  const vouchersTab = !settingsTab && tab === "bony";
+  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab;
   const disks = settings?.disks ?? [];
 
   // najbliższe zlecenie na górze, potem nadchodzące po kolei, na końcu minione (od najnowszych)
@@ -101,6 +105,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
             Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
           </Link>
+          <Link href="/panel/studio?tab=bony" className={vouchersTab ? "side-link active" : "side-link"}>
+            Bony podarunkowe
+          </Link>
           <Link href="/panel/studio?tab=dyski" className={disksTab ? "side-link active" : "side-link"}>
             Dyski
           </Link>
@@ -115,7 +122,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
 
         {settingsTab ? (
@@ -130,6 +137,18 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           </div>
           {settings?.seller?.name && <TemplatesManager templates={settings.templates ?? []} />}
           </>
+        ) : vouchersTab ? (
+          await (async () => {
+            const [shop, vouchers, payout] = await Promise.all([getShop(user.id), listVouchers(user.id), getPayout(user.id).catch(() => null)]);
+            return (
+              <VouchersBoard
+                shopUrl={`${siteUrl()}/bony/${shop.token}`}
+                products={shop.products}
+                vouchers={vouchers.map((v) => ({ id: v.id, name: v.name, amount: v.amount, code: v.code, token: v.token, buyer: v.buyer, recipient: v.recipient, status: v.status, createdAt: v.createdAt, validUntil: v.validUntil, usedAt: v.usedAt }))}
+                payoutOk={Boolean(payout?.account || payout?.blik)}
+              />
+            );
+          })()
         ) : calTab ? (
           <CalendarView
             clients={clients}
