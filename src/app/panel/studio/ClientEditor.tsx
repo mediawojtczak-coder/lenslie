@@ -24,6 +24,8 @@ export type EditorData = {
   bodyEdited?: boolean;
 };
 
+const EMPTY_GALLERY_PHOTO = "prywatna galeria online Lenslie na 12 miesięcy, z możliwością pobrania zdjęć w pełnej rozdzielczości";
+const EMPTY_GALLERY_FILM = "prywatna galeria online Lenslie na 12 miesięcy, z możliwością pobrania zdjęć i filmu w pełnej rozdzielczości";
 export const EMPTY: EditorData = {
   nameA: "",
   nameB: "",
@@ -37,12 +39,12 @@ export const EMPTY: EditorData = {
   deposit: "",
   balanceDue: "do 7 dni po ślubie",
   delivery: "w terminie do 60 dni od ślubu",
-  gallery: "prywatna galeria online Lenslie na 12 miesięcy, z możliwością pobrania zdjęć w pełnej rozdzielczości",
+  gallery: EMPTY_GALLERY_PHOTO,
   extras: "",
   notes: "",
 };
 
-const KINDS = ["Reportaż ślubny", "Reportaż ślubny + sesja plenerowa", "Sesja plenerowa", "Sesja narzeczeńska", "Chrzciny", "Komunia", "Osiemnastka", "Inne wydarzenie"];
+const KINDS = ["Reportaż ślubny", "Reportaż ślubny + sesja plenerowa", "Film + Zdjęcia", "Sesja plenerowa", "Sesja narzeczeńska", "Chrzciny", "Komunia", "Osiemnastka", "Inne wydarzenie"];
 
 // Formularz klienta i umowy z podglądem na żywo (umowa układa się z szablonu)
 export default function ClientEditor({ initial, locked }: { initial: EditorData; locked?: boolean }) {
@@ -55,6 +57,16 @@ export default function ClientEditor({ initial, locked }: { initial: EditorData;
   const [msg, setMsg] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const set = (k: keyof EditorData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setD({ ...d, [k]: e.target.value });
+  // przy „Film + Zdjęcia” domyślny opis galerii obejmuje też film (i z powrotem)
+  const setKind = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const kind = e.target.value;
+    const film = /film/i.test(kind);
+    const gPhoto = EMPTY_GALLERY_PHOTO;
+    const gFilm = EMPTY_GALLERY_FILM;
+    const gallery = film && d.gallery === gPhoto ? gFilm : !film && d.gallery === gFilm ? gPhoto : d.gallery;
+    setD({ ...d, kind, gallery });
+  };
+  const film = /film/i.test(d.kind);
 
   // podgląd umowy odświeża się chwilę po zmianie pól (gdy treść nie jest edytowana ręcznie)
   useEffect(() => {
@@ -125,7 +137,7 @@ export default function ClientEditor({ initial, locked }: { initial: EditorData;
           </div>
         </div>
         <label htmlFor="c-k">Rodzaj</label>
-        <select id="c-k" value={KINDS.includes(d.kind) ? d.kind : "Inne wydarzenie"} onChange={set("kind")} disabled={locked}>
+        <select id="c-k" value={KINDS.includes(d.kind) ? d.kind : "Inne wydarzenie"} onChange={setKind} disabled={locked}>
           {KINDS.map((k) => (
             <option key={k}>{k}</option>
           ))}
@@ -140,7 +152,7 @@ export default function ClientEditor({ initial, locked }: { initial: EditorData;
             <input id="c-pl" value={d.place} onChange={set("place")} disabled={locked} />
           </div>
         </div>
-        <label htmlFor="c-h">Zakres zdjęć</label>
+        <label htmlFor="c-h">{film ? "Zakres realizacji" : "Zakres zdjęć"}</label>
         <input id="c-h" value={d.hours} onChange={set("hours")} disabled={locked} />
 
         <h2 style={{ marginTop: 22 }}>Cena i płatności</h2>
