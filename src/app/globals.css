@@ -3639,7 +3639,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .lux-eyebrow { margin: 0 0 26px; font-size: .74rem; letter-spacing: .32em; text-transform: uppercase; color: var(--taupe); }
 .lux-hero h1 { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(2.9rem, 6.4vw, 5rem); line-height: 1.02; letter-spacing: .005em; margin: 0 auto 28px; color: var(--ink); }
 .lux-hero h1 em { font-style: italic; color: #8c6f62; }
-.lux-sub { max-width: 30em; margin: 0 auto 40px !important; font-size: 1.08rem; line-height: 1.7; letter-spacing: .02em; color: var(--taupe); }
+.lux-sub { max-width: 32em; margin: 0 auto 40px !important; font-size: .98rem; line-height: 1.7; letter-spacing: .02em; color: var(--taupe); }
 .lux-cta { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .lux-btn { display: inline-block; padding: 18px 46px; border-radius: 999px; background: linear-gradient(135deg, #c9a46a, #b08a4e); color: #fff; box-shadow: 0 10px 26px rgba(176, 138, 78, .3); text-decoration: none; font-size: .82rem; letter-spacing: .2em; text-transform: uppercase; transition: background .25s, transform .25s; }
 .lux-btn:hover { background: linear-gradient(135deg, #bf9960, #9f7c44); transform: translateY(-1px); }
@@ -3651,7 +3651,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   .lux-hero { padding: 20px 18px 0; border-radius: 0 0 28px 28px; }
   .lux-eyebrow { font-size: .58rem; letter-spacing: .24em; margin-bottom: 10px; }
   .lux-hero h1 { font-size: 2.05rem; margin-bottom: 10px; }
-  .lux-sub { font-size: .86rem; line-height: 1.5; margin-bottom: 16px !important; max-width: 25em; }
+  .lux-sub { font-size: .76rem; line-height: 1.55; letter-spacing: .03em; margin-bottom: 16px !important; max-width: 28em; }
   .lux-cta { gap: 10px; }
   .lux-btn { padding: 12px 28px; font-size: .68rem; }
   .lux-link { font-size: .82rem; }
