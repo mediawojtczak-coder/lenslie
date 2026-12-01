@@ -4177,3 +4177,41 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
   .st-row-crew > :nth-child(5) { display: inline-flex !important; }
   .st-next-crew { align-items: flex-start; }
 }
+
+/* Studio na telefonie */
+.st-payrow { display: flex; gap: 8px; align-items: stretch; }
+.st-payrow input { flex: 1; min-width: 0; margin: 0 !important; }
+.st-payrow .st-btn { flex: none; align-self: stretch; padding: 0 20px !important; }
+.st-h2row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  /* karty obok siebie (umowa / wpłaty / galeria, ekipa / zadania, kalendarz) – jedna pod drugą */
+  .st-tiles[style] { grid-template-columns: 1fr !important; }
+  .st-tiles { gap: 10px; margin-bottom: 16px; }
+  .st-tile { padding: 12px 14px; }
+  .st-tile b { font-size: 1.5rem; }
+  .st-card { padding: 18px 16px; border-radius: 16px; }
+  .app-main .app-head h1 { font-size: 1.9rem; }
+  .st-grid { gap: 14px; }
+  .st-doc { padding: 18px 14px; font-size: .9rem; }
+  .st-three { grid-template-columns: 1fr 1fr; }
+  .tm-slot { flex-wrap: wrap; }
+  .tm-slot-main { flex-basis: calc(100% - 100px); }
+  .tm-slot .st-text { order: 5; margin-left: 52px; }
+  .tk-list li { grid-template-columns: 1fr auto; }
+  .tk-list input[type="date"] { grid-column: 1; grid-row: 2; width: 160px; }
+  .tk-add { flex-wrap: nowrap; }
+  .st-next { padding: 18px; }
+  .st-next-main h2 { font-size: 1.5rem; }
+  .st-next-crew { flex-direction: row; align-items: center; gap: 10px; }
+  .st-survey-body { grid-template-columns: 1fr; }
+  .st-sig { max-width: 70%; }
+  .vb-link input { min-width: 0; width: 100%; }
+  .lk { min-height: auto; padding: 20px 10px; }
+  .lk-card { padding: 28px 18px 20px; }
+  .cal-tools-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 420px) {
+  .st-two:not(.keep) { grid-template-columns: 1fr; gap: 0; }
+  .st-three { grid-template-columns: 1fr; }
+  .st-tiles:not([style]) { grid-template-columns: 1fr 1fr; }
+}

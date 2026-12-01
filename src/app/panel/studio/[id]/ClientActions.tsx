@@ -109,9 +109,9 @@ export default function ClientActions(p: {
       </div>
 
       <div className="st-card st-form">
-        <h2>
-          Wpłaty · {p.summary}
-          <Link href={`/panel/studio?tab=faktury&klient=${p.id}`} className="st-text" style={{ float: "right", letterSpacing: 0, textTransform: "none", fontSize: ".82rem" }}>
+        <h2 className="st-h2row">
+          <span>Wpłaty · {p.summary}</span>
+          <Link href={`/panel/studio?tab=faktury&klient=${p.id}`} className="st-text" style={{ letterSpacing: 0, textTransform: "none", fontSize: ".82rem" }}>
             Wystaw fakturę
           </Link>
         </h2>
@@ -141,7 +141,7 @@ export default function ClientActions(p: {
           </dl>
         )}
         <label htmlFor="pay-a">Dodaj wpłatę (zł)</label>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="st-payrow">
           <input id="pay-a" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
           <button
             type="button"
