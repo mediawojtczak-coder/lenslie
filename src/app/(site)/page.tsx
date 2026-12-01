@@ -85,7 +85,7 @@ export default async function Home() {
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const { urls, title: metaTitle } = await showcase();
-  const showcaseTitle = metaTitle && metaTitle.toLowerCase() !== "pokaz" ? metaTitle : "Anna & Marek";
+  const showcaseTitle = lang === "en" ? "Emma & James" : metaTitle && metaTitle.toLowerCase() !== "pokaz" ? metaTitle : "Anna & Marek";
 
   // Zdjęcia z banera, gdy galeria „Pokaz” jest jeszcze pusta
   const fallback = [2, 1, 4, 3, 6, 5, 7, 1, 2, 4].map((n) => `/home/foto-${n}.jpg`);
