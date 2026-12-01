@@ -129,9 +129,6 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
             Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
           </Link>
-          <Link href="/panel/studio?tab=ekipa" className={teamTab ? "side-link active" : "side-link"}>
-            Ekipa
-          </Link>
           <Link href="/panel/studio?tab=faktury" className={invoicesTab ? "side-link active" : "side-link"}>
             Faktury
           </Link>
@@ -146,6 +143,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           </Link>
           <Link href="/panel/studio?tab=ustawienia" className={settingsTab ? "side-link active" : "side-link"}>
             Dane i umowy
+          </Link>
+          <Link href="/panel/studio?tab=ekipa" className={teamTab ? "side-link active" : "side-link"}>
+            Ekipa
           </Link>
         </nav>
         <LockButton />
