@@ -502,6 +502,15 @@ export async function GET(req: Request) {
     log.push(`przypomnienia: ${rem.length}`);
   }
 
+  // Studio: przypomnienie parze o ankiecie 30 dni przed uroczystością (raz, gdy ankieta niewysłana)
+  try {
+    const { studioReminders } = await import("@/lib/studio");
+    const n = await studioReminders(dry);
+    log.push(`ankiety studio: ${n}`);
+  } catch (e) {
+    log.push(`ankiety studio: błąd ${e instanceof Error ? e.message : ""}`);
+  }
+
   // Raport szybkości stron – w każdy poniedziałek
   if (new Date().getUTCDay() === 1) {
     const keys = await speedKeys().catch(() => [] as string[]);

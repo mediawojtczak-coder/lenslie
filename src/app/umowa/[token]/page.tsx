@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { clientByToken, contractHash, getSettings, coupleName, plDate, zl, paidTotal } from "@/lib/studio";
+import { clientByToken, contractHash, getSettings, coupleName, plDate, zl, paidTotal, emptySurvey, surveyProgress } from "@/lib/studio";
+import { getMeta } from "@/lib/galleries";
+import { getDomainByUser, domainActive } from "@/lib/domains";
+import { siteUrl } from "@/lib/email";
+import SurveyForm from "./SurveyForm";
 import { getUserBrand } from "@/lib/profiles";
 import { getPayout } from "@/lib/sales";
 import SignForm from "./SignForm";
 import PrintButton from "./PrintButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Umowa | Lenslie", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Wasza strona | Lenslie", robots: { index: false, follow: false } };
 
 // Strona dla pary: treść umowy, podpis palcem, dane do wpłaty zadatku (bezpośrednio na konto fotografa)
 export default async function Umowa({ params }: { params: Promise<{ token: string }> }) {
@@ -30,7 +34,16 @@ export default async function Umowa({ params }: { params: Promise<{ token: strin
           { width: 320, margin: 1, color: { dark: "#3b3633", light: "#ffffff" } },
         ).catch(() => null)
       : null;
-  const paragraphs = c.body.split(/\n{2,}/);
+  const paragraphs = c.body ? c.body.split(/\n{2,}/) : [];
+  const portal = c.status === "signed";
+  // galeria pokazuje się parze, gdy fotograf ją wysłał albo oznaczył zlecenie jako wydane
+  const gMeta = portal && c.galleryId && (c.galleryMailedAt || c.deliveredAt) ? await getMeta(c.galleryId).catch(() => null) : null;
+  const galleryLive = Boolean(gMeta?.plan && !(gMeta.expiresAt && new Date(gMeta.expiresAt).getTime() < Date.now()));
+  const dom = galleryLive ? await getDomainByUser(c.uid).catch(() => null) : null;
+  const galleryUrl = galleryLive ? (domainActive(dom) && dom!.verified ? `https://${dom!.host}/${c.galleryId}` : `${siteUrl()}/galeria/${c.galleryId}`) : null;
+  const survey = c.survey?.answers ?? emptySurvey(c.occasion);
+  const surveyPct = surveyProgress(survey);
+  const left = Math.max(0, Math.round((c.price - paid) * 100) / 100);
 
   return (
     <main className="um">
@@ -52,13 +65,44 @@ export default async function Umowa({ params }: { params: Promise<{ token: strin
         <div className="um-done">
           <strong>✓ Umowa podpisana</strong>
           <span>
-            {c.signed?.name} · {new Date(c.signed!.at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" })}
+            {c.signed
+              ? `${c.signed.name} · ${new Date(c.signed.at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" })}`
+              : c.external
+                ? `${new Date(c.external.signedOn).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long" })}`
+                : ""}
           </span>
         </div>
       )}
 
-      <section className="um-box">
-        <h2>Podsumowanie</h2>
+      {portal && (
+        <nav className="um-nav" aria-label="Sekcje">
+          {galleryUrl && <a href="#galeria">Galeria</a>}
+          <a href="#platnosci">Płatności</a>
+          <a href="#ankieta">
+            Ankieta{c.survey?.doneAt ? " ✓" : ""}
+          </a>
+          <a href="#umowa">Umowa</a>
+        </nav>
+      )}
+
+      {galleryUrl && (
+        <section className="um-box um-gallery" id="galeria">
+          <h2>Wasza galeria</h2>
+          <p className="um-big">Zdjęcia są gotowe 🎉</p>
+          <p className="um-note">Możecie je oglądać, zaznaczać ulubione i pobrać wszystko w pełnej jakości. Pobierzcie je i zabezpieczcie, póki galeria jest dostępna.</p>
+          {gMeta?.password && (
+            <p className="um-note">
+              Hasło do galerii: <b className="um-mono">{gMeta.password}</b>
+            </p>
+          )}
+          <a href={galleryUrl} className="um-btn">
+            Otwórz galerię
+          </a>
+        </section>
+      )}
+
+      <section className="um-box" id="platnosci">
+        <h2>{portal ? "Płatności" : "Podsumowanie"}</h2>
         <dl className="um-sum">
           <div>
             <dt>Wynagrodzenie</dt>
@@ -81,6 +125,23 @@ export default async function Umowa({ params }: { params: Promise<{ token: strin
             </dd>
           </div>
         </dl>
+        {portal && c.payments.length > 0 && (
+          <ul className="um-pays">
+            {c.payments.map((x, i) => (
+              <li key={i}>
+                <span>
+                  {new Date(x.at).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "long", year: "numeric" })}
+                  {x.note ? ` · ${x.note}` : ""}
+                </span>
+                <b>{zl(x.amount)} ✓</b>
+              </li>
+            ))}
+            <li className="um-left">
+              <span>Zostało do zapłaty</span>
+              <b>{left > 0 ? zl(left) : "nic – wszystko opłacone ✓"}</b>
+            </li>
+          </ul>
+        )}
       </section>
 
       {c.status === "signed" && depositLeft > 0 && payout && (
@@ -125,8 +186,22 @@ export default async function Umowa({ params }: { params: Promise<{ token: strin
         </section>
       )}
 
-      <section className="um-box um-doc">
+      {portal && (
+        <section className="um-box" id="ankieta">
+          <h2>Ankieta przed uroczystością</h2>
+          <p className="um-note" style={{ marginTop: 0 }}>
+            Kilka informacji, dzięki którym {studio} przygotuje się do Waszego dnia. Wypełniajcie w swoim tempie – wszystko zapisuje się samo.
+          </p>
+          <div className="um-progress" aria-label={`Wypełniono ${surveyPct}%`}>
+            <i style={{ width: `${surveyPct}%` }} />
+          </div>
+          <SurveyForm token={token} initial={survey} done={Boolean(c.survey?.doneAt)} />
+        </section>
+      )}
+
+      <section className="um-box um-doc" id="umowa">
         <h2>Treść umowy</h2>
+        {c.external && <p className="um-note">Umowa została podpisana wcześniej, poza Lenslie{c.external.file ? " – kopię macie od fotografa." : "."}</p>}
         {paragraphs.map((p, i) => (
           <p key={i} className={i === 0 ? "um-title" : /^§/.test(p) ? "um-par" : undefined}>
             {p.split("\n").map((line, j) => (

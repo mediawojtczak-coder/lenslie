@@ -68,6 +68,7 @@ export type StudioClient = {
   galleryId?: string;
   galleryMailedAt?: string; // kiedy wysłano parze link do galerii
   time?: string; // godzina rozpoczęcia (GG:MM)
+  survey?: Survey; // ankieta pary (portal pary)
   templateId?: string; // własny szablon umowy (puste = szablon Lenslie)
   disk?: string; // na którym dysku czekają materiały
   deliveredAt?: string; // kiedy zlecenie zostało wydane parze
@@ -77,8 +78,8 @@ export type StudioClient = {
 
 const clientKey = (uid: string, id: string) => `studio/${uid}/clients/${id}.json`;
 const tokenKey = (token: string) => `studio/tokens/${token}.json`;
-export { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, type Service } from "./studio-kinds";
-import { mediaOf, type Service } from "./studio-kinds";
+export { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, emptySurvey, surveyProgress, type Service, type Survey, type SurveyAnswers } from "./studio-kinds";
+import { mediaOf, emptySurvey, type Service, type Survey } from "./studio-kinds";
 
 export const fileKey = (uid: string, id: string) => `studio/${uid}/files/${id}.pdf`;
 const settingsKey = (uid: string) => `profiles/${uid}/studio.json`;
@@ -270,4 +271,52 @@ export function dayJobsOf(clients: StudioClient[]) {
   for (const c of clients) if (c.date) (out[c.date] ??= []).push({ id: c.id, name: coupleName(c), time: c.time });
   for (const k of Object.keys(out)) out[k].sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99"));
   return out;
+}
+
+// Mail do pary z prośbą o wypełnienie ankiety (ręcznie z Studio albo przypomnienie przed uroczystością)
+export async function mailSurvey(c: StudioClient, token: string, uid: string, fallbackEmail?: string, reminder = false) {
+  const { sendEmail, emailLayout, siteUrl } = await import("@/lib/email");
+  const { getUserBrand } = await import("@/lib/profiles");
+  const settings = await getSettings(uid);
+  const brand = await getUserBrand(uid).catch(() => null);
+  const from = brand?.studioName || settings?.seller?.name || "Twój fotograf";
+  return sendEmail({
+    to: c.email,
+    subject: reminder ? `Przypomnienie: ankieta przed ${plDate(c.date)} – ${from}` : `Ankieta przed Waszym dniem – ${from}`,
+    fromName: `${from} przez Lenslie`,
+    replyTo: settings?.seller?.email || fallbackEmail,
+    html: emailLayout(
+      reminder ? "Wasz dzień już niedługo" : "Kilka pytań przed Waszym dniem",
+      [
+        `Dzień dobry ${coupleName(c)},`,
+        `${from} prosi o wypełnienie krótkiej ankiety: harmonogram dnia, adresy, kontakty na ten dzień i lista zdjęć grupowych. Dzięki temu nic nie umknie.`,
+        "Ankieta zapisuje się sama – możecie wracać do niej kilka razy. Pod tym samym linkiem znajdziecie też umowę i płatności.",
+      ],
+      { label: "Wypełnij ankietę", url: `${siteUrl()}/umowa/${token}#ankieta` },
+    ),
+  }).catch(() => false);
+}
+
+// Codziennie: pary, którym zostało ≤30 dni do uroczystości, a ankieta nie jest wysłana – jedno przypomnienie
+export async function studioReminders(dry = false) {
+  const objs = await listObjects("studio/").catch(() => []);
+  const keys = objs.map((o) => o.key).filter((k) => /^studio\/[^/]+\/clients\/[^/]+\.json$/.test(k));
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+  const limit = new Date(Date.parse(today) + 30 * 86400000).toISOString().slice(0, 10);
+  let sent = 0;
+  for (const k of keys) {
+    const c = await getJson<StudioClient>(k);
+    if (!c || c.status !== "signed" || !c.token || !c.email || !c.date) continue;
+    if (c.date < today || c.date > limit) continue;
+    if (c.survey?.doneAt || c.survey?.remindedAt) continue;
+    if (!dry) {
+      const ok = await mailSurvey(c, c.token, c.uid, undefined, true);
+      if (ok) {
+        c.survey = { answers: c.survey?.answers ?? emptySurvey(c.occasion), updatedAt: c.survey?.updatedAt ?? new Date().toISOString(), remindedAt: new Date().toISOString() };
+        await saveClient(c);
+      }
+    }
+    sent++;
+  }
+  return sent;
 }

@@ -64,3 +64,48 @@ export const PLACEHOLDERS: { key: string; label: string }[] = [
   { key: "email_pary", label: "E-mail pary" },
   { key: "telefon_pary", label: "Telefon pary" },
 ];
+
+// Ankieta dla pary przed uroczystością (wypełniana w portalu pary)
+export type SurveyAnswers = {
+  schedule: { time: string; what: string }[];
+  places: { label: string; address: string }[];
+  contacts: { role: string; name: string; phone: string }[];
+  groups: string; // zdjęcia grupowe – kto z kim
+  special: string; // na czym szczególnie zależy
+  notes: string;
+};
+export type Survey = { answers: SurveyAnswers; updatedAt: string; doneAt?: string; remindedAt?: string };
+
+export function emptySurvey(occasion?: string): SurveyAnswers {
+  const wedding = !occasion || occasion.startsWith("Ślub");
+  return {
+    schedule: [{ time: "", what: "" }],
+    places: wedding
+      ? [
+          { label: "Przygotowania Panny Młodej", address: "" },
+          { label: "Przygotowania Pana Młodego", address: "" },
+          { label: "Ceremonia", address: "" },
+          { label: "Przyjęcie", address: "" },
+        ]
+      : [
+          { label: "Uroczystość", address: "" },
+          { label: "Przyjęcie", address: "" },
+        ],
+    contacts: wedding
+      ? [
+          { role: "Świadkowa", name: "", phone: "" },
+          { role: "Świadek", name: "", phone: "" },
+          { role: "Koordynator / sala", name: "", phone: "" },
+        ]
+      : [{ role: "Osoba do kontaktu w dniu uroczystości", name: "", phone: "" }],
+    groups: "",
+    special: "",
+    notes: "",
+  };
+}
+
+// ile pól ankiety jest uzupełnionych (do paska postępu)
+export function surveyProgress(a: SurveyAnswers) {
+  const parts = [a.schedule.some((x) => x.time && x.what), a.places.some((x) => x.address.trim()), a.contacts.some((x) => x.name.trim() && x.phone.trim()), Boolean(a.groups.trim()), Boolean(a.special.trim())];
+  return Math.round((parts.filter(Boolean).length / parts.length) * 100);
+}

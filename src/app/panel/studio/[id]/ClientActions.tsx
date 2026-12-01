@@ -50,7 +50,7 @@ export default function ClientActions(p: {
     const d = await call("link");
     if (d?.link) {
       await navigator.clipboard?.writeText(d.link).catch(() => undefined);
-      setMsg("Link do umowy skopiowany – możesz go wysłać parze np. w wiadomości.");
+      setMsg("Link do strony pary skopiowany – umowa, płatności, ankieta i galeria w jednym miejscu. Możesz go wysłać np. SMS-em.");
     }
   }
 
@@ -88,9 +88,9 @@ export default function ClientActions(p: {
         )}
         {p.status === "sent" && p.sentAt && <p className="hint-inline" style={{ margin: "4px 0" }}>Wysłana {day(p.sentAt)}</p>}
         <div className="st-actions" style={{ marginTop: 10 }}>
-          {p.status !== "draft" && !p.external && (
+          {p.status !== "draft" && (
             <button type="button" className="st-btn ghost" disabled={busy} onClick={copyLink}>
-              Kopiuj link dla pary
+              Kopiuj link do strony pary
             </button>
           )}
           {p.status === "sent" && p.hasEmail && (

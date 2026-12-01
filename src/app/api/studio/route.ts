@@ -16,6 +16,8 @@ import {
   deleteClient,
   ensureToken,
   fileKey,
+  emptySurvey,
+  mailSurvey,
   linkCalToken,
   kindFor,
   OCCASIONS,
@@ -265,6 +267,16 @@ export async function POST(req: Request) {
     if (body.delivered === false) c.deliveredAt = undefined;
     await saveClient(c);
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "survey-mail") {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: "Dodaj poprawny e-mail pary." }, { status: 400 });
+    if (c.status !== "signed") return NextResponse.json({ error: "Ankietę wysyłamy po podpisaniu umowy." }, { status: 400 });
+    const token = await ensureToken(c);
+    c.survey = { answers: c.survey?.answers ?? emptySurvey(c.occasion), updatedAt: c.survey?.updatedAt ?? new Date().toISOString(), doneAt: c.survey?.doneAt, remindedAt: new Date().toISOString() };
+    await saveClient(c);
+    const ok = await mailSurvey(c, token, user.id, user.email ?? undefined);
+    return NextResponse.json(ok ? { ok: true } : { error: "Nie udało się wysłać maila." }, { status: ok ? 200 : 502 });
   }
 
   if (action === "link") {

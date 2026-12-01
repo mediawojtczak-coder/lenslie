@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { clientByToken, saveClient, getSettings, coupleName, plDate, emptySurvey, type SurveyAnswers } from "@/lib/studio";
+import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
+import { getUserBrand } from "@/lib/profiles";
+
+export const runtime = "nodejs";
+
+const s = (v: unknown, max: number) => String(v ?? "").slice(0, max);
+
+function clean(raw: unknown, occasion?: string): SurveyAnswers {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const arr = (v: unknown) => (Array.isArray(v) ? v.slice(0, 40) : []);
+  const base = emptySurvey(occasion);
+  return {
+    schedule: arr(r.schedule).map((x: Record<string, unknown>) => ({ time: s(x?.time, 5), what: s(x?.what, 200) })),
+    places: arr(r.places).map((x: Record<string, unknown>) => ({ label: s(x?.label, 80), address: s(x?.address, 300) })),
+    contacts: arr(r.contacts).map((x: Record<string, unknown>) => ({ role: s(x?.role, 80), name: s(x?.name, 120), phone: s(x?.phone, 40) })),
+    groups: s(r.groups, 4000),
+    special: s(r.special, 4000),
+    notes: s(r.notes, 4000),
+    ...(Array.isArray(r.places) ? {} : { places: base.places }),
+  };
+}
+
+// Para zapisuje ankietę w portalu (zapis automatyczny) albo wysyła ją fotografowi
+export async function POST(req: Request) {
+  const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const c = await clientByToken(String(body.token ?? ""));
+  if (!c || c.status === "draft") return NextResponse.json({ error: "Nie znaleziono strony. Sprawdź link." }, { status: 404 });
+  const now = new Date().toISOString();
+  const finish = body.done === true;
+  const firstDone = finish && !c.survey?.doneAt;
+  c.survey = { ...c.survey, answers: clean(body.answers, c.occasion), updatedAt: now, ...(finish ? { doneAt: now } : {}) };
+  await saveClient(c);
+  if (firstDone || (finish && body.notify === true)) {
+    const settings = await getSettings(c.uid);
+    const brand = await getUserBrand(c.uid).catch(() => null);
+    const to = settings?.seller?.email || brand?.email;
+    if (to)
+      await sendEmail({
+        to,
+        subject: `📝 ${coupleName(c)} wypełnili ankietę`,
+        html: emailLayout(
+          `${coupleName(c)} wypełnili ankietę`,
+          [`Para przesłała ankietę przed uroczystością (${c.kind.toLowerCase()}, ${plDate(c.date)}). Harmonogram, adresy, kontakty i listę zdjęć grupowych znajdziesz w karcie klienta.`],
+          { label: "Zobacz odpowiedzi", url: `${siteUrl()}/panel/studio/${c.id}` },
+        ),
+      }).catch(() => undefined);
+  }
+  return NextResponse.json({ ok: true, at: now });
+}

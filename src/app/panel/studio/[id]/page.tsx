@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUser, createClient } from "@/lib/supabase/server";
-import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal, getSettings, listClients, dayJobsOf } from "@/lib/studio";
+import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal, getSettings, listClients, dayJobsOf, surveyProgress } from "@/lib/studio";
 import ClientEditor, { type EditorData } from "../ClientEditor";
 import ClientActions from "./ClientActions";
+import SurveyCard from "./SurveyCard";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +78,12 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
         hasEmail={Boolean(c.email)}
         summary={`${zl(paid)} z ${zl(c.price)}`}
       />
+
+      {c.status === "signed" && (
+        <div style={{ marginTop: 18 }}>
+          <SurveyCard id={c.id} survey={c.survey ?? null} canSend={Boolean(c.email)} pct={c.survey ? surveyProgress(c.survey.answers) : 0} />
+        </div>
+      )}
 
       <div style={{ marginTop: 22 }}>
         {c.status === "signed" && !c.external && (

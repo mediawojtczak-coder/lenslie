@@ -55,9 +55,9 @@ export async function POST(req: Request) {
       [
         `Umowa z ${from} (${c.kind.toLowerCase()}, ${plDate(c.date)}) została podpisana przez: ${name}.`,
         c.deposit > 0 ? `Dane do wpłaty zadatku ${zl(c.deposit)} znajdziesz pod linkiem poniżej.` : "",
-        "Pod tym samym linkiem zawsze zobaczysz i wydrukujesz (lub zapiszesz jako PDF) podpisaną umowę.",
+        "Pod tym samym linkiem jest Wasza strona: umowa do wydruku, płatności, a także krótka ankieta przed uroczystością (harmonogram, adresy, kontakty, zdjęcia grupowe) – wypełnijcie ją w wolnej chwili.",
       ].filter(Boolean),
-      { label: "Zobacz podpisaną umowę", url: link },
+      { label: "Otwórz Waszą stronę", url: link },
     ),
   }).catch(() => undefined);
   // powiadomienie dla fotografa
