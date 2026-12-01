@@ -4133,3 +4133,5 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .lk-safe li { margin-bottom: 6px; }
 .lk-lockbtn { margin-top: 14px; border: 0; background: none; cursor: pointer; font: inherit; width: 100%; }
 .ui-dark .lk-code { background: #151311; border-color: rgba(255, 255, 255, .12); color: #ede6dd; }
+.pa-buy { display: block; width: calc(100% - 24px); margin: 6px 12px; padding: 11px 14px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: .82rem; color: #1f1a16; background: linear-gradient(135deg, #d6b27a, #b8904f); }
+.pa-left { margin: 4px 14px; font-size: .74rem; color: var(--taupe, #958c85); text-align: center; }

@@ -15,7 +15,12 @@ export function assistantAllowed(email?: string | null) {
   return list.includes(email.toLowerCase());
 }
 
-export const ASSISTANT_DAILY_LIMIT = 40;
+export const ASSISTANT_DAILY_LIMIT = 40; // (stare – zostawione dla zgodności)
+// Limit pytań do asystenta w panelu: 50 za darmo w miesiącu, potem pakiety po 50 pytań z salda konta
+export const AI_FREE_MONTHLY = 50;
+export const AI_PACK = 50;
+export const AI_PACK_PRICE = 1900; // grosze (19 zł)
+export const AI_PACK_PRICE_FOREIGN = 500; // centy (5 €/$/£) – konta z saldem w obcej walucie
 export const ASSISTANT_MODEL = process.env.ASSISTANT_MODEL ?? "claude-haiku-5-5";
 
 // Mapa panelu – gdzie co jest (piszemy ręcznie, bo to wiedza o interfejsie, nie o danych)

@@ -87,6 +87,10 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  // limit pytań: propozycja dokupienia pakietu i licznik, gdy zostaje mało
+  const [buy, setBuy] = useState<{ size: number; price: string } | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const [lastQ, setLastQ] = useState("");
   const list = useRef<HTMLDivElement>(null);
 
   // rozmowa zostaje po przejściu na inną stronę panelu (tylko w tej przeglądarce)
@@ -114,8 +118,15 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
     setBusy(true);
     try {
       const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next }) });
-      const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string; buy?: { size: number; price: string }; left?: number | null };
+      if (data.buy) {
+        setBuy(data.buy);
+        setLastQ(question);
+        setMsgs(msgs);
+      }
       if (!res.ok || !data.text) throw new Error(data.error || t("Asystent chwilowo nie odpowiada.", "The assistant is not responding right now."));
+      setBuy(null);
+      setLeft(typeof data.left === "number" ? data.left : null);
       setMsgs([...next, { role: "assistant", content: data.text }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -234,6 +245,28 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
               </div>
             )}
             {error && <p className="pa-error">{error}</p>}
+            {buy && (
+              <button
+                type="button"
+                className="pa-buy"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  const r = await fetch("/api/assistant/pakiet", { method: "POST" }).catch(() => null);
+                  const d = (await r?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+                  setBusy(false);
+                  if (!d?.ok) return setError(d?.error ?? t("Nie udało się dokupić pytań.", "Could not buy more questions."));
+                  setBuy(null);
+                  if (lastQ) ask(lastQ);
+                }}
+              >
+                {t(`Dokup ${buy.size} pytań za ${buy.price} z salda`, `Get ${buy.size} more questions for ${buy.price}`)}
+              </button>
+            )}
+            {left !== null && left <= 10 && !buy && (
+              <p className="pa-left">{t(`Zostało ${left} pytań w tym miesiącu.`, `${left} questions left this month.`)}</p>
+            )}
           </div>
 
           <form

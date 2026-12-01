@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { getMeta, isExpired } from "@/lib/galleries";
 import { getWallet } from "@/lib/wallet";
-import { listObjects } from "@/lib/photos";
-import { putEmpty } from "@/lib/r2-light";
-import { assistantAllowed, knowledge, SYSTEM_RULES, ASSISTANT_DAILY_LIMIT, ASSISTANT_MODEL } from "@/lib/assistant";
+import { assistantAllowed, knowledge, SYSTEM_RULES, ASSISTANT_MODEL, AI_PACK, AI_PACK_PRICE, AI_PACK_PRICE_FOREIGN } from "@/lib/assistant";
+import { aiQuota, aiCount } from "@/lib/ai-quota";
 
 import { getLang } from "@/lib/lang-server";
 import { stripeCurrency } from "@/lib/stripe";
@@ -36,11 +35,23 @@ export async function POST(req: Request) {
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
   if (!messages.length || messages[messages.length - 1].role !== "user") return NextResponse.json({ error: "Brak pytania." }, { status: 400 });
 
-  // dzienny limit pytań na konto (znaczniki w R2)
+  // miesięczny limit pytań: 50 za darmo + dokupione pakiety
   const day = new Date().toISOString().slice(0, 10);
-  const used = (await listObjects(`assistant/${day}/${user.id}/`).catch(() => [])).length;
-  if (used >= ASSISTANT_DAILY_LIMIT)
-    return NextResponse.json({ error: `Na dziś wykorzystano limit ${ASSISTANT_DAILY_LIMIT} pytań. Wróć jutro albo napisz do obsługi Lenslie.` }, { status: 429 });
+  const quota = await aiQuota(user.id, user.email);
+  if (quota.left <= 0) {
+    const foreign = await stripeCurrency(user.email).catch(() => null);
+    const price = foreign ? `${(AI_PACK_PRICE_FOREIGN / 100).toFixed(0)} ${foreign.toUpperCase()}` : `${AI_PACK_PRICE / 100} zł`;
+    const en = (await getLang()) === "en";
+    return NextResponse.json(
+      {
+        error: en
+          ? `You've used all ${quota.limit} questions this month. Get ${AI_PACK} more for ${price} from your account balance – or wait until the 1st of next month.`
+          : `W tym miesiącu wykorzystano ${quota.limit} pytań. Dokup ${AI_PACK} kolejnych za ${price} z salda konta – albo poczekaj do 1. dnia następnego miesiąca.`,
+        buy: { size: AI_PACK, price },
+      },
+      { status: 402 },
+    );
+  }
 
   // dane konta fotografa (tylko jego własne)
   const [{ data: galleries }, { data: profile }, wallet] = await Promise.all([
@@ -119,6 +130,7 @@ ${rows.join("\n") || "- brak galerii"}`;
   }
   const data = (await res.json()) as { content?: { type: string; text?: string }[] };
   const text = (data.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("").trim();
-  await putEmpty(`assistant/${day}/${user.id}/${Date.now()}`).catch(() => undefined);
-  return NextResponse.json({ text: text || "Nie udało mi się odpowiedzieć – spróbuj zadać pytanie inaczej." });
+  await aiCount(user.id).catch(() => undefined);
+  const left = quota.unlimited ? null : quota.left - 1;
+  return NextResponse.json({ text: text || "Nie udało mi się odpowiedzieć – spróbuj zadać pytanie inaczej.", left });
 }
