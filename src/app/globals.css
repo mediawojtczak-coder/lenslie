@@ -3648,14 +3648,15 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .lux-note { margin: 30px 0 0 !important; font-size: .72rem; letter-spacing: .24em; text-transform: uppercase; color: color-mix(in srgb, var(--taupe) 80%, transparent); }
 .lux-visual { max-width: 980px; margin: 56px auto 0; }
 @media (max-width: 700px) {
-  .lux-hero { padding: 30px 20px 0; border-radius: 0 0 28px 28px; }
-  .lux-eyebrow { font-size: .6rem; letter-spacing: .26em; margin-bottom: 14px; }
-  .lux-hero h1 { font-size: 2.35rem; margin-bottom: 14px; }
-  .lux-sub { font-size: .92rem; line-height: 1.6; margin-bottom: 22px !important; max-width: 22em; }
-  .lux-cta { gap: 12px; }
-  .lux-btn { padding: 14px 30px; font-size: .72rem; }
-  .lux-link { font-size: .88rem; }
-  .lux-note { margin-top: 16px !important; font-size: .6rem; letter-spacing: .2em; }
-  .lux-visual { margin-top: 26px; }
+  .lux-hero { padding: 20px 18px 0; border-radius: 0 0 28px 28px; }
+  .lux-eyebrow { font-size: .58rem; letter-spacing: .24em; margin-bottom: 10px; }
+  .lux-hero h1 { font-size: 2.05rem; margin-bottom: 10px; }
+  .lux-sub { font-size: .86rem; line-height: 1.5; margin-bottom: 16px !important; max-width: 25em; }
+  .lux-cta { gap: 10px; }
+  .lux-btn { padding: 12px 28px; font-size: .68rem; }
+  .lux-link { font-size: .82rem; }
+  .lux-note { display: none; }
+  .lux-hero { padding-bottom: 30px; }
+  .lux-visual { margin: 16px auto 0; max-width: 310px; }
 }
 html:has(.lux-hero), body:has(.lux-hero) { overflow-x: clip; }
