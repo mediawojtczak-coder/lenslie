@@ -225,3 +225,11 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .st-doc { box-shadow: none; }
 .ui-dark .st-card h2 { color: #d6b27a; }
 .ui-dark .st-sig { filter: invert(1) brightness(.92); }
+
+/* Rezerwacje sesji w ciemnym wyglądzie */
+.ui-dark .booking-item { background-color: var(--card); border: 1px solid var(--hair); color: var(--ink); box-shadow: 0 18px 40px -28px rgba(0, 0, 0, .9); }
+.ui-dark .booking-item:hover { background-color: var(--card-2); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .95); }
+.ui-dark .booking-item h2 { color: var(--ink); }
+.ui-dark .order-status { color: #e6c9bd; }
+.ui-dark .order-status.paid { color: #b9d4b0; }
+.ui-dark .slot-row.booked .slot-time { color: #e0a596; }
