@@ -11,6 +11,8 @@ export type EditorData = {
   email: string;
   phone: string;
   kind: string;
+  time?: string;
+  templateId?: string;
   occasion?: string;
   service?: Service;
   date: string;
@@ -58,9 +60,15 @@ export default function ClientEditor({
   locked,
   imported,
   external,
+  templates,
+  dayJobs,
+  dayLimit,
 }: {
   initial: EditorData;
   locked?: boolean;
+  templates?: { id: string; name: string }[]; // własne umowy fotografa
+  dayJobs?: Record<string, { id: string; name: string; time?: string }[]>; // inne zlecenia wg dnia
+  dayLimit?: number;
   imported?: boolean; // dodawanie klienta z umową podpisaną wcześniej poza Lenslie
   external?: { signedOn: string; fileName?: string } | null; // zapisany klient z taką umową
 }) {
@@ -72,6 +80,7 @@ export default function ClientEditor({
   const [file, setFile] = useState<File | null>(null);
   const router = useRouter();
   const [d, setD] = useState<EditorData>(initial);
+  const sameDay = (d.date && dayJobs?.[d.date] ? dayJobs[d.date] : []).filter((j) => j.id !== initial.id);
   const [preview, setPreview] = useState(initial.body ?? "");
   const [edit, setEdit] = useState(Boolean(initial.bodyEdited));
   const [busy, setBusy] = useState(false);
@@ -271,27 +280,36 @@ export default function ClientEditor({
             </select>
           </div>
         </div>
-        <div className="st-two">
+        <div className="st-three">
           <div>
             <label htmlFor="c-d">Data</label>
-            <input
-              id="c-d"
-              type="date"
-              value={d.date}
-              onChange={set("date")}
-              disabled={locked}
-            />
+            <input id="c-d" type="date" value={d.date} onChange={set("date")} disabled={locked} />
+          </div>
+          <div>
+            <label htmlFor="c-t">Godzina</label>
+            <input id="c-t" type="time" value={d.time ?? ""} onChange={set("time")} disabled={locked} />
           </div>
           <div>
             <label htmlFor="c-pl">Miejscowość</label>
-            <input
-              id="c-pl"
-              value={d.place}
-              onChange={set("place")}
-              disabled={locked}
-            />
+            <input id="c-pl" value={d.place} onChange={set("place")} disabled={locked} />
           </div>
         </div>
+        {sameDay.length > 0 && (
+          <p className={sameDay.length >= (dayLimit ?? 1) ? "st-day-warn hot" : "st-day-warn"}>
+            {sameDay.length >= (dayLimit ?? 1) ? "Uwaga: " : ""}
+            tego dnia masz już {sameDay.length === 1 ? "zlecenie" : `${sameDay.length} zlecenia`}:{" "}
+            {sameDay.map((j, i) => (
+              <span key={j.id}>
+                {i > 0 && ", "}
+                <a href={`/panel/studio/${j.id}`} target="_blank" rel="noreferrer">
+                  {j.name}
+                </a>
+                {j.time ? ` (${j.time})` : ""}
+              </span>
+            ))}
+            . {sameDay.length >= (dayLimit ?? 1) ? `To będzie ${sameDay.length + 1}. zlecenie tego dnia – upewnij się, że zdążysz.` : "Możesz dodać kolejne."}
+          </p>
+        )}
         <label htmlFor="c-h">
           {service === "film" ? "Zakres nagrania" : service === "oba" ? "Zakres realizacji" : "Zakres zdjęć"}
         </label>
@@ -493,6 +511,19 @@ export default function ClientEditor({
               className="hint-inline"
               style={{ marginTop: 0, whiteSpace: "normal" }}
             >
+              {templates && templates.length > 0 && !edit && (
+                <span className="st-tpl-pick">
+                  <label htmlFor="c-tpl">Umowa:</label>{" "}
+                  <select id="c-tpl" value={d.templateId ?? ""} onChange={set("templateId")}>
+                    <option value="">Szablon Lenslie</option>
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              )}
               {edit ? (
                 <>
                   Edytujesz treść ręcznie – zmiany pól po lewej nie zmienią już

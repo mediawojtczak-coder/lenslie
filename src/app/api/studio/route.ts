@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { ownsGallery } from "@/lib/lr";
@@ -15,6 +16,7 @@ import {
   deleteClient,
   ensureToken,
   fileKey,
+  linkCalToken,
   kindFor,
   OCCASIONS,
   type Service,
@@ -84,10 +86,36 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === "template-save" || action === "template-delete" || action === "day-limit" || action === "cal-token") {
+    const prev = await getSettings(user.id);
+    const base: StudioSettings = prev ?? { seller: cleanSeller({}, user.email ?? "") };
+    let templates = base.templates ?? [];
+    const tid = str(body.templateId, 40);
+    if (action === "template-delete") templates = templates.filter((t) => t.id !== tid);
+    if (action === "template-save") {
+      const name = str(body.name, 80) || "Moja umowa";
+      const text = String(body.body ?? "").trim().slice(0, 60000);
+      if (text.length < 100) return NextResponse.json({ error: "Treść umowy jest za krótka – wklej całą umowę." }, { status: 400 });
+      const now = new Date().toISOString();
+      if (templates.some((t) => t.id === tid)) templates = templates.map((t) => (t.id === tid ? { ...t, name, body: text, updatedAt: now } : t));
+      else {
+        if (templates.length >= 20) return NextResponse.json({ error: "Możesz mieć najwyżej 20 szablonów." }, { status: 400 });
+        templates = [...templates, { id: newClientId(), name, body: text, updatedAt: now }];
+      }
+    }
+    const next: StudioSettings = { ...base, templates };
+    if (action === "day-limit") next.dayLimit = Math.min(10, Math.max(1, Math.round(Number(body.dayLimit) || 1)));
+    if (action === "cal-token") next.calToken = body.reset === true || !base.calToken ? randomBytes(18).toString("base64url") : base.calToken;
+    await saveSettings(user.id, next);
+    if (action === "cal-token" && next.calToken) await linkCalToken(user.id, next.calToken, base.calToken);
+    return NextResponse.json({ ok: true, calToken: next.calToken });
+  }
+
   if (action === "preview") {
     const settings = await getSettings(user.id);
     const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
-    return NextResponse.json({ body: renderContract(fieldsFrom(body), seller) });
+    const tpl = (settings?.templates ?? []).find((t) => t.id === str(body.templateId, 40));
+    return NextResponse.json({ body: renderContract({ ...fieldsFrom(body), email: str(body.email, 120), phone: str(body.phone, 30) }, seller, new Date(), tpl) });
   }
 
   if (action === "save") {
@@ -100,6 +128,7 @@ export async function POST(req: Request) {
     if (f.deposit > f.price && f.price > 0) return NextResponse.json({ error: "Zadatek nie może być wyższy niż cena." }, { status: 400 });
     const settings = await getSettings(user.id);
     const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
+    const tpl = (settings?.templates ?? []).find((t) => t.id === str(body.templateId, 40));
     const edited = body.bodyEdited === true && typeof body.body === "string" && body.body.trim().length > 50;
     const now = new Date().toISOString();
     const c: StudioClient = {
@@ -111,7 +140,8 @@ export async function POST(req: Request) {
       email: str(body.email, 120).toLowerCase(),
       phone: str(body.phone, 30),
       notes: str(body.notes, 2000),
-      body: edited ? String(body.body).slice(0, 30000) : renderContract(f, seller),
+      body: edited ? String(body.body).slice(0, 30000) : renderContract({ ...f, email: str(body.email, 120), phone: str(body.phone, 30) }, seller, new Date(), tpl),
+      templateId: tpl?.id,
       bodyEdited: edited,
       // zmiana treści wysłanej umowy – para zobaczy nową wersję pod tym samym linkiem
       status: existing?.status ?? "draft",
@@ -307,6 +337,7 @@ function fieldsFrom(b: Record<string, unknown>) {
     nameB: str(b.nameB, 80),
     ...kindFields(b),
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+    time: /^\d{1,2}:\d{2}$/.test(str(b.time, 5)) ? str(b.time, 5) : undefined,
     place: str(b.place, 120),
     hours: str(b.hours, 200),
     price: money(b.price),

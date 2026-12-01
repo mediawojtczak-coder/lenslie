@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
-import { studioAllowed, getSettings } from "@/lib/studio";
+import { studioAllowed, getSettings, listClients, dayJobsOf } from "@/lib/studio";
 import ClientEditor, { EMPTY } from "../ClientEditor";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export default async function NowyKlient({ searchParams }: { searchParams: Promi
   const imported = (await searchParams).istniejacy === "1";
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) notFound();
-  const settings = await getSettings(user.id);
+  const [settings, clients] = await Promise.all([getSettings(user.id), listClients(user.id)]);
   return (
     <div className="app-main" style={{ maxWidth: 1240, margin: "0 auto" }}>
       <div className="app-head">
@@ -26,7 +26,7 @@ export default async function NowyKlient({ searchParams }: { searchParams: Promi
           Najpierw uzupełnij <Link href="/panel/studio?tab=ustawienia">swoje dane do umów</Link> – pojawią się w umowie jako „Fotograf”.
         </p>
       )}
-      <ClientEditor initial={EMPTY} imported={imported} />
+      <ClientEditor initial={EMPTY} imported={imported} templates={(settings?.templates ?? []).map((t) => ({ id: t.id, name: t.name }))} dayJobs={dayJobsOf(clients)} dayLimit={settings?.dayLimit ?? 1} />
     </div>
   );
 }

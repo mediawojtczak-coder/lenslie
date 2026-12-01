@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUser, createClient } from "@/lib/supabase/server";
-import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal } from "@/lib/studio";
+import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal, getSettings, listClients, dayJobsOf } from "@/lib/studio";
 import ClientEditor, { type EditorData } from "../ClientEditor";
 import ClientActions from "./ClientActions";
 
@@ -16,6 +16,7 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
   if (!user || !studioAllowed(user.email)) notFound();
   const c = await getClient(user.id, id);
   if (!c) notFound();
+  const [settings, all] = await Promise.all([getSettings(user.id), listClients(user.id)]);
   const supabase = await createClient();
   const { data: galleries } = await supabase.from("galleries").select("id, title").order("created_at", { ascending: false }).limit(200);
   const paid = paidTotal(c);
@@ -26,6 +27,8 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
     email: c.email,
     phone: c.phone,
     kind: c.kind,
+    time: c.time,
+    templateId: c.templateId,
     occasion: c.occasion,
     service: c.service,
     date: c.date,
@@ -52,6 +55,7 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
           <h1>{coupleName(c)}</h1>
           <p className="hint-inline" style={{ margin: 0 }}>
             {c.kind} · {plDate(c.date)}
+            {c.time ? `, ${c.time}` : ""}
             {c.place ? ` · ${c.place}` : ""}
           </p>
         </div>
@@ -85,7 +89,11 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
             Umowa jest wysłana. Jeśli coś poprawisz i zapiszesz, para zobaczy nową wersję pod tym samym linkiem.
           </p>
         )}
-        <ClientEditor initial={initial} locked={c.status === "signed" && !c.external} external={c.external ? { signedOn: c.external.signedOn, fileName: c.external.fileName } : null} />
+        <ClientEditor initial={initial} locked={c.status === "signed" && !c.external} external={c.external ? { signedOn: c.external.signedOn, fileName: c.external.fileName } : null}
+          templates={(settings?.templates ?? []).map((t) => ({ id: t.id, name: t.name }))}
+          dayJobs={dayJobsOf(all)}
+          dayLimit={settings?.dayLimit ?? 1}
+        />
       </div>
     </div>
   );

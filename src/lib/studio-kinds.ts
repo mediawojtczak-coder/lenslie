@@ -42,3 +42,25 @@ export function occasionFromKind(kind: string) {
 
 // 1 TB = 1000 GB, tak jak liczą producenci dysków
 export const fmtGb = (gb: number) => (gb >= 1000 ? `${(gb / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} TB` : `${gb.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} GB`);
+
+// Pola, które fotograf może wstawić do własnej umowy – Lenslie podstawia za nie dane klienta
+export const PLACEHOLDERS: { key: string; label: string }[] = [
+  { key: "osoba_1", label: "Panna młoda / osoba 1" },
+  { key: "osoba_2", label: "Pan młody / osoba 2" },
+  { key: "usluga", label: "Usługa (np. reportaż ślubny)" },
+  { key: "data", label: "Data uroczystości" },
+  { key: "godzina", label: "Godzina rozpoczęcia" },
+  { key: "miejsce", label: "Miejscowość" },
+  { key: "zakres", label: "Zakres zdjęć / nagrania" },
+  { key: "cena", label: "Cena" },
+  { key: "zadatek", label: "Zadatek" },
+  { key: "doplata", label: "Pozostała kwota" },
+  { key: "termin_doplaty", label: "Termin dopłaty" },
+  { key: "termin_oddania", label: "Termin oddania" },
+  { key: "forma_przekazania", label: "Forma przekazania" },
+  { key: "dodatkowe", label: "Dodatkowe ustalenia" },
+  { key: "fotograf", label: "Twoje dane (firma, adres, NIP)" },
+  { key: "data_zawarcia", label: "Data zawarcia umowy" },
+  { key: "email_pary", label: "E-mail pary" },
+  { key: "telefon_pary", label: "Telefon pary" },
+];

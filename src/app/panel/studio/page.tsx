@@ -5,6 +5,9 @@ import { getUser } from "@/lib/supabase/server";
 import { studioAllowed, listClients, getSettings, coupleName, plDate, zl, paidTotal, deliveryDays, type StudioClient } from "@/lib/studio";
 import DeliveryBoard, { type DeliveryItem } from "./DeliveryBoard";
 import DisksBoard from "./DisksBoard";
+import CalendarView from "./CalendarView";
+import TemplatesManager from "./TemplatesManager";
+import { siteUrl } from "@/lib/email";
 import { fmtGb } from "@/lib/studio-kinds";
 import StudioSettingsForm from "./StudioSettingsForm";
 
@@ -25,19 +28,20 @@ function payPill(c: StudioClient) {
 }
 
 // Lenslie Studio: lista klientów fotografa (umowy, wpłaty, galerie)
-export default async function Studio({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function Studio({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string }> }) {
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) notFound();
-  const { tab } = await searchParams;
+  const { tab, m } = await searchParams;
   const [clients, settings] = await Promise.all([listClients(user.id), getSettings(user.id)]);
   const year = String(new Date().getFullYear());
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
-  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski");
+  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz");
   const deliveryTab = !settingsTab && tab === "wydanie";
   const disksTab = !settingsTab && tab === "dyski";
-  const clientsTab = !settingsTab && !deliveryTab && !disksTab;
+  const calTab = !settingsTab && tab === "kalendarz";
+  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab;
   const disks = settings?.disks ?? [];
 
   // najbliższe zlecenie na górze, potem nadchodzące po kolei, na końcu minione (od najnowszych)
@@ -91,6 +95,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio" className={clientsTab ? "side-link active" : "side-link"}>
             Klienci
           </Link>
+          <Link href="/panel/studio?tab=kalendarz" className={calTab ? "side-link active" : "side-link"}>
+            Kalendarz
+          </Link>
           <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
             Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
           </Link>
@@ -101,17 +108,18 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             Rezerwacje sesji
           </Link>
           <Link href="/panel/studio?tab=ustawienia" className={settingsTab ? "side-link active" : "side-link"}>
-            Dane do umów
+            Dane i umowy
           </Link>
         </nav>
         <SideLogout />
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane do umów" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
 
         {settingsTab ? (
+          <>
           <div className="st-card" style={{ maxWidth: 560 }}>
             {!settings?.seller?.name && (
               <p className="hint-inline" style={{ marginTop: 0 }}>
@@ -120,6 +128,16 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             )}
             <StudioSettingsForm seller={settings?.seller ?? { name: "", address: "", nip: "", email: user.email ?? "", phone: "" }} />
           </div>
+          {settings?.seller?.name && <TemplatesManager templates={settings.templates ?? []} />}
+          </>
+        ) : calTab ? (
+          <CalendarView
+            clients={clients}
+            month={/^\d{4}-\d{2}$/.test(m ?? "") ? m! : today.slice(0, 7)}
+            today={today}
+            dayLimit={settings?.dayLimit ?? 1}
+            calUrl={settings?.calToken ? `${siteUrl()}/api/studio/kalendarz/${settings.calToken}.ics` : null}
+          />
         ) : deliveryTab ? (
           <DeliveryBoard items={toDeliver} done={delivered} disks={[...disks].sort((a, b) => b.freeGb - a.freeGb).map((d) => ({ id: d.id, name: d.name, free: fmtGb(d.freeGb) }))} />
         ) : disksTab ? (

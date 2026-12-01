@@ -1,3 +1,4 @@
+import { inflateRawSync } from "zlib";
 import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { createHash, randomBytes } from "crypto";
 import { r2, BUCKET } from "@/lib/r2";
@@ -13,7 +14,15 @@ export function studioAllowed(email?: string | null) {
 export type Seller = { name: string; address: string; nip: string; email: string; phone: string };
 // Dysk fotografa (wpisywany ręcznie) – pojemność i wolne miejsce w GB
 export type Disk = { id: string; name: string; totalGb: number; freeGb: number; updatedAt: string };
-export type StudioSettings = { seller: Seller; disks?: Disk[] };
+// Własny szablon umowy fotografa (tekst z polami {{...}})
+export type ContractTemplate = { id: string; name: string; body: string; updatedAt: string };
+export type StudioSettings = {
+  seller: Seller;
+  disks?: Disk[];
+  templates?: ContractTemplate[];
+  dayLimit?: number; // ile zleceń fotograf przyjmuje jednego dnia (ostrzeżenie w kalendarzu)
+  calToken?: string; // tajny link do kalendarza w telefonie
+};
 
 export type ContractStatus = "draft" | "sent" | "signed";
 export type Payment = { amount: number; at: string; note?: string };
@@ -58,6 +67,8 @@ export type StudioClient = {
   payments: Payment[];
   galleryId?: string;
   galleryMailedAt?: string; // kiedy wysłano parze link do galerii
+  time?: string; // godzina rozpoczęcia (GG:MM)
+  templateId?: string; // własny szablon umowy (puste = szablon Lenslie)
   disk?: string; // na którym dysku czekają materiały
   deliveredAt?: string; // kiedy zlecenie zostało wydane parze
   // klient dodany z umową podpisaną wcześniej poza Lenslie (np. na papierze)
@@ -140,11 +151,12 @@ export function plDate(iso: string) {
 
 export type ContractFields = Pick<
   StudioClient,
-  "nameA" | "nameB" | "kind" | "service" | "date" | "place" | "hours" | "price" | "deposit" | "balanceDue" | "delivery" | "gallery" | "extras"
+  "nameA" | "nameB" | "kind" | "service" | "date" | "time" | "place" | "hours" | "price" | "deposit" | "balanceDue" | "delivery" | "gallery" | "extras"
 >;
 
 // Szablon umowy. To wzór – fotograf powinien go sprawdzić (najlepiej z prawnikiem) i może poprawić przed wysyłką.
-export function renderContract(c: ContractFields, seller: Seller, today = new Date()) {
+export function renderContract(c: ContractFields & { email?: string; phone?: string }, seller: Seller, today = new Date(), template?: ContractTemplate | null) {
+  if (template?.body?.trim()) return fillTemplate(template.body, c, seller, today);
   const s = (v: string, fallback = "…") => (v && v.trim() ? v.trim() : fallback);
   const left = Math.max(0, Math.round((c.price - c.deposit) * 100) / 100);
   const signedOn = today.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
@@ -179,4 +191,83 @@ export function deliveryDays(c: Pick<StudioClient, "delivery">) {
   const w = /(\d{1,2})\s*tygodni/i.exec(c.delivery || "");
   const mo = /(\d{1,2})\s*miesi/i.exec(c.delivery || "");
   return m ? Number(m[1]) : w ? Number(w[1]) * 7 : mo ? Number(mo[1]) * 30 : 60;
+}
+
+// Własna umowa fotografa: podstawienie pól {{...}} danymi klienta
+export function fillTemplate(body: string, c: ContractFields & { email?: string; phone?: string }, seller: Seller, today = new Date()) {
+  const s = (v: string | undefined, fallback = "…") => (v && v.trim() ? v.trim() : fallback);
+  const left = Math.max(0, Math.round((c.price - c.deposit) * 100) / 100);
+  const v: Record<string, string> = {
+    osoba_1: s(c.nameA),
+    osoba_2: s(c.nameB),
+    usluga: s(c.kind),
+    data: plDate(c.date),
+    godzina: s(c.time),
+    miejsce: s(c.place),
+    zakres: s(c.hours),
+    cena: zl(c.price),
+    zadatek: zl(c.deposit),
+    doplata: zl(left),
+    termin_doplaty: s(c.balanceDue),
+    termin_oddania: s(c.delivery),
+    forma_przekazania: s(c.gallery),
+    dodatkowe: s(c.extras, "brak"),
+    fotograf: [s(seller.name), seller.address?.trim(), seller.nip?.trim() && `NIP ${seller.nip.trim()}`].filter(Boolean).join(", "),
+    data_zawarcia: today.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" }),
+    email_pary: s(c.email),
+    telefon_pary: s(c.phone),
+  };
+  const filled = body.replace(/\{\{\s*([a-z_0-9]+)\s*\}\}/gi, (all, k: string) => v[k.toLowerCase()] ?? all).trim();
+  return `${filled}\n\n—\nUmowa zawarta w formie dokumentowej: Fotograf akceptuje jej treść, wysyłając ją Parze, a Para – podpisując ją w serwisie Lenslie. Każda ze stron otrzymuje jej kopię.`;
+}
+
+// Wyciąga tekst z pliku .docx (to archiwum ZIP z word/document.xml) – bez dodatkowych bibliotek
+export function docxToText(buf: Buffer): string {
+  const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (eocd < 0) throw new Error("To nie jest plik .docx.");
+  const count = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(p + 10);
+    const csize = buf.readUInt32LE(p + 20);
+    const nlen = buf.readUInt16LE(p + 28);
+    const elen = buf.readUInt16LE(p + 30);
+    const clen = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.toString("utf8", p + 46, p + 46 + nlen);
+    if (name === "word/document.xml") {
+      const lnlen = buf.readUInt16LE(local + 26);
+      const lelen = buf.readUInt16LE(local + 28);
+      const start = local + 30 + lnlen + lelen;
+      const data = buf.subarray(start, start + csize);
+      const xml = (method === 8 ? inflateRawSync(data) : data).toString("utf8");
+      return xml
+        .replace(/<w:tab\/>/g, "\t")
+        .replace(/<w:br[^>]*\/>/g, "\n")
+        .replace(/<\/w:p>/g, "\n")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+    p += 46 + nlen + elen + clen;
+  }
+  throw new Error("Nie znalazłem treści w tym pliku .docx.");
+}
+
+// Tajny link do kalendarza zleceń (subskrypcja w telefonie)
+const calKey = (token: string) => `studio/caltokens/${token}.json`;
+export async function linkCalToken(uid: string, token: string, old?: string) {
+  if (old && old !== token) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: calKey(old) })).catch(() => undefined);
+  await putJson(calKey(token), { uid });
+}
+export const uidByCalToken = async (token: string) => (await getJson<{ uid: string }>(calKey(token)))?.uid ?? null;
+
+// zlecenia pogrupowane wg dnia – do ostrzeżeń o kilku zleceniach jednego dnia
+export function dayJobsOf(clients: StudioClient[]) {
+  const out: Record<string, { id: string; name: string; time?: string }[]> = {};
+  for (const c of clients) if (c.date) (out[c.date] ??= []).push({ id: c.id, name: coupleName(c), time: c.time });
+  for (const k of Object.keys(out)) out[k].sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99"));
+  return out;
 }
