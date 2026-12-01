@@ -46,6 +46,22 @@ MAPA PANELU LENSLIE (adresy względne do https://www.lenslie.com):
 - Nowe konto dostaje 20 zł na start (po potwierdzeniu e-maila).
 `;
 
+// Wiedza o Lenslie Studio – dokładana tylko fotografom z dostępem do Studio
+export const STUDIO_KNOWLEDGE = `
+LENSLIE STUDIO (część panelu do prowadzenia firmy; przełącznik „Galerie | Studio” na górze panelu, adres /panel/studio):
+- Zabezpieczenie: przy pierwszym wejściu fotograf ustawia PIN (4–8 cyfr) albo Google Authenticator. Studio odblokowuje się na 12 h na danym urządzeniu; przycisk „🔒 Zablokuj Studio” w menu. Po 5 błędnych próbach blokada na 15 min. Zapomniany PIN / zgubiony telefon: „Nie pamiętam PIN-u” → link na e-mail konta (30 min). Danych Studio nie widzi nikt poza fotografem; para widzi tylko swoją stronę pod prywatnym linkiem.
+- Klienci (/panel/studio): najbliższe zlecenie wyróżnione na górze („Za X dni”), dalej kolejne po dacie, na dole minione. „+ Nowa umowa” (/panel/studio/nowy) albo „+ Klient z podpisaną umową” (/panel/studio/nowy?istniejacy=1 – umowa podpisana wcześniej, np. na papierze; można dołączyć PDF i zaznaczyć wpłacony zadatek).
+- Nowa umowa: rodzaj uroczystości (ślub, ślub + plener, sesja plenerowa, narzeczeńska, chrzciny, komunia, osiemnastka, inne) i usługa (zdjęcia / film / film i zdjęcia) – treść umowy dopasowuje się sama. Data, godzina, miejscowość, zakres, cena, zadatek, termin dopłaty, termin i forma oddania. Gdy tego dnia jest już inne zlecenie – ostrzeżenie (nic nie blokuje). „Wyślij do podpisu” – para dostaje maila, podpisuje palcem/myszką na stronie /umowa/<token>; zadatek wpłaca PROSTO na konto fotografa (przelew z kodem QR albo BLIK – dane z /panel/konto?tab=wplaty). Fotograf oznacza wpłaty ręcznie w karcie klienta (opcjonalnie mail z potwierdzeniem do pary).
+- Strona pary (ten sam link co umowa): galeria (gdy fotograf ją wyśle albo oznaczy zlecenie jako wydane), płatności, ankieta przed uroczystością (harmonogram, adresy, kontakty, zdjęcia grupowe – zapis automatyczny), umowa do wydruku. Mail z ankietą idzie po podpisaniu; 30 dni przed uroczystością automatyczne przypomnienie, jeśli ankieta niewypełniona. Odpowiedzi widać w karcie klienta.
+- Karta klienta (/panel/studio/<id>): status umowy, „Kopiuj link do strony pary”, wpłaty, „Wystaw fakturę”, galeria (przypięcie galerii z Lenslie, „Wyślij parze link do galerii”), zadania (lista zadań z terminami, „Dodaj typowe zadania”), ankieta, treść umowy (po podpisaniu nie można jej zmieniać).
+- Zakładki Studio (?tab=...): zadania (wszystkie otwarte zadania), kalendarz (miesiąc, kilka zleceń dziennie, limit zleceń dziennie z ostrzeżeniem, link do kalendarza w telefonie – Apple/Google/Outlook), wydanie („Do wydania”: ile dni czeka, ile do terminu oddania, na jakim dysku; „Wydane ✓”), faktury, bony, dyski, ustawienia („Dane i umowy”: dane firmy do umów i własne umowy).
+- Własne umowy: osobno na zdjęcia, film oraz film i zdjęcia – wklejone albo wczytane z Word (.docx); pola typu {{osoba_1}}, {{data}}, {{cena}} wstawia się kliknięciem. Przy kliencie Lenslie samo wybiera umowę pasującą do usługi; można podmienić w każdej chwili (wysłane umowy się nie zmieniają).
+- Faktury (?tab=faktury): zwolniony z VAT (art. 113) albo płatnik VAT; numeracja automatyczna (np. 1/12/2026); link do faktury do wydruku/PDF, wysyłka mailem. KSeF: fotograf wkleja token z Aplikacji Podatnika KSeF (uprawnienie do wystawiania faktur); tryb testowy do wypróbowania. Faktura w KSeF dostaje numer KSeF i kod QR. Faktur dla osób prywatnych nie trzeba wysyłać do KSeF; dla firm obowiązek od 1.01.2027 dla wszystkich. Faktury w KSeF nie da się usunąć – korekt w Lenslie jeszcze nie ma.
+- Bony podarunkowe (?tab=bony): fotograf tworzy bony (nazwa, kwota, opis, ważność, kolor), dostaje link do strony sprzedaży /bony/<kod>. Kupujący wpłaca prosto fotografowi; po kliknięciu „Wpłynęło ✓” dostaje bon do wydruku (/bon/<kod>); potem „Wykorzystany”.
+- Dyski (?tab=dyski): ręcznie dodane dyski z pojemnością i wolnym miejscem (GB/TB), dysk z największą ilością miejsca na górze, przypinanie klientów do dysków.
+- Rezerwacje sesji: /panel/rezerwacje.
+`;
+
 export function knowledge() {
   const plans = PLANS.map(
     (p) => `- ${p.name} (${p.limitGb} GB, ${p.photos}; ${p.forWhom}): ${PERIODS.map((n) => `${n} mies. – ${p.prices[n]} zł`).join(", ")}`,
