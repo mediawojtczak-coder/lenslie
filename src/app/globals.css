@@ -3919,3 +3919,39 @@ a.st-row:hover { background: var(--card-2, #fcfaf7); }
   .st-cal-legend .st-cal-job { font-size: .72rem; height: auto; padding: 3px 8px; }
   .st-cal-dow { padding: 8px 4px; font-size: .6rem; letter-spacing: .04em; }
 }
+
+/* Galeria – prośba o e-mail przy wejściu */
+.eg-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(28, 24, 21, .55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: egIn .25s ease; }
+@keyframes egIn { from { opacity: 0; } to { opacity: 1; } }
+.eg-card { width: 100%; max-width: 420px; background: #fbf8f5; color: #3b3633; border-radius: 22px; padding: 34px 30px 24px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .5); text-align: center; }
+.eg-kicker { margin: 0 0 8px; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: #9b8f86; }
+.eg-card h2 { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 2rem; margin: 0 0 10px; }
+.eg-lead { margin: 0 0 20px; color: #6f655e; font-size: .92rem; line-height: 1.55; }
+.eg-card input[type="email"], .eg-card input:not([type]) { width: 100%; margin: 0 0 10px; padding: 13px 16px; border-radius: 12px; border: 1px solid #e3dad2; background: #fff; font: inherit; font-size: .95rem; color: #3b3633; }
+.eg-consent { display: flex; gap: 10px; align-items: flex-start; text-align: left; margin: 6px 0 18px; font-size: .8rem; line-height: 1.45; color: #6f655e; cursor: pointer; }
+.eg-consent input { margin-top: 2px; flex: none; width: 16px; height: 16px; accent-color: #b08a4e; }
+.eg-btn { width: 100%; padding: 14px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, #c9a46a, #b08a4e); box-shadow: 0 10px 24px -12px rgba(176, 138, 78, .8); }
+.eg-btn:disabled { opacity: .7; }
+.eg-skip { display: block; margin: 12px auto 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: .85rem; color: #9b8f86; text-decoration: underline; text-underline-offset: 3px; }
+.eg-err { color: #a4483c; font-size: .84rem; margin: 10px 0 0; }
+.eg-note { margin: 18px 0 0; font-size: .7rem; line-height: 1.5; color: #a79c93; }
+
+/* Panel – e-maile gości */
+.em-modes { display: grid; gap: 8px; margin: 6px 0 14px; }
+.em-mode { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 14px; cursor: pointer; }
+.em-mode.on { border-color: rgba(176, 138, 78, .6); background: rgba(201, 168, 124, .08); }
+.em-mode input { margin-top: 3px; width: auto; accent-color: #b08a4e; }
+.em-mode b { display: block; font-weight: 500; }
+.em-mode small { color: var(--taupe); font-size: .8rem; }
+.em-who { display: flex; gap: 20px; flex-wrap: wrap; font-size: .9rem; }
+.em-who input, .em-tools input { width: auto; margin: 0 4px 0 0; }
+.em-who small { color: var(--taupe); }
+.em-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.em-head h2 { margin: 0; }
+.em-tools { display: flex; gap: 14px; align-items: center; font-size: .84rem; color: var(--taupe); }
+.em-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.em-table th { text-align: left; font-weight: 500; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--taupe); padding: 8px 6px; border-bottom: 1px solid var(--hair); }
+.em-table td { padding: 10px 6px; border-bottom: 1px solid var(--hair); overflow-wrap: anywhere; }
+.em-yes { color: #4f8a5e; }
+.em-no { color: var(--taupe); }
+.ui-dark .em-yes { color: #a9d4b4; }

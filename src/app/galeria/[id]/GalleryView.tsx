@@ -29,6 +29,7 @@ import { clientExtendOffer } from "@/lib/client-extend";
 import { refreshVideos, signedVideoUrl, iframeUrl } from "@/lib/videos";
 import { ytEmbed, igLink } from "@/lib/youtube";
 import { saveMeta } from "@/lib/galleries";
+import EmailGate from "./EmailGate";
 
 const dateFmt = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -228,6 +229,9 @@ export default async function GalleryView({
 
   return (
     <div className={`gtheme gtheme-${theme} ${scriptFont.variable}`}>
+      {!preview && meta?.emails && meta.emails.mode !== "off" && (mode === "guest" ? meta.emails.guests : meta.emails.client) && (
+        <EmailGate id={id} via={mode} required={meta.emails.mode === "require"} studio={brand.studioName} lang={lang} />
+      )}
       {preview && (
         <p className="preview-banner">
           {lang === "en" ? "Draft preview. Clients will see the gallery once it's published." : "Podgląd wersji roboczej. Klienci zobaczą galerię dopiero po opublikowaniu."}{" "}

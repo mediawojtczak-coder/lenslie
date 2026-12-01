@@ -46,6 +46,8 @@ import { ytAllowed } from "@/lib/youtube";
 import { getProSub, proActive, proTier, proName, proBytes, proUsedBytes } from "@/lib/pro";
 import type { PlanId } from "@/lib/plans";
 import PhotoPrintsTab from "./PhotoPrintsTab";
+import EmailsTab from "./EmailsTab";
+import { listVisitors } from "@/lib/visitors";
 import { listOwnOrders } from "@/lib/photo-prints";
 
 export const dynamic = "force-dynamic";
@@ -142,6 +144,7 @@ export default async function ZarzadzanieGalerii({
     { key: "sprzedaz", label: L("Sprzedaż zdjęć", "Photo sales"), count: null },
     // odbitki 10×15 – tylko w polskiej wersji
     ...(lang === "pl" ? [{ key: "odbitki", label: "Odbitki 10×15", count: null }] : []),
+    { key: "emaile", label: L("E-maile gości", "Visitor emails"), count: null },
     { key: "powitanie", label: L("Wiadomość powitalna", "Welcome message"), count: null },
     { key: "notatka", label: L("Notatka", "Note"), count: null },
     { key: "statystyki", label: L("Statystyki", "Statistics"), count: null },
@@ -283,6 +286,8 @@ export default async function ZarzadzanieGalerii({
               photoCount={photos.length}
             />
           </>
+        ) : tab === "emaile" ? (
+          <EmailsTab id={id} settings={meta?.emails ?? { mode: "off", client: true, guests: true }} visitors={await listVisitors(id)} guestLink={Boolean(meta?.guest?.enabled)} />
         ) : tab === "odbitki" && lang === "pl" ? (
           await (async () => {
             const [sels, ownList] = await Promise.all([

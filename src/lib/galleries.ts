@@ -50,6 +50,8 @@ export type GalleryMeta = {
   watermark?: { enabled: boolean; text: string };
   // Osobny link dla gości wesela
   guest?: GuestLink;
+  // Zbieranie e-maili oglądających (klient / goście): „ask” – można pominąć, „require” – bez e-maila nie wejdą
+  emails?: { mode: "off" | "ask" | "require"; client: boolean; guests: boolean };
   // Sprzedaż zdjęć: pakiet w cenie sesji i dopłata za dodatkowe zdjęcia
   sale?: Sale;
   // Odbitki 10×15 (tylko PL): czy klient może sam zamówić odbitki w galerii
