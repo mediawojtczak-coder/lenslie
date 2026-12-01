@@ -94,6 +94,12 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([...ORG_LD, lang === "en" ? JSON_LD_EN : JSON_LD]) }} />
+      {/* Wysokość ekranu zapisana raz przy wejściu – w Chrome na iPhonie pasek adresu chowa się przy przewijaniu i grafika „pływała” */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: "(function(){var d=document.documentElement,w=innerWidth;function s(){d.style.setProperty('--vh0',innerHeight+'px')}s();addEventListener('resize',function(){if(innerWidth!==w){w=innerWidth;s()}})})()",
+        }}
+      />
       <section className="lux-hero">
         <p className="lux-eyebrow">{t("Galeria online dla fotografów", "Online galleries for photographers")}</p>
         <h1>

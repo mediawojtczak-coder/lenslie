@@ -3657,9 +3657,9 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   .lux-link { font-size: .82rem; }
   .lux-note { display: none; }
   /* wypełnia cały pierwszy ekran (bez białego pasa pod grafiką), treść rozłożona równo */
-  .lux-hero { padding-bottom: 30px; min-height: calc(100svh - 70px); display: flex; flex-direction: column; }
+  .lux-hero { padding-bottom: 30px; min-height: calc(var(--vh0, 100svh) - 70px); display: flex; flex-direction: column; }
   .lux-hero > * { flex: none; }
   /* na wyższych ekranach grafika rośnie i wypełnia miejsce do dołu */
-  .lux-visual { margin: auto; padding-top: 16px; width: clamp(300px, calc((100svh - 410px) * 1.12), calc(100% - 20px)); max-width: none; }
+  .lux-visual { margin: auto; padding-top: 16px; width: clamp(300px, calc((var(--vh0, 100svh) - 410px) * 1.12), calc(100% - 20px)); max-width: none; }
 }
 html:has(.lux-hero), body:has(.lux-hero) { overflow-x: clip; }
