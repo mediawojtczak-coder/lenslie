@@ -19,6 +19,7 @@ export default function ClientActions(p: {
   paid: number;
   payments: Payment[];
   galleryId: string;
+  galleryMailedAt: string | null;
   galleries: { id: string; title: string }[];
   hasEmail: boolean;
   summary: string;
@@ -163,6 +164,28 @@ export default function ClientActions(p: {
             </option>
           ))}
         </select>
+        {p.galleryId && p.hasEmail && (
+          <button
+            type="button"
+            className="st-btn"
+            disabled={busy}
+            style={{ marginTop: 12 }}
+            onClick={async () => {
+              if (p.galleryMailedAt && !confirm("Link był już wysłany. Wysłać jeszcze raz?")) return;
+              if (await call("gallery-mail")) {
+                setMsg("Wysłano parze maila z linkiem do galerii.");
+                router.refresh();
+              }
+            }}
+          >
+            {p.galleryMailedAt ? "Wyślij link ponownie" : "Wyślij parze link do galerii"}
+          </button>
+        )}
+        {p.galleryMailedAt && (
+          <p style={{ margin: "8px 0 0", fontSize: ".82rem", color: "var(--taupe)" }}>
+            Wysłano {new Date(p.galleryMailedAt).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Warsaw" })}
+          </p>
+        )}
         <div className="st-actions">
           {p.galleryId ? (
             <Link href={`/panel/galeria/${p.galleryId}`} className="st-btn ghost">

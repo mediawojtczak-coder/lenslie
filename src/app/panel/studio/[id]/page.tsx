@@ -65,6 +65,7 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
         paid={paid}
         payments={c.payments}
         galleryId={c.galleryId ?? ""}
+        galleryMailedAt={c.galleryMailedAt ?? null}
         galleries={(galleries ?? []) as { id: string; title: string }[]}
         hasEmail={Boolean(c.email)}
         summary={`${zl(paid)} z ${zl(c.price)}`}

@@ -3,6 +3,8 @@ import { getUser } from "@/lib/supabase/server";
 import { ownsGallery } from "@/lib/lr";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { getUserBrand } from "@/lib/profiles";
+import { getMeta } from "@/lib/galleries";
+import { getDomainByUser, domainActive } from "@/lib/domains";
 import {
   studioAllowed,
   getClient,
@@ -122,6 +124,41 @@ export async function POST(req: Request) {
       ),
     });
     return NextResponse.json({ ok: true, mailed: ok, link });
+  }
+
+  if (action === "gallery-mail") {
+    if (!c.galleryId) return NextResponse.json({ error: "Najpierw wybierz galerię tej pary." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: "Dodaj poprawny e-mail pary." }, { status: 400 });
+    if (!(await ownsGallery(user.id, c.galleryId).catch(() => false))) return NextResponse.json({ error: "To nie jest Twoja galeria." }, { status: 403 });
+    const meta = await getMeta(c.galleryId).catch(() => null);
+    if (!meta) return NextResponse.json({ error: "Nie znaleziono galerii." }, { status: 404 });
+    const expired = Boolean(meta.expiresAt && new Date(meta.expiresAt).getTime() < Date.now());
+    if (!meta.plan || expired) return NextResponse.json({ error: "Galeria nie jest jeszcze opublikowana – opublikuj ją, a potem wyślij link." }, { status: 400 });
+    const dom = await getDomainByUser(user.id).catch(() => null);
+    const link = domainActive(dom) && dom!.verified ? `https://${dom!.host}/${c.galleryId}` : `${siteUrl()}/galeria/${c.galleryId}`;
+    const settings = await getSettings(user.id);
+    const brand = await getUserBrand(user.id).catch(() => null);
+    const from = brand?.studioName || settings?.seller?.name || "Twój fotograf";
+    const ok = await sendEmail({
+      to: c.email,
+      subject: `Wasze zdjęcia są gotowe – ${from}`,
+      fromName: `${from} przez Lenslie`,
+      replyTo: settings?.seller?.email || user.email || undefined,
+      html: emailLayout(
+        "Wasze zdjęcia są gotowe",
+        [
+          `Dzień dobry ${coupleName(c)},`,
+          `Galeria „${meta.title}” od ${from} czeka na Was. Możecie oglądać zdjęcia, zaznaczać ulubione i pobrać wszystko w pełnej jakości.`,
+          ...(meta.password ? [`Hasło do galerii: ${meta.password}`] : []),
+          "Pobierzcie i zabezpieczcie zdjęcia w czasie, gdy galeria jest dostępna.",
+        ],
+        { label: "Otwórz galerię", url: link },
+      ),
+    });
+    if (!ok) return NextResponse.json({ error: "Nie udało się wysłać maila. Spróbuj za chwilę." }, { status: 502 });
+    c.galleryMailedAt = new Date().toISOString();
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
   }
 
   if (action === "link") {

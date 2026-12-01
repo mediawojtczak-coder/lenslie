@@ -53,6 +53,7 @@ export type StudioClient = {
   };
   payments: Payment[];
   galleryId?: string;
+  galleryMailedAt?: string; // kiedy wysłano parze link do galerii
 };
 
 const clientKey = (uid: string, id: string) => `studio/${uid}/clients/${id}.json`;
