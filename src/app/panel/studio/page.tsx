@@ -8,6 +8,9 @@ import DisksBoard from "./DisksBoard";
 import CalendarView from "./CalendarView";
 import TemplatesManager from "./TemplatesManager";
 import VouchersBoard from "./VouchersBoard";
+import InvoicesBoard from "./InvoicesBoard";
+import { listInvoices } from "@/lib/studio-invoices";
+import { getClient } from "@/lib/studio";
 import { getShop, listVouchers } from "@/lib/vouchers";
 import { getPayout } from "@/lib/sales";
 import { siteUrl } from "@/lib/email";
@@ -31,21 +34,22 @@ function payPill(c: StudioClient) {
 }
 
 // Lenslie Studio: lista klientów fotografa (umowy, wpłaty, galerie)
-export default async function Studio({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string }> }) {
+export default async function Studio({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; klient?: string }> }) {
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) notFound();
-  const { tab, m } = await searchParams;
+  const { tab, m, klient } = await searchParams;
   const [clients, settings] = await Promise.all([listClients(user.id), getSettings(user.id)]);
   const year = String(new Date().getFullYear());
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
-  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony");
+  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony" && tab !== "faktury");
   const deliveryTab = !settingsTab && tab === "wydanie";
   const disksTab = !settingsTab && tab === "dyski";
   const calTab = !settingsTab && tab === "kalendarz";
   const vouchersTab = !settingsTab && tab === "bony";
-  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab;
+  const invoicesTab = !settingsTab && tab === "faktury";
+  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab && !invoicesTab;
   const disks = settings?.disks ?? [];
 
   // najbliższe zlecenie na górze, potem nadchodzące po kolei, na końcu minione (od najnowszych)
@@ -105,6 +109,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
             Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
           </Link>
+          <Link href="/panel/studio?tab=faktury" className={invoicesTab ? "side-link active" : "side-link"}>
+            Faktury
+          </Link>
           <Link href="/panel/studio?tab=bony" className={vouchersTab ? "side-link active" : "side-link"}>
             Bony podarunkowe
           </Link>
@@ -122,7 +129,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
 
         {settingsTab ? (
@@ -137,6 +144,21 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           </div>
           {settings?.seller?.name && <TemplatesManager templates={settings.templates ?? []} />}
           </>
+        ) : invoicesTab ? (
+          await (async () => {
+            const [list, pc] = await Promise.all([listInvoices(user.id), klient ? getClient(user.id, klient.slice(0, 40)) : Promise.resolve(null)]);
+            const inv = settings?.invoices;
+            const nip = (inv?.ksef?.nip || settings?.seller?.nip || "").replace(/\D/g, "");
+            return (
+              <InvoicesBoard
+                settings={{ vat: inv?.vat ?? "zw", rate: inv?.rate ?? "23", exemptBasis: inv?.exemptBasis ?? "art. 113 ust. 1 ustawy o VAT", address1: inv?.address1 ?? "", address2: inv?.address2 ?? "", place: inv?.place ?? "" }}
+                ksef={inv?.ksef?.on ? { env: inv.ksef.env, nip: inv.ksef.nip, checkedAt: inv.ksef.checkedAt } : null}
+                sellerOk={Boolean(settings?.seller?.name && nip.length === 10)}
+                invoices={list.map((i) => ({ id: i.id, token: i.token, number: i.number, issueDate: i.issueDate, buyer: i.buyer.name, email: i.buyer.email, total: i.total, mailedAt: i.mailedAt, ksef: i.ksef ? { state: i.ksef.state, ksefNumber: i.ksef.ksefNumber, error: i.ksef.error, env: i.ksef.env } : undefined }))}
+                prefill={pc ? { clientId: pc.id, name: coupleName(pc), email: pc.email, line: `${pc.kind}${pc.date ? ` – ${plDate(pc.date)}` : ""}`, price: String(Math.max(0, pc.price)).replace(".", ","), saleDate: pc.date && pc.date <= today ? pc.date : today } : null}
+              />
+            );
+          })()
         ) : vouchersTab ? (
           await (async () => {
             const [shop, vouchers, payout] = await Promise.all([getShop(user.id), listVouchers(user.id), getPayout(user.id).catch(() => null)]);

@@ -22,6 +22,7 @@ export type StudioSettings = {
   templates?: ContractTemplate[];
   dayLimit?: number; // ile zleceń fotograf przyjmuje jednego dnia (ostrzeżenie w kalendarzu)
   calToken?: string; // tajny link do kalendarza w telefonie
+  invoices?: import("./studio-invoices").InvoiceSettings; // faktury i KSeF
 };
 
 export type ContractStatus = "draft" | "sent" | "signed";

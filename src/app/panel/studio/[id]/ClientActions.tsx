@@ -109,7 +109,12 @@ export default function ClientActions(p: {
       </div>
 
       <div className="st-card st-form">
-        <h2>Wpłaty · {p.summary}</h2>
+        <h2>
+          Wpłaty · {p.summary}
+          <Link href={`/panel/studio?tab=faktury&klient=${p.id}`} className="st-text" style={{ float: "right", letterSpacing: 0, textTransform: "none", fontSize: ".82rem" }}>
+            Wystaw fakturę
+          </Link>
+        </h2>
         {p.payments.length > 0 && (
           <dl className="st-facts">
             {p.payments.map((x) => (
