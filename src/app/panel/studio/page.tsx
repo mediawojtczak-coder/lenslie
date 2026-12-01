@@ -11,6 +11,7 @@ import VouchersBoard from "./VouchersBoard";
 import InvoicesBoard from "./InvoicesBoard";
 import LockButton from "./LockButton";
 import TeamBoard from "./TeamBoard";
+import CrewPicker from "./CrewPicker";
 import { listInvoices } from "@/lib/studio-invoices";
 import { getClient } from "@/lib/studio";
 import { getShop, listVouchers } from "@/lib/vouchers";
@@ -82,10 +83,17 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     .map((c) => ({ ...toItem(c), waiting: Math.max(0, Math.round((Date.parse(c.deliveredAt!.slice(0, 10)) - Date.parse(c.date)) / day)) }));
   const daysLabel = daysTo === 0 ? "Dziś" : daysTo === 1 ? "Jutro" : `Za ${daysTo} dni`;
 
+  // ekipa: kto jest zajęty którego dnia (do ostrzeżeń przy przypisywaniu)
+  const team = (settings?.team ?? []).map((m) => ({ id: m.id, name: m.name, role: m.role }));
+  const busyOn = (c: StudioClient) => [...new Set(clients.filter((x) => x.id !== c.id && c.date && x.date === c.date).flatMap((x) => (x.crew ?? []).map((y) => y.memberId)))];
+  const crewCell = (c: StudioClient) => <CrewPicker clientId={c.id} team={team} crew={c.crew ?? []} busyIds={busyOn(c)} />;
+
   const row = (c: StudioClient, isPast = false) => (
-    <Link href={`/panel/studio/${c.id}`} className={isPast ? "st-row past" : "st-row"} key={c.id}>
+    <div className={isPast ? "st-row st-row-crew past" : "st-row st-row-crew"} key={c.id}>
       <span>
-        {coupleName(c)}
+        <Link href={`/panel/studio/${c.id}`} className="st-stretch">
+          {coupleName(c)}
+        </Link>
         <small>
           {c.kind}
           {c.place ? ` · ${c.place}` : ""}
@@ -94,8 +102,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       <span>{c.date ? plDate(c.date) : "–"}</span>
       {contractPill(c)}
       {payPill(c)}
+      <span className="st-crew-cell">{crewCell(c)}</span>
       <span aria-hidden="true">›</span>
-    </Link>
+    </div>
   );
 
   return (
@@ -268,14 +277,18 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             ) : (
               <>
                 {next && (
-                  <Link href={`/panel/studio/${next.id}`} className="st-next">
+                  <div className="st-next">
                     <div className="st-next-when">
                       <span className="st-next-kicker">Najbliższe zlecenie</span>
                       <b>{daysLabel}</b>
                       <small>{plDate(next.date)}</small>
                     </div>
                     <div className="st-next-main">
-                      <h2>{coupleName(next)}</h2>
+                      <h2>
+                        <Link href={`/panel/studio/${next.id}`} className="st-stretch">
+                          {coupleName(next)}
+                        </Link>
+                      </h2>
                       <p>
                         {next.kind}
                         {next.place ? ` · ${next.place}` : ""}
@@ -287,16 +300,23 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                         {next.price - paidTotal(next) > 0 && <span className="st-next-left">Do dopłaty {zl(Math.round((next.price - paidTotal(next)) * 100) / 100)}</span>}
                       </div>
                     </div>
+                    {team.length > 0 && (
+                      <div className="st-next-crew">
+                        <span>Ekipa</span>
+                        {crewCell(next)}
+                      </div>
+                    )}
                     <span className="st-next-go" aria-hidden="true">›</span>
-                  </Link>
+                  </div>
                 )}
                 {(rest.length > 0 || past.length > 0) && (
                   <div className="st-list">
-                    <div className="st-row head">
+                    <div className="st-row st-row-crew head">
                       <span>{next ? "Kolejne zlecenia" : "Klient"}</span>
                       <span>Data</span>
                       <span>Umowa</span>
                       <span>Płatności</span>
+                      <span>Ekipa</span>
                       <span />
                     </div>
                     {rest.map((c) => row(c))}
