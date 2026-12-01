@@ -11,7 +11,9 @@ export function studioAllowed(email?: string | null) {
 }
 
 export type Seller = { name: string; address: string; nip: string; email: string; phone: string };
-export type StudioSettings = { seller: Seller };
+// Dysk fotografa (wpisywany ręcznie) – pojemność i wolne miejsce w GB
+export type Disk = { id: string; name: string; totalGb: number; freeGb: number; updatedAt: string };
+export type StudioSettings = { seller: Seller; disks?: Disk[] };
 
 export type ContractStatus = "draft" | "sent" | "signed";
 export type Payment = { amount: number; at: string; note?: string };
@@ -56,6 +58,8 @@ export type StudioClient = {
   payments: Payment[];
   galleryId?: string;
   galleryMailedAt?: string; // kiedy wysłano parze link do galerii
+  disk?: string; // na którym dysku czekają materiały
+  deliveredAt?: string; // kiedy zlecenie zostało wydane parze
   // klient dodany z umową podpisaną wcześniej poza Lenslie (np. na papierze)
   external?: { signedOn: string; file?: string; fileName?: string };
 };
@@ -167,4 +171,12 @@ export function renderContract(c: ContractFields, seller: Seller, today = new Da
     `§ ${extras ? 7 : 6}. Postanowienia końcowe\n1. Dane osobowe Pary Fotograf przetwarza w celu wykonania umowy (art. 6 ust. 1 lit. b RODO).\n2. W sprawach nieuregulowanych stosuje się przepisy Kodeksu cywilnego oraz ustawy o prawie autorskim i prawach pokrewnych.\n3. Umowa zostaje zawarta w formie dokumentowej: Fotograf akceptuje jej treść, wysyłając ją Parze, a Para – podpisując ją w serwisie Lenslie. Każda ze stron otrzymuje jej kopię.`,
   ];
   return parts.join("\n\n");
+}
+
+// termin oddania z pola „delivery” (np. „w terminie do 60 dni od ślubu”) – liczba dni od wydarzenia
+export function deliveryDays(c: Pick<StudioClient, "delivery">) {
+  const m = /(\d{1,3})\s*dni/i.exec(c.delivery || "");
+  const w = /(\d{1,2})\s*tygodni/i.exec(c.delivery || "");
+  const mo = /(\d{1,2})\s*miesi/i.exec(c.delivery || "");
+  return m ? Number(m[1]) : w ? Number(w[1]) * 7 : mo ? Number(mo[1]) * 30 : 60;
 }

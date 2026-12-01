@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
-import { studioAllowed, listClients, getSettings, coupleName, plDate, zl, paidTotal, type StudioClient } from "@/lib/studio";
+import { studioAllowed, listClients, getSettings, coupleName, plDate, zl, paidTotal, deliveryDays, type StudioClient } from "@/lib/studio";
+import DeliveryBoard, { type DeliveryItem } from "./DeliveryBoard";
+import DisksBoard from "./DisksBoard";
+import { fmtGb } from "@/lib/studio-kinds";
 import StudioSettingsForm from "./StudioSettingsForm";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +34,11 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
-  const settingsTab = tab === "ustawienia" || !settings?.seller?.name;
+  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski");
+  const deliveryTab = !settingsTab && tab === "wydanie";
+  const disksTab = !settingsTab && tab === "dyski";
+  const clientsTab = !settingsTab && !deliveryTab && !disksTab;
+  const disks = settings?.disks ?? [];
 
   // najbliższe zlecenie na górze, potem nadchodzące po kolei, na końcu minione (od najnowszych)
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
@@ -41,6 +48,18 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const next = upcoming[0];
   const rest = [...upcoming.slice(1), ...undated];
   const daysTo = next ? Math.round((Date.parse(next.date) - Date.parse(today)) / 86400000) : 0;
+  // zlecenia do wydania: po dacie uroczystości, jeszcze nie wydane
+  const day = 86400000;
+  const toItem = (c: StudioClient): DeliveryItem => {
+    const waiting = Math.max(0, Math.round((Date.parse(today) - Date.parse(c.date)) / day));
+    return { id: c.id, name: coupleName(c), kind: c.kind, date: c.date, dateLabel: plDate(c.date), waiting, left: deliveryDays(c) - waiting, disk: c.disk ?? "", deliveredAt: c.deliveredAt };
+  };
+  const toDeliver = past.filter((c) => !c.deliveredAt).map(toItem).sort((a, b) => a.left - b.left || b.waiting - a.waiting);
+  const delivered = past
+    .filter((c) => c.deliveredAt)
+    .sort((a, b) => (b.deliveredAt ?? "").localeCompare(a.deliveredAt ?? ""))
+    .slice(0, 15)
+    .map((c) => ({ ...toItem(c), waiting: Math.max(0, Math.round((Date.parse(c.deliveredAt!.slice(0, 10)) - Date.parse(c.date)) / day)) }));
   const daysLabel = daysTo === 0 ? "Dziś" : daysTo === 1 ? "Jutro" : `Za ${daysTo} dni`;
 
   const row = (c: StudioClient, isPast = false) => (
@@ -69,8 +88,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           + Klient z podpisaną umową
         </Link>
         <nav aria-label="Studio">
-          <Link href="/panel/studio" className={settingsTab ? "side-link" : "side-link active"}>
+          <Link href="/panel/studio" className={clientsTab ? "side-link active" : "side-link"}>
             Klienci
+          </Link>
+          <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
+            Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
+          </Link>
+          <Link href="/panel/studio?tab=dyski" className={disksTab ? "side-link active" : "side-link"}>
+            Dyski
           </Link>
           <Link href="/panel/rezerwacje" className="side-link">
             Rezerwacje sesji
@@ -83,7 +108,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane do umów" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? "Twoje dane do umów" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
 
         {settingsTab ? (
@@ -95,6 +120,10 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             )}
             <StudioSettingsForm seller={settings?.seller ?? { name: "", address: "", nip: "", email: user.email ?? "", phone: "" }} />
           </div>
+        ) : deliveryTab ? (
+          <DeliveryBoard items={toDeliver} done={delivered} disks={[...disks].sort((a, b) => b.freeGb - a.freeGb).map((d) => ({ id: d.id, name: d.name, free: fmtGb(d.freeGb) }))} />
+        ) : disksTab ? (
+          <DisksBoard disks={disks} clients={clients.map((c) => ({ id: c.id, name: coupleName(c), dateLabel: c.date ? plDate(c.date) : "", disk: c.disk ?? "" }))} />
         ) : (
           <>
             <div className="st-tiles">

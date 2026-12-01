@@ -39,3 +39,6 @@ export function occasionFromKind(kind: string) {
   if (k.includes("osiemn")) return "Osiemnastka";
   return "Inne wydarzenie";
 }
+
+// 1 TB = 1000 GB, tak jak liczą producenci dysków
+export const fmtGb = (gb: number) => (gb >= 1000 ? `${(gb / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} TB` : `${gb.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} GB`);

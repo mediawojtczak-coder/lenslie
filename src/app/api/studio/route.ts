@@ -28,6 +28,7 @@ import {
   paidTotal,
   type StudioClient,
   type Seller,
+  type StudioSettings,
 } from "@/lib/studio";
 
 export const runtime = "nodejs";
@@ -53,7 +54,33 @@ export async function POST(req: Request) {
   if (action === "settings") {
     const seller = cleanSeller(body.seller, user.email ?? "");
     if (!seller.name) return NextResponse.json({ error: "Podaj nazwę firmy albo imię i nazwisko." }, { status: 400 });
-    await saveSettings(user.id, { seller });
+    const prev = await getSettings(user.id);
+    await saveSettings(user.id, { ...prev, seller });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "disk-save" || action === "disk-delete") {
+    const prev = await getSettings(user.id);
+    const base: StudioSettings = prev ?? { seller: cleanSeller({}, user.email ?? "") };
+    let disks = base.disks ?? [];
+    const did = str(body.diskId, 40);
+    if (action === "disk-delete") {
+      disks = disks.filter((d) => d.id !== did);
+    } else {
+      const name = str(body.name, 60);
+      if (!name) return NextResponse.json({ error: "Podaj nazwę dysku." }, { status: 400 });
+      const totalGb = money(body.totalGb);
+      const freeGb = money(body.freeGb);
+      if (totalGb > 0 && freeGb > totalGb) return NextResponse.json({ error: "Wolne miejsce nie może być większe niż pojemność dysku." }, { status: 400 });
+      const now = new Date().toISOString();
+      const found = disks.find((d) => d.id === did);
+      if (found) disks = disks.map((d) => (d.id === did ? { ...d, name, totalGb, freeGb, updatedAt: now } : d));
+      else {
+        if (disks.length >= 60) return NextResponse.json({ error: "Za dużo dysków." }, { status: 400 });
+        disks = [...disks, { id: newClientId(), name, totalGb, freeGb, updatedAt: now }];
+      }
+    }
+    await saveSettings(user.id, { ...base, disks });
     return NextResponse.json({ ok: true });
   }
 
@@ -94,6 +121,8 @@ export async function POST(req: Request) {
       galleryId: existing?.galleryId,
       galleryMailedAt: existing?.galleryMailedAt,
       external: existing?.external,
+      disk: existing?.disk,
+      deliveredAt: existing?.deliveredAt,
     };
     // klient z umową podpisaną poza Lenslie – bez szablonu umowy
     if (!existing && body.imported === true) {
@@ -176,6 +205,7 @@ export async function POST(req: Request) {
     });
     if (!ok) return NextResponse.json({ error: "Nie udało się wysłać maila. Spróbuj za chwilę." }, { status: 502 });
     c.galleryMailedAt = new Date().toISOString();
+    c.deliveredAt = c.deliveredAt ?? c.galleryMailedAt; // wysłanie galerii = zlecenie wydane
     await saveClient(c);
     return NextResponse.json({ ok: true });
   }
@@ -191,6 +221,14 @@ export async function POST(req: Request) {
   if (action === "file-done") {
     if (!c.external) return NextResponse.json({ error: "Brak umowy." }, { status: 400 });
     c.external = { ...c.external, file: fileKey(user.id, c.id), fileName: str(body.name, 120) || "umowa.pdf" };
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "delivery") {
+    if ("disk" in body) c.disk = str(body.disk, 60) || undefined;
+    if (body.delivered === true) c.deliveredAt = new Date().toISOString();
+    if (body.delivered === false) c.deliveredAt = undefined;
     await saveClient(c);
     return NextResponse.json({ ok: true });
   }
