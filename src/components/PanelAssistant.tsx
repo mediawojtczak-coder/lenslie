@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTr } from "@/components/LangProvider";
 
@@ -27,11 +28,16 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-const SUGGESTIONS: Record<AssistantMode, [string, string][]> = {
+const SUGGESTIONS: Record<AssistantMode | "studio", [string, string][]> = {
   panel: [
     ["Jak wysłać galerię klientowi?", "How do I send a gallery to my client?"],
     ["Jak podpiąć własną domenę?", "How do I connect my own domain?"],
     ["Jak działa sprzedaż zdjęć?", "How do photo sales work?"],
+  ],
+  studio: [
+    ["Co mam do zrobienia w tym tygodniu?", "What do I need to do this week?"],
+    ["Kto jeszcze nie dopłacił?", "Who still owes me money?"],
+    ["Jak wysłać umowę do podpisu?", "How do I send a contract for signing?"],
   ],
   site: [
     ["Ile zapłacę za galerię ślubną?", "How much is a wedding gallery?"],
@@ -43,6 +49,9 @@ const SUGGESTIONS: Record<AssistantMode, [string, string][]> = {
 // Asystent AI – pływający przycisk i okienko rozmowy. „panel” – dla zalogowanego fotografa, „site” – na stronie Lenslie.
 export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMode }) {
   const t = useTr();
+  // w Studio inne podpowiedzi i powitanie
+  const path = usePathname() ?? "";
+  const inStudio = mode === "panel" && path.startsWith("/panel/studio");
   const STORE = `lenslie_assistant_${mode}_v1`;
   const endpoint = mode === "site" ? "/api/assistant/site" : "/api/assistant";
   const [contact, setContact] = useState({ show: false, email: "", agree: false });
@@ -217,10 +226,12 @@ export default function PanelAssistant({ mode = "panel" }: { mode?: AssistantMod
                 <p>
                   {mode === "site"
                     ? t("Cześć! Jestem asystentem Lenslie. Powiem, jak działają galerie dla klientów, ile kosztują i który pakiet pasuje do Twoich sesji.", "Hi! I'm the Lenslie assistant. I'll explain how client galleries work, what they cost and which package fits your sessions.")
-                    : t("Cześć! Zapytaj o cokolwiek w Lenslie – gdzie coś kliknąć, jak coś działa albo co się dzieje z Twoją galerią.", "Hi! Ask anything about Lenslie – where to click, how something works or what's going on with your gallery.")}
+                    : inStudio
+                      ? t("Cześć! Pomogę w Studio – podpowiem, co masz do zrobienia, kto jeszcze nie zapłacił i jak działają umowy, faktury czy bony.", "Hi! I'll help with Studio – what's on your to-do list, who still owes you and how contracts, invoices or vouchers work.")
+                      : t("Cześć! Zapytaj o cokolwiek w Lenslie – gdzie coś kliknąć, jak coś działa albo co się dzieje z Twoją galerią.", "Hi! Ask anything about Lenslie – where to click, how something works or what's going on with your gallery.")}
                 </p>
                 <div className="pa-sugg">
-                  {SUGGESTIONS[mode].map(([pl, en]) => (
+                  {SUGGESTIONS[inStudio ? "studio" : mode].map(([pl, en]) => (
                     <button key={pl} type="button" onClick={() => ask(t(pl, en))}>
                       {t(pl, en)}
                     </button>
