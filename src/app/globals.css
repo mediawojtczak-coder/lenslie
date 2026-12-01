@@ -3537,7 +3537,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .dl-parts-list .done { opacity: .7; }
 
 /* ===== Strona „Galeria online dla fotografa” (go-) ===== */
-.go { --go-serif: var(--font-serif, "Cormorant Garamond", Georgia, serif); max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; }
+.go { --go-serif: var(--font-display), Georgia, serif; max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; }
 .go h1, .go h2, .go h3 { font-family: var(--go-serif); font-weight: 400; letter-spacing: -.01em; }
 .go h2 { font-size: clamp(1.9rem, 3.4vw, 2.7rem); margin: .2em 0 .6em; line-height: 1.1; }
 .go-label, .go-kicker { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--brass); margin: 0; }
@@ -3626,3 +3626,6 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   .go-steps, .go-extras, .go-pricing, .go-faq { padding: 52px 0; }
   .go-plan-for { min-height: 0; }
 }
+
+.guide-table-2 .alt-row { grid-template-columns: 1fr 1.4fr 1.4fr; }
+@media (max-width: 700px) { .guide-table-2 .alt-row { grid-template-columns: 1fr 1fr 1fr; } }

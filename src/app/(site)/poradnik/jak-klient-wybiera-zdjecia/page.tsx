@@ -110,7 +110,7 @@ export default async function JakKlientWybieraZdjecia() {
       </p>
 
       <h2>{t("Numery w mailu kontra wybór w galerii", "Numbers in an e-mail vs choosing in a gallery")}</h2>
-      <div className="alt-table guide-table" role="table">
+      <div className="alt-table guide-table guide-table-2" role="table">
         <div className="alt-row alt-headrow" role="row">
           <span role="columnheader" />
           <b role="columnheader">{t("Numery w mailu", "Numbers in an e-mail")}</b>
