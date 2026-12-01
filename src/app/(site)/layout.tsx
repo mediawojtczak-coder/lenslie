@@ -38,6 +38,24 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           )}
           <LangSwitch />
         </nav>
+        {/* Telefon: jedno menu rozwijane zamiast dwóch wierszy linków */}
+        <details className="top-menu">
+          <summary aria-label={t("Menu", "Menu")}>
+            <span />
+            <span />
+          </summary>
+          <div className="top-menu-panel">
+            <Link href="/cennik">{t("Cennik", "Pricing")}</Link>
+            <Link href="/poradnik">{t("Poradnik", "Guide")}</Link>
+            <Link href="/logowanie">{t("Zaloguj", "Log in")}</Link>
+            {process.env.REGISTRATION_OPEN === "1" && (
+              <Link href="/rejestracja" className="top-menu-cta">
+                {t("Załóż darmowe konto", "Create a free account")}
+              </Link>
+            )}
+            <LangSwitch />
+          </div>
+        </details>
       </header>
       <main>{children}</main>
       <SiteAssistant on={sitePublic()} />

@@ -1671,19 +1671,23 @@ ol.stat-list { counter-reset: s; }
 .side-tools { border-top: 1px solid var(--hair); padding-top: 12px; }
 @media (max-width: 760px) { .side-tools { border-top: 0; padding-top: 0; } }
 
-/* Nagłówek strony na telefonie: logo i język w pierwszym wierszu, linki w drugim */
+/* Nagłówek strony na telefonie: logo + menu rozwijane w jednym wierszu */
+.top-menu { display: none; }
 @media (max-width: 600px) {
-  .top {
-    display: grid; grid-template-columns: auto auto 1fr auto; grid-template-areas: "logo logo logo lang" "a b . cta";
-    align-items: center; column-gap: 22px; row-gap: 16px; padding: 18px 16px 6px;
-  }
-  .top > .wordmark { grid-area: logo; font-size: 1.5rem; line-height: 1; }
-  .top nav { display: contents; }
-  .top nav > a { white-space: nowrap; font-size: .92rem; }
-  .top nav > a:nth-of-type(1) { grid-area: a; }
-  .top nav > a:nth-of-type(2) { grid-area: b; }
-  .top nav > .nav-cta { grid-area: cta; padding: 7px 14px; font-size: .85rem; }
-  .top nav > .lang-switch { grid-area: lang; justify-self: end; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; position: relative; z-index: 40; }
+  .top > .wordmark { font-size: 1.4rem; line-height: 1; }
+  .top > nav { display: none; }
+  .top-menu { display: block; }
+  .top-menu summary { list-style: none; cursor: pointer; width: 42px; height: 42px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; border: 1px solid var(--hair); background: var(--paper); }
+  .top-menu summary::-webkit-details-marker { display: none; }
+  .top-menu summary span { display: block; width: 16px; height: 1.5px; background: var(--ink); transition: transform .25s; }
+  .top-menu[open] summary span:first-child { transform: translateY(3.75px) rotate(45deg); }
+  .top-menu[open] summary span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+  .top-menu-panel { position: absolute; top: calc(100% - 4px); left: 12px; right: 12px; display: grid; gap: 4px; padding: 14px; border-radius: 18px; background: var(--paper); border: 1px solid var(--hair); box-shadow: 0 18px 40px rgba(59, 54, 51, .14); animation: gift-in .25s ease; }
+  .top-menu-panel a { padding: 12px 10px; text-decoration: none; color: var(--ink); font-size: 1rem; border-radius: 10px; }
+  .top-menu-panel a:active { background: var(--blush); }
+  .top-menu-panel .top-menu-cta { margin-top: 6px; text-align: center; color: #fff; font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; border-radius: 999px; padding: 15px; background: linear-gradient(135deg, #c9a46a, #b08a4e); }
+  .top-menu-panel .lang-switch { justify-self: center; margin-top: 8px; }
 }
 
 /* ===== Zdjęcia od gości – strona dla gości (ślubna) ===== */
@@ -3644,11 +3648,14 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .lux-note { margin: 30px 0 0 !important; font-size: .72rem; letter-spacing: .24em; text-transform: uppercase; color: color-mix(in srgb, var(--taupe) 80%, transparent); }
 .lux-visual { max-width: 980px; margin: 56px auto 0; }
 @media (max-width: 700px) {
-  .lux-hero { padding: 56px 20px 0; border-radius: 0 0 28px 28px; }
-  .lux-eyebrow { font-size: .66rem; letter-spacing: .26em; margin-bottom: 20px; }
-  .lux-hero h1 { font-size: 2.9rem; margin-bottom: 20px; }
-  .lux-sub { font-size: 1rem; margin-bottom: 32px !important; }
-  .lux-btn { padding: 17px 36px; font-size: .76rem; }
-  .lux-visual { margin-top: 44px; }
+  .lux-hero { padding: 30px 20px 0; border-radius: 0 0 28px 28px; }
+  .lux-eyebrow { font-size: .6rem; letter-spacing: .26em; margin-bottom: 14px; }
+  .lux-hero h1 { font-size: 2.35rem; margin-bottom: 14px; }
+  .lux-sub { font-size: .92rem; line-height: 1.6; margin-bottom: 22px !important; max-width: 22em; }
+  .lux-cta { gap: 12px; }
+  .lux-btn { padding: 14px 30px; font-size: .72rem; }
+  .lux-link { font-size: .88rem; }
+  .lux-note { margin-top: 16px !important; font-size: .6rem; letter-spacing: .2em; }
+  .lux-visual { margin-top: 26px; }
 }
 html:has(.lux-hero), body:has(.lux-hero) { overflow-x: clip; }
