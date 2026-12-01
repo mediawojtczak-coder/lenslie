@@ -4087,3 +4087,20 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 @media (max-width: 700px) { .fv-line, .fv-line.vat { grid-template-columns: 1fr 1fr; } .fv-line input:first-child { grid-column: 1 / -1; } .fv-row { grid-template-columns: 1fr auto; } .fv-row > :nth-child(4) { grid-column: 1 / -1; justify-content: flex-start; } .fv-row > :nth-child(3), .fv-row > :nth-child(4) { display: flex !important; } }
 .fv-qr { margin: 0; text-align: center; }
 .fv-qr figcaption { font-size: .6rem; letter-spacing: .02em; margin-top: 2px; }
+
+/* Studio – zadania */
+.tk-list { list-style: none; margin: 6px 0 10px; padding: 0; border-top: 1px solid var(--hair); }
+.tk-list li { display: grid; grid-template-columns: 1fr 150px auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.tk-list label { display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: .92rem; }
+.tk-list label input { width: 18px; height: 18px; margin: 0; accent-color: #b08a4e; flex: none; }
+.tk-list li.done span { text-decoration: line-through; color: var(--taupe); }
+.tk-list li.late input[type="date"] { color: #b4574a; border-color: rgba(180, 87, 74, .5); }
+.tk-list input[type="date"] { margin: 0; padding: 6px 8px; font-size: .8rem; border-radius: 8px; border: 1px solid var(--hair); background: transparent; color: var(--ink); }
+.tk-add { display: flex; gap: 8px; margin-bottom: 8px; }
+.tk-add input { flex: 1; margin: 0; }
+.ui-dark .tk-list input[type="date"], .ui-dark .tk-add input { background: #151311; border-color: rgba(255, 255, 255, .12); color: #ede6dd; }
+@media (max-width: 560px) { .tk-list li { grid-template-columns: 1fr auto; } .tk-list input[type="date"] { grid-column: 1; width: 150px; } }
+.tk-row { grid-template-columns: 1.6fr 1.2fr .6fr; }
+.tk-row.late > :last-child { color: #b4574a; }
+.ui-dark .tk-row.late > :last-child { color: #e9a99c; }
+@media (max-width: 760px) { .tk-row > :nth-child(2), .tk-row > :nth-child(3) { display: block !important; } .tk-row { grid-template-columns: 1fr auto; } .tk-row > :nth-child(2) { grid-column: 1; } }

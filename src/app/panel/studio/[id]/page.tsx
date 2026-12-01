@@ -5,6 +5,8 @@ import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal, getSetting
 import ClientEditor, { type EditorData } from "../ClientEditor";
 import ClientActions from "./ClientActions";
 import SurveyCard from "./SurveyCard";
+import TasksCard from "./TasksCard";
+import { defaultTasks, mediaOf, occasionFromKind } from "@/lib/studio-kinds";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +80,10 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
         hasEmail={Boolean(c.email)}
         summary={`${zl(paid)} z ${zl(c.price)}`}
       />
+
+      <div style={{ marginTop: 18 }}>
+        <TasksCard id={c.id} initial={c.tasks ?? []} defaults={defaultTasks(mediaOf(c), (c.occasion ?? occasionFromKind(c.kind)).startsWith("Ślub"))} />
+      </div>
 
       {c.status === "signed" && (
         <div style={{ marginTop: 18 }}>

@@ -43,13 +43,18 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
-  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony" && tab !== "faktury");
+  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony" && tab !== "faktury" && tab !== "zadania");
   const deliveryTab = !settingsTab && tab === "wydanie";
   const disksTab = !settingsTab && tab === "dyski";
   const calTab = !settingsTab && tab === "kalendarz";
   const vouchersTab = !settingsTab && tab === "bony";
   const invoicesTab = !settingsTab && tab === "faktury";
-  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab && !invoicesTab;
+  const tasksTab = !settingsTab && tab === "zadania";
+  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab && !invoicesTab && !tasksTab;
+  // otwarte zadania ze wszystkich zleceń: najpierw z terminem (najbliższe), potem wg daty uroczystości
+  const openTasks = clients
+    .flatMap((c) => (c.tasks ?? []).filter((t) => !t.done).map((t) => ({ ...t, client: c })))
+    .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999") || (a.client.date || "9999").localeCompare(b.client.date || "9999"));
   const disks = settings?.disks ?? [];
 
   // najbliższe zlecenie na górze, potem nadchodzące po kolei, na końcu minione (od najnowszych)
@@ -103,6 +108,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio" className={clientsTab ? "side-link active" : "side-link"}>
             Klienci
           </Link>
+          <Link href="/panel/studio?tab=zadania" className={tasksTab ? "side-link active" : "side-link"}>
+            Zadania {openTasks.length > 0 && <span className="st-side-count">{openTasks.length}</span>}
+          </Link>
           <Link href="/panel/studio?tab=kalendarz" className={calTab ? "side-link active" : "side-link"}>
             Kalendarz
           </Link>
@@ -129,7 +137,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : tasksTab ? "Zadania" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
 
         {settingsTab ? (
@@ -144,6 +152,31 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           </div>
           {settings?.seller?.name && <TemplatesManager templates={settings.templates ?? []} />}
           </>
+        ) : tasksTab ? (
+          openTasks.length === 0 ? (
+            <div className="st-card st-empty">
+              <p>Nie masz otwartych zadań.</p>
+              <p className="hint-inline">Zadania dodajesz w karcie klienta – są też gotowe „typowe zadania” dla ślubu, filmu i sesji.</p>
+            </div>
+          ) : (
+            <div className="st-list">
+              <div className="st-row tk-row head">
+                <span>Zadanie</span>
+                <span>Zlecenie</span>
+                <span>Termin</span>
+              </div>
+              {openTasks.map((t) => (
+                <Link href={`/panel/studio/${t.client.id}`} className={t.due && t.due < today ? "st-row tk-row late" : "st-row tk-row"} key={`${t.client.id}-${t.id}`}>
+                  <span>{t.text}</span>
+                  <span>
+                    {coupleName(t.client)}
+                    <small>{t.client.date ? plDate(t.client.date) : ""}</small>
+                  </span>
+                  <span>{t.due ? plDate(t.due) : "–"}</span>
+                </Link>
+              ))}
+            </div>
+          )
         ) : invoicesTab ? (
           await (async () => {
             const [list, pc] = await Promise.all([listInvoices(user.id), klient ? getClient(user.id, klient.slice(0, 40)) : Promise.resolve(null)]);

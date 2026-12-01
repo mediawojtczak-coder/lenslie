@@ -70,6 +70,7 @@ export type StudioClient = {
   galleryMailedAt?: string; // kiedy wysłano parze link do galerii
   time?: string; // godzina rozpoczęcia (GG:MM)
   survey?: Survey; // ankieta pary (portal pary)
+  tasks?: { id: string; text: string; done: boolean; due?: string }[]; // lista zadań przy zleceniu
   templateId?: string; // własny szablon umowy (puste = szablon Lenslie)
   disk?: string; // na którym dysku czekają materiały
   deliveredAt?: string; // kiedy zlecenie zostało wydane parze

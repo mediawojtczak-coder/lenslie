@@ -109,3 +109,20 @@ export function surveyProgress(a: SurveyAnswers) {
   const parts = [a.schedule.some((x) => x.time && x.what), a.places.some((x) => x.address.trim()), a.contacts.some((x) => x.name.trim() && x.phone.trim()), Boolean(a.groups.trim()), Boolean(a.special.trim())];
   return Math.round((parts.filter(Boolean).length / parts.length) * 100);
 }
+
+// Typowe zadania przy zleceniu (fotograf może je dodać jednym kliknięciem i zmienić)
+export function defaultTasks(service: Service, wedding: boolean): string[] {
+  const film = service !== "zdjecia";
+  const photo = service !== "film";
+  return [
+    ...(wedding ? ["Wysłać parze ankietę", "Potwierdzić harmonogram dnia"] : ["Potwierdzić szczegóły z klientem"]),
+    "Naładować baterie, sformatować karty",
+    "Zgrać materiał na dysk (+ kopia)",
+    ...(photo ? ["Selekcja zdjęć", "Obróbka zdjęć"] : []),
+    ...(wedding && photo ? ["Wysłać zapowiedź (kilka zdjęć)"] : []),
+    ...(film ? ["Montaż filmu", ...(wedding ? ["Teaser / krótki film"] : [])] : []),
+    "Wydać galerię",
+    ...(wedding ? ["Zaproponować album"] : []),
+    "Poprosić o opinię",
+  ];
+}

@@ -279,6 +279,15 @@ export async function POST(req: Request) {
     return NextResponse.json(ok ? { ok: true } : { error: "Nie udało się wysłać maila." }, { status: ok ? 200 : 502 });
   }
 
+  if (action === "tasks") {
+    const raw = Array.isArray(body.tasks) ? (body.tasks as Record<string, unknown>[]).slice(0, 60) : [];
+    c.tasks = raw
+      .map((t) => ({ id: str(t.id, 20) || Math.random().toString(36).slice(2, 10), text: str(t.text, 200), done: t.done === true, due: /^\d{4}-\d{2}-\d{2}$/.test(str(t.due, 10)) ? str(t.due, 10) : undefined }))
+      .filter((t) => t.text);
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
   if (action === "link") {
     const token = await ensureToken(c);
     await saveClient(c);
