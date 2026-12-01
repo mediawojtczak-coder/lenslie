@@ -107,7 +107,7 @@ export default function ClientActions(p: {
                   {zl(x.amount)}{" "}
                   <button
                     type="button"
-                    className="link-quiet"
+                    className="st-x"
                     aria-label="Usuń wpłatę"
                     onClick={async () => {
                       if (confirm("Usunąć tę wpłatę?") && (await call("payment-remove", { at: x.at }))) router.refresh();
@@ -175,7 +175,7 @@ export default function ClientActions(p: {
           )}
           <button
             type="button"
-            className="link-quiet"
+            className="st-del"
             disabled={busy}
             onClick={async () => {
               if (confirm("Usunąć tego klienta razem z umową? Tego nie da się cofnąć.") && (await call("delete"))) router.push("/panel/studio");

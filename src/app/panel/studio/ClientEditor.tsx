@@ -199,14 +199,14 @@ export default function ClientEditor({ initial, locked }: { initial: EditorData;
             {edit ? (
               <>
                 Edytujesz treść ręcznie – zmiany pól po lewej nie zmienią już umowy.{" "}
-                <button type="button" className="link-quiet" onClick={() => setEdit(false)}>
+                <button type="button" className="st-text" onClick={() => setEdit(false)}>
                   Wróć do szablonu
                 </button>
               </>
             ) : (
               <>
                 Umowa układa się sama z szablonu. To wzór – sprawdź go przed wysłaniem.{" "}
-                <button type="button" className="link-quiet" onClick={() => setEdit(true)}>
+                <button type="button" className="st-text" onClick={() => setEdit(true)}>
                   Edytuj treść
                 </button>
               </>
