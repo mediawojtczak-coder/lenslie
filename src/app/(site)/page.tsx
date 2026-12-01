@@ -94,36 +94,30 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([...ORG_LD, lang === "en" ? JSON_LD_EN : JSON_LD]) }} />
-      <section className="hero">
-        <p className="hero-eyebrow">{t("Galeria zdjęć online dla fotografów", "Online client galleries for photographers")}</p>
-        <h1>{t("Oddaj klientowi zdjęcia w pięknej galerii online.", "Deliver photos to your clients in a beautiful online gallery.")}</h1>
-        <p>
+      <section className="lux-hero">
+        <p className="lux-eyebrow">{t("Galeria online dla fotografów", "Online galleries for photographers")}</p>
+        <h1>
+          {t("Twoje zdjęcia,", "Your photos,")}
+          <br />
+          <em>{t("pięknie oddane.", "beautifully delivered.")}</em>
+        </h1>
+        <p className="lux-sub">
           {t(
-            "Jeden link z hasłem: klient ogląda sesję, zaznacza ulubione i pobiera wszystko w pełnej jakości. Bez reklam i bez kompresji.",
-            "One password-protected link: your client views the session, picks favourites and downloads everything in full quality. No ads, no compression.",
+            "Prywatna galeria z hasłem – klient ogląda sesję, wybiera ulubione i pobiera wszystko w pełnej jakości.",
+            "A private, password-protected gallery – your client views the session, picks favourites and downloads everything in full quality.",
           )}
         </p>
-        <div className="hero-cta">
-          <Link href="/rejestracja" className="hero-btn">
-            {t("Załóż konto – to nic nie kosztuje", "Create your account – first gallery on us")}
+        <div className="lux-cta">
+          <Link href="/rejestracja" className="lux-btn">
+            {t("Załóż darmowe konto", "Create a free account")}
           </Link>
-          <Link href="/galeria/demo" className="hero-link">
-            {t("Zobacz przykładową galerię", "See a sample gallery")} <span aria-hidden="true">→</span>
+          <Link href="/galeria/demo" className="lux-link">
+            {t("Zobacz przykładową galerię", "See a sample gallery")}
           </Link>
         </div>
-        <p className="hero-note">
-          {t("Bez abonamentu. Płacisz tylko za galerię, którą oddajesz klientowi – od 5 zł.", "No subscription. You only pay for the galleries you deliver.")}
-        </p>
-      </section>
-
-      <section className="hero-visual" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={lang === "en" ? "/home/kolaz-en.jpg" : "/home/kolaz.jpg"} alt="" className="hero-collage" width={1672} height={570} fetchPriority="high" />
-        <div className="hero-collage-mobile">
-          {["foto-1", "foto-2", "foto-4", "foto-7"].map((f) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={f} src={`/home/${f}.jpg`} alt="" loading="lazy" />
-          ))}
+        <p className="lux-note">{t("Bez abonamentu · od 5 zł za galerię", "No subscription · pay per gallery")}</p>
+        <div className="lux-visual">
+          <DeviceShowcase photos={devicePhotos} title={showcaseTitle} lang={lang} />
         </div>
       </section>
 
@@ -152,7 +146,16 @@ export default async function Home() {
             )}
           </p>
         </div>
-        <DeviceShowcase photos={devicePhotos} title={showcaseTitle} lang={lang} />
+        <div className="hero-visual" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={lang === "en" ? "/home/kolaz-en.jpg" : "/home/kolaz.jpg"} alt="" className="hero-collage" width={1672} height={570} loading="lazy" />
+          <div className="hero-collage-mobile">
+            {["foto-1", "foto-2", "foto-4", "foto-7"].map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={f} src={`/home/${f}.jpg`} alt="" loading="lazy" />
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="home-pricing" id="cennik">
