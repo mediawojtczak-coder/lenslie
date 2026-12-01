@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { FEATURES } from "@/lib/features";
+import { FEATURES, PL_ONLY_FEATURES } from "@/lib/features";
 import { GUIDES } from "@/lib/guides";
 import { toEn } from "@/lib/en-paths";
 
@@ -17,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...GUIDES.map((g) => ({ url: `${SITE}/poradnik/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${SITE}/znajdz-siebie`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/przypomnienie`, changeFrequency: "monthly", priority: 0.6 },
-    ...FEATURES.map((f) => ({ url: `${SITE}/funkcje/${f.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...FEATURES.filter((f) => !PL_ONLY_FEATURES.includes(f.slug)).map((f) => ({ url: `${SITE}/funkcje/${f.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${SITE}/rejestracja`, changeFrequency: "yearly", priority: 0.6 },
     { url: `${SITE}/regulamin`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE}/polityka-prywatnosci`, changeFrequency: "yearly", priority: 0.2 },
@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const plOnly: MetadataRoute.Sitemap = [
     { url: `${SITE}/galeria-online-dla-fotografa`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/odbitki`, changeFrequency: "monthly", priority: 0.8 },
+    ...PL_ONLY_FEATURES.map((slug) => ({ url: `${SITE}/funkcje/${slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
   ];
   return [
     ...pl.map(withLangs),

@@ -6,7 +6,7 @@ import { usdify } from "@/lib/lang";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLang } from "@/lib/lang-server";
-import { FEATURES, getFeature, FIND_ME_CARD, type L } from "@/lib/features";
+import { FEATURES, getFeature, FIND_ME_CARD, PL_ONLY_FEATURES, type L } from "@/lib/features";
 import FeatureVisual from "@/components/FeatureVisual";
 
 export function generateStaticParams() {
@@ -19,10 +19,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const lang = await getLang();
   if (!f) return {};
   const i = lang === "en" ? 1 : 0;
+  // Druk albumów działa tylko w Polsce (polska drukarnia, InPost) – bez wersji angielskiej w Google
+  const plOnly = PL_ONLY_FEATURES.includes(f.slug);
   return {
     title: `${f.card.title[i]} – ${i ? "online galleries for photographers" : "galerie online dla fotografów"} | Lenslie`,
     description: f.card.text[i],
-    alternates: langAlternates(`/funkcje/${f.slug}`, lang),
+    alternates: plOnly ? { canonical: `/funkcje/${f.slug}` } : langAlternates(`/funkcje/${f.slug}`, lang),
+    ...(plOnly && lang === "en" ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

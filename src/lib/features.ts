@@ -496,3 +496,6 @@ export const FIND_ME_CARD = {
 };
 
 export const getFeature = (slug: string) => FEATURES.find((f) => f.slug === slug) ?? null;
+
+// Funkcje dostępne tylko w Polsce (bez strony angielskiej w mapie strony i w Google)
+export const PL_ONLY_FEATURES = ["druk-albumow"];
