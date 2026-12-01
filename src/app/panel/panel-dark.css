@@ -210,3 +210,18 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .pa-fab svg { color: #17130f; }
 .ui-dark .pa-sugg button { color: #dcc39c; }
 .ui-dark .pa-link { color: #dcc39c; }
+
+/* Lenslie Studio – przełącznik i karty w ciemnym wyglądzie */
+.ui-dark .mode-switch { background: #151311; border-color: rgba(201, 168, 124, .28); }
+.ui-dark .mode-switch a { color: #b9ad9e; }
+.ui-dark .mode-switch a:hover { color: #f4ede4; }
+.ui-dark .mode-switch a.on { color: #1a1613; background: linear-gradient(135deg, #d6b27a, #b8904f); box-shadow: 0 4px 14px rgba(201, 168, 124, .22); }
+.ui-dark .st-ok { background: rgba(110, 170, 125, .14); color: #a9d4b4; }
+.ui-dark .st-wait { background: rgba(201, 168, 124, .14); color: #e8cfa3; }
+.ui-dark .st-mute { background: rgba(255, 255, 255, .06); color: #a89d93; }
+.ui-dark .st-btn { color: #1a1613 !important; background: linear-gradient(135deg, #d6b27a, #b8904f); }
+.ui-dark .st-btn.ghost { background: transparent; border-color: rgba(255, 255, 255, .16); color: #ede6dd !important; }
+.ui-dark .st-form input, .ui-dark .st-form textarea, .ui-dark .st-form select, .ui-dark .st-doc textarea { background: #151311; border-color: rgba(255, 255, 255, .12); color: #ede6dd; }
+.ui-dark .st-doc { box-shadow: none; }
+.ui-dark .st-card h2 { color: #d6b27a; }
+.ui-dark .st-sig { filter: invert(1) brightness(.92); }
