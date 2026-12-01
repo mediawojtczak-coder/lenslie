@@ -8,6 +8,7 @@ import StudioSettingsForm from "./StudioSettingsForm";
 export const dynamic = "force-dynamic";
 
 function contractPill(c: StudioClient) {
+  if (c.external) return <span className="st-pill st-ok">Podpisana poza Lenslie</span>;
   if (c.status === "signed") return <span className="st-pill st-ok">Podpisana</span>;
   if (c.status === "sent") return <span className="st-pill st-wait">Wysłana – czeka</span>;
   return <span className="st-pill st-mute">Szkic</span>;
@@ -63,6 +64,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       <aside className="app-side">
         <Link href="/panel/studio/nowy" className="btn btn-wide">
           + Nowa umowa
+        </Link>
+        <Link href="/panel/studio/nowy?istniejacy=1" className="st-side-add">
+          + Klient z podpisaną umową
         </Link>
         <nav aria-label="Studio">
           <Link href="/panel/studio" className={settingsTab ? "side-link" : "side-link active"}>

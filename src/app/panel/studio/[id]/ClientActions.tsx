@@ -20,6 +20,7 @@ export default function ClientActions(p: {
   payments: Payment[];
   galleryId: string;
   galleryMailedAt: string | null;
+  external: { signedOn: string; hasFile: boolean } | null;
   galleries: { id: string; title: string }[];
   hasEmail: boolean;
   summary: string;
@@ -53,8 +54,9 @@ export default function ClientActions(p: {
     }
   }
 
-  const statusLabel =
-    p.status === "signed" ? "Podpisana" : p.status === "sent" ? "Wysłana – czeka na podpis" : "Szkic – jeszcze nie wysłana";
+  const statusLabel = p.external
+    ? "Podpisana poza Lenslie"
+    : p.status === "signed" ? "Podpisana" : p.status === "sent" ? "Wysłana – czeka na podpis" : "Szkic – jeszcze nie wysłana";
 
   return (
     <div className="st-tiles" style={{ gridTemplateColumns: "1.1fr 1.2fr 1fr", alignItems: "start", marginBottom: 0 }}>
@@ -72,9 +74,21 @@ export default function ClientActions(p: {
             </p>
           </>
         )}
+        {p.external && (
+          <p className="hint-inline" style={{ margin: "4px 0" }}>
+            {day(p.external.signedOn)} ·{" "}
+            {p.external.hasFile ? (
+              <a href={`/api/studio/plik?id=${p.id}`} target="_blank" rel="noreferrer">
+                zobacz PDF
+              </a>
+            ) : (
+              "bez PDF – możesz go dodać niżej"
+            )}
+          </p>
+        )}
         {p.status === "sent" && p.sentAt && <p className="hint-inline" style={{ margin: "4px 0" }}>Wysłana {day(p.sentAt)}</p>}
         <div className="st-actions" style={{ marginTop: 10 }}>
-          {p.status !== "draft" && (
+          {p.status !== "draft" && !p.external && (
             <button type="button" className="st-btn ghost" disabled={busy} onClick={copyLink}>
               Kopiuj link dla pary
             </button>

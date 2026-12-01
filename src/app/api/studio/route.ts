@@ -5,12 +5,19 @@ import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { getUserBrand } from "@/lib/profiles";
 import { getMeta } from "@/lib/galleries";
 import { getDomainByUser, domainActive } from "@/lib/domains";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { r2, BUCKET } from "@/lib/r2";
 import {
   studioAllowed,
   getClient,
   saveClient,
   deleteClient,
   ensureToken,
+  fileKey,
+  kindFor,
+  OCCASIONS,
+  type Service,
   getSettings,
   saveSettings,
   newClientId,
@@ -60,7 +67,7 @@ export async function POST(req: Request) {
     const id = str(body.id, 40);
     const existing = id ? await getClient(user.id, id) : null;
     if (id && !existing) return NextResponse.json({ error: "Nie znaleziono klienta." }, { status: 404 });
-    if (existing?.status === "signed") return NextResponse.json({ error: "Umowa jest już podpisana – nie można jej zmienić." }, { status: 400 });
+    if (existing?.status === "signed" && !existing.external) return NextResponse.json({ error: "Umowa jest już podpisana – nie można jej zmienić." }, { status: 400 });
     const f = fieldsFrom(body);
     if (!f.nameA && !f.nameB) return NextResponse.json({ error: "Podaj imiona i nazwiska pary." }, { status: 400 });
     if (f.deposit > f.price && f.price > 0) return NextResponse.json({ error: "Zadatek nie może być wyższy niż cena." }, { status: 400 });
@@ -85,7 +92,19 @@ export async function POST(req: Request) {
       sentAt: existing?.sentAt,
       payments: existing?.payments ?? [],
       galleryId: existing?.galleryId,
+      galleryMailedAt: existing?.galleryMailedAt,
+      external: existing?.external,
     };
+    // klient z umową podpisaną poza Lenslie – bez szablonu umowy
+    if (!existing && body.imported === true) {
+      const on = str(body.signedOn, 10);
+      c.status = "signed";
+      c.body = "";
+      c.bodyEdited = false;
+      c.external = { signedOn: /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : now.slice(0, 10) };
+      if (body.depositPaid === true && c.deposit > 0) c.payments = [{ amount: c.deposit, at: now, note: "zadatek (wpłacony wcześniej)" }];
+    }
+    if (c.external) c.body = "";
     await saveClient(c);
     return NextResponse.json({ ok: true, id: c.id });
   }
@@ -161,6 +180,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === "file-url") {
+    if (!c.external) return NextResponse.json({ error: "PDF dodaje się tylko do umów podpisanych poza Lenslie." }, { status: 400 });
+    const size = Number(body.size) || 0;
+    if (size <= 0 || size > 20 * 1024 * 1024) return NextResponse.json({ error: "Plik może mieć najwyżej 20 MB." }, { status: 400 });
+    const url = await getSignedUrl(r2, new PutObjectCommand({ Bucket: BUCKET, Key: fileKey(user.id, c.id), ContentType: "application/pdf" }), { expiresIn: 900 });
+    return NextResponse.json({ ok: true, url });
+  }
+
+  if (action === "file-done") {
+    if (!c.external) return NextResponse.json({ error: "Brak umowy." }, { status: 400 });
+    c.external = { ...c.external, file: fileKey(user.id, c.id), fileName: str(body.name, 120) || "umowa.pdf" };
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
   if (action === "link") {
     const token = await ensureToken(c);
     await saveClient(c);
@@ -220,12 +254,20 @@ export async function POST(req: Request) {
   return NextResponse.json({ error: "Nieznana akcja." }, { status: 400 });
 }
 
+function kindFields(b: Record<string, unknown>) {
+  const occasion = str(b.occasion, 60);
+  const sv = str(b.service, 10);
+  const service: Service | undefined = sv === "film" || sv === "oba" || sv === "zdjecia" ? sv : undefined;
+  if (occasion && OCCASIONS.includes(occasion) && service) return { kind: kindFor(occasion, service), occasion, service };
+  return { kind: str(b.kind, 80) || "Reportaż ślubny", occasion: undefined, service };
+}
+
 function fieldsFrom(b: Record<string, unknown>) {
   const date = str(b.date, 10);
   return {
     nameA: str(b.nameA, 80),
     nameB: str(b.nameB, 80),
-    kind: str(b.kind, 80) || "Reportaż ślubny",
+    ...kindFields(b),
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     place: str(b.place, 120),
     hours: str(b.hours, 200),

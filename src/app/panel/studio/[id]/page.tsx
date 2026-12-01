@@ -26,6 +26,8 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
     email: c.email,
     phone: c.phone,
     kind: c.kind,
+    occasion: c.occasion,
+    service: c.service,
     date: c.date,
     place: c.place,
     hours: c.hours,
@@ -66,13 +68,14 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
         payments={c.payments}
         galleryId={c.galleryId ?? ""}
         galleryMailedAt={c.galleryMailedAt ?? null}
+        external={c.external ? { signedOn: c.external.signedOn, hasFile: Boolean(c.external.file) } : null}
         galleries={(galleries ?? []) as { id: string; title: string }[]}
         hasEmail={Boolean(c.email)}
         summary={`${zl(paid)} z ${zl(c.price)}`}
       />
 
       <div style={{ marginTop: 22 }}>
-        {c.status === "signed" && (
+        {c.status === "signed" && !c.external && (
           <p className="hint-inline" style={{ marginTop: 0 }}>
             Umowa jest podpisana, więc jej treści nie można już zmieniać. Para widzi ją pod swoim linkiem i może ją wydrukować.
           </p>
@@ -82,7 +85,7 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
             Umowa jest wysłana. Jeśli coś poprawisz i zapiszesz, para zobaczy nową wersję pod tym samym linkiem.
           </p>
         )}
-        <ClientEditor initial={initial} locked={c.status === "signed"} />
+        <ClientEditor initial={initial} locked={c.status === "signed" && !c.external} external={c.external ? { signedOn: c.external.signedOn, fileName: c.external.fileName } : null} />
       </div>
     </div>
   );

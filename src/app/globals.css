@@ -3803,3 +3803,7 @@ a.st-row:hover { background: var(--card-2, #fcfaf7); }
   .st-next-go { display: none; }
   .st-next-main h2 { font-size: 1.6rem; }
 }
+.st-side-add { display: block; text-align: center; margin: -4px 0 14px; padding: 8px 6px; font-size: .84rem; color: var(--taupe); text-decoration: none; border-radius: 999px; }
+.st-side-add:hover { color: var(--ink); background: var(--card-2, rgba(0,0,0,.03)); }
+.st-outside { align-self: start; }
+.st-outside input[type="file"] { padding: 10px; font-size: .85rem; }

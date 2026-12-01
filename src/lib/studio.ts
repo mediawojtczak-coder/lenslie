@@ -26,7 +26,9 @@ export type StudioClient = {
   nameB: string;
   email: string;
   phone: string;
-  kind: string; // np. „Reportaż ślubny”
+  kind: string; // np. „Reportaż ślubny” (składany z rodzaju uroczystości i usługi)
+  occasion?: string; // rodzaj uroczystości, np. „Ślub”
+  service?: Service; // zdjęcia, film albo film i zdjęcia
   date: string; // RRRR-MM-DD
   place: string;
   hours: string; // zakres zdjęć
@@ -54,10 +56,16 @@ export type StudioClient = {
   payments: Payment[];
   galleryId?: string;
   galleryMailedAt?: string; // kiedy wysłano parze link do galerii
+  // klient dodany z umową podpisaną wcześniej poza Lenslie (np. na papierze)
+  external?: { signedOn: string; file?: string; fileName?: string };
 };
 
 const clientKey = (uid: string, id: string) => `studio/${uid}/clients/${id}.json`;
 const tokenKey = (token: string) => `studio/tokens/${token}.json`;
+export { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, type Service } from "./studio-kinds";
+import { mediaOf, type Service } from "./studio-kinds";
+
+export const fileKey = (uid: string, id: string) => `studio/${uid}/files/${id}.pdf`;
 const settingsKey = (uid: string) => `profiles/${uid}/studio.json`;
 
 async function getJson<T>(key: string): Promise<T | null> {
@@ -78,6 +86,7 @@ export const saveClient = (c: StudioClient) => putJson(clientKey(c.uid, c.id), {
 export async function deleteClient(c: StudioClient) {
   await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: clientKey(c.uid, c.id) }));
   if (c.token) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: tokenKey(c.token) })).catch(() => undefined);
+  if (c.external?.file) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: c.external.file })).catch(() => undefined);
 }
 
 export async function listClients(uid: string): Promise<StudioClient[]> {
@@ -127,7 +136,7 @@ export function plDate(iso: string) {
 
 export type ContractFields = Pick<
   StudioClient,
-  "nameA" | "nameB" | "kind" | "date" | "place" | "hours" | "price" | "deposit" | "balanceDue" | "delivery" | "gallery" | "extras"
+  "nameA" | "nameB" | "kind" | "service" | "date" | "place" | "hours" | "price" | "deposit" | "balanceDue" | "delivery" | "gallery" | "extras"
 >;
 
 // Szablon umowy. To wzór – fotograf powinien go sprawdzić (najlepiej z prawnikiem) i może poprawić przed wysyłką.
@@ -138,18 +147,21 @@ export function renderContract(c: ContractFields, seller: Seller, today = new Da
   const sellerLine = [s(seller.name), seller.address?.trim(), seller.nip?.trim() && `NIP ${seller.nip.trim()}`].filter(Boolean).join(", ");
   const kind = s(c.kind, "reportaż ślubny");
   const extras = c.extras?.trim();
-  // Przy „Film + Zdjęcia” umowa obejmuje też film
-  const film = /film/i.test(kind);
-  const z = film ? "zdjęć i filmu" : "zdjęć";
-  const Z = film ? "Zdjęcia i film" : "Zdjęcia";
+  // słowa zależne od usługi: zdjęcia, film albo jedno i drugie
+  const m = mediaOf(c);
+  const W = {
+    zdjecia: { z: "zdjęć", ze: "ze zdjęć", Z: "Zdjęcia zostaną przekazane", je: "je", work: "selekcję i obróbkę zdjęć", get: "zdjęcia", port: "wybrane zdjęcia", scope: "Zakres zdjęć", g: "zdjęć" },
+    film: { z: "filmu", ze: "z filmu", Z: "Film zostanie przekazany", je: "go", work: "montaż filmu", get: "film", port: "fragmenty filmu", scope: "Zakres nagrania", g: "filmu" },
+    oba: { z: "zdjęć i filmu", ze: "ze zdjęć i filmu", Z: "Zdjęcia i film zostaną przekazane", je: "je", work: "selekcję i obróbkę zdjęć oraz montaż filmu", get: "zdjęcia i film", port: "wybrane zdjęcia i fragmenty filmu", scope: "Zakres realizacji", g: "zdjęć i filmu" },
+  }[m];
   const parts = [
     `UMOWA O WYKONANIE USŁUGI: ${kind.toUpperCase()}`,
     `zawarta ${signedOn} r. pomiędzy:`,
     `${sellerLine} – zwanym dalej „Fotografem”,\na\n${s(c.nameA)} oraz ${s(c.nameB)} – zwanymi dalej „Parą”.`,
-    `§ 1. Przedmiot umowy\n1. Fotograf wykona usługę: ${film && kind === "Film + Zdjęcia" ? "film i reportaż zdjęciowy" : kind.toLowerCase()} w dniu ${plDate(c.date)} w miejscowości ${s(c.place)}.\n2. Zakres ${film ? "realizacji" : "zdjęć"}: ${s(c.hours, "od przygotowań do zakończenia ustalonej części przyjęcia")}.`,
+    `§ 1. Przedmiot umowy\n1. Fotograf wykona usługę: ${kind === "Film + Zdjęcia" ? "film i reportaż zdjęciowy" : kind.charAt(0).toLowerCase() + kind.slice(1)} w dniu ${plDate(c.date)} w miejscowości ${s(c.place)}.\n2. ${W.scope}: ${s(c.hours, "od przygotowań do zakończenia ustalonej części przyjęcia")}.`,
     `§ 2. Wynagrodzenie i zadatek\n1. Wynagrodzenie za wykonanie umowy wynosi ${zl(c.price)}.\n2. Przy podpisaniu umowy Para wpłaca zadatek w wysokości ${zl(c.deposit)}, który zalicza się na poczet wynagrodzenia. Do zadatku stosuje się art. 394 Kodeksu cywilnego.\n3. Pozostała kwota ${zl(left)} płatna jest ${s(c.balanceDue, "do 7 dni po wykonaniu usługi")}.\n4. Termin uważa się za zarezerwowany dla Pary od dnia wpłaty zadatku.`,
-    `§ 3. Przekazanie ${z}\n1. Fotograf wykona selekcję i obróbkę ${z}${film ? " (w tym montaż filmu)" : ""} zgodnie ze swoim stylem i przekaże je Parze ${s(c.delivery, "w terminie do 60 dni od dnia wydarzenia")}.\n2. ${Z} zostaną przekazane w formie: ${s(c.gallery, film ? "prywatna galeria online Lenslie z możliwością pobrania zdjęć i filmu w pełnej rozdzielczości" : "prywatna galeria online Lenslie z możliwością pobrania zdjęć w pełnej rozdzielczości")}.\n3. Para powinna pobrać i zabezpieczyć ${film ? "zdjęcia i film" : "zdjęcia"} w czasie dostępności galerii.`,
-    `§ 4. Prawa autorskie i wizerunek\n1. Autorskie prawa majątkowe do ${z} przysługują Fotografowi.\n2. Para może korzystać ze ${z} do własnego użytku prywatnego, w tym publikować je w mediach społecznościowych, w miarę możliwości z oznaczeniem Fotografa. Wykorzystanie komercyjne wymaga odrębnej zgody.\n3. Fotograf może pokazać wybrane ${film ? "zdjęcia i fragmenty filmu" : "zdjęcia"} w swoim portfolio i mediach społecznościowych tylko wtedy, gdy Para wyrazi na to zgodę przy podpisaniu umowy.`,
+    `§ 3. Przekazanie ${W.z}\n1. Fotograf wykona ${W.work} zgodnie ze swoim stylem i przekaże ${W.je} Parze ${s(c.delivery, "w terminie do 60 dni od dnia wydarzenia")}.\n2. ${W.Z} w formie: ${s(c.gallery, `prywatna galeria online Lenslie z możliwością pobrania ${W.g} w pełnej rozdzielczości`)}.\n3. Para powinna pobrać i zabezpieczyć ${W.get} w czasie dostępności galerii.`,
+    `§ 4. Prawa autorskie i wizerunek\n1. Autorskie prawa majątkowe do ${W.z} przysługują Fotografowi.\n2. Para może korzystać ${W.ze} do własnego użytku prywatnego, w tym publikować je w mediach społecznościowych, w miarę możliwości z oznaczeniem Fotografa. Wykorzystanie komercyjne wymaga odrębnej zgody.\n3. Fotograf może pokazać ${W.port} w swoim portfolio i mediach społecznościowych tylko wtedy, gdy Para wyrazi na to zgodę przy podpisaniu umowy.`,
     `§ 5. Niewykonanie umowy\n1. W razie choroby lub innej ważnej przyczyny uniemożliwiającej wykonanie umowy Fotograf niezwłocznie zawiadomi Parę i w miarę możliwości zaproponuje zastępstwo innego fotografa o podobnym stylu. Jeśli Para nie przyjmie zastępstwa, Fotograf zwróci wszystkie otrzymane kwoty.\n2. W razie rezygnacji Pary z umowy zadatek pozostaje u Fotografa, zgodnie z art. 394 Kodeksu cywilnego.`,
     ...(extras ? [`§ 6. Dodatkowe ustalenia\n${extras}`] : []),
     `§ ${extras ? 7 : 6}. Postanowienia końcowe\n1. Dane osobowe Pary Fotograf przetwarza w celu wykonania umowy (art. 6 ust. 1 lit. b RODO).\n2. W sprawach nieuregulowanych stosuje się przepisy Kodeksu cywilnego oraz ustawy o prawie autorskim i prawach pokrewnych.\n3. Umowa zostaje zawarta w formie dokumentowej: Fotograf akceptuje jej treść, wysyłając ją Parze, a Para – podpisując ją w serwisie Lenslie. Każda ze stron otrzymuje jej kopię.`,

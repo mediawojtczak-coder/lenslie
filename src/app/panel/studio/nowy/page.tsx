@@ -6,7 +6,8 @@ import ClientEditor, { EMPTY } from "../ClientEditor";
 
 export const dynamic = "force-dynamic";
 
-export default async function NowyKlient() {
+export default async function NowyKlient({ searchParams }: { searchParams: Promise<{ istniejacy?: string }> }) {
+  const imported = (await searchParams).istniejacy === "1";
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) notFound();
   const settings = await getSettings(user.id);
@@ -17,15 +18,15 @@ export default async function NowyKlient() {
           <Link href="/panel/studio" className="link-quiet back-link">
             ← Klienci
           </Link>
-          <h1>Nowa umowa</h1>
+          <h1>{imported ? "Klient z podpisaną umową" : "Nowa umowa"}</h1>
         </div>
       </div>
-      {!settings?.seller?.name && (
+      {!imported && !settings?.seller?.name && (
         <p className="st-err" style={{ marginTop: 0 }}>
           Najpierw uzupełnij <Link href="/panel/studio?tab=ustawienia">swoje dane do umów</Link> – pojawią się w umowie jako „Fotograf”.
         </p>
       )}
-      <ClientEditor initial={EMPTY} />
+      <ClientEditor initial={EMPTY} imported={imported} />
     </div>
   );
 }
