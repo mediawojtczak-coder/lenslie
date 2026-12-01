@@ -7,8 +7,10 @@ import { isAdminEmail } from "@/lib/supabase/admin";
 
 // Lenslie Studio – klienci fotografa, umowy z podpisem online i zadatki.
 // Na razie tylko dla administratora (test na koncie Adama), potem dla wszystkich.
+// Studio: konto administratora + testerzy (beta)
+const STUDIO_BETA = ["mateuszrachwalski@interia.eu"];
 export function studioAllowed(email?: string | null) {
-  return isAdminEmail(email);
+  return isAdminEmail(email) || Boolean(email && STUDIO_BETA.includes(email.toLowerCase()));
 }
 
 export type Seller = { name: string; address: string; nip: string; email: string; phone: string };
