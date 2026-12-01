@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
-import { studioAllowed, getSettings, listClients, dayJobsOf } from "@/lib/studio";
+import { studioAllowed, getSettings, listClientSummaries, dayJobsOf } from "@/lib/studio";
 import ClientEditor, { EMPTY } from "../ClientEditor";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export default async function NowyKlient({ searchParams }: { searchParams: Promi
   const imported = (await searchParams).istniejacy === "1";
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) notFound();
-  const [settings, clients] = await Promise.all([getSettings(user.id), listClients(user.id)]);
+  const [settings, clients] = await Promise.all([getSettings(user.id), listClientSummaries(user.id)]);
   return (
     <div className="app-main" style={{ maxWidth: 1240, margin: "0 auto" }}>
       <div className="app-head">

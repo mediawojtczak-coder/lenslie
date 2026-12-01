@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
-import { studioAllowed, listClients, getSettings, coupleName, plDate, zl, paidTotal, deliveryDays, type StudioClient } from "@/lib/studio";
+import { studioAllowed, listClientSummaries, getSettings, coupleName, plDate, zl, paidTotal, deliveryDays, type StudioClient } from "@/lib/studio";
 import DeliveryBoard, { type DeliveryItem } from "./DeliveryBoard";
 import DisksBoard from "./DisksBoard";
 import CalendarView from "./CalendarView";
@@ -39,7 +39,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const { user } = await getUser();
   if (!user || !studioAllowed(user.email)) notFound();
   const { tab, m, klient } = await searchParams;
-  const [clients, settings] = await Promise.all([listClients(user.id), getSettings(user.id)]);
+  const [clients, settings] = await Promise.all([listClientSummaries(user.id), getSettings(user.id)]);
   const year = String(new Date().getFullYear());
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;

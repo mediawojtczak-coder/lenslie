@@ -101,12 +101,44 @@ const putJson = (key: string, v: unknown) =>
   r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: JSON.stringify(v), ContentType: "application/json" }));
 
 export const getClient = (uid: string, id: string) => getJson<StudioClient>(clientKey(uid, id));
-export const saveClient = (c: StudioClient) => putJson(clientKey(c.uid, c.id), { ...c, updatedAt: new Date().toISOString() });
+// Szybka lista: jeden plik z lekkimi wersjami klientów (bez treści umowy, podpisu, ankiety) – zamiast czytać każdego osobno
+const indexKey = (uid: string) => `studio/${uid}/index.json`;
+const slim = (c: StudioClient): StudioClient => ({ ...c, body: "", signed: undefined, survey: undefined, notes: "", extras: "" });
+async function updateIndex(uid: string, fn: (list: StudioClient[]) => StudioClient[]) {
+  const cur = await getJson<StudioClient[]>(indexKey(uid));
+  if (!cur) return; // indeks zbuduje się sam przy następnym odczycie listy
+  await putJson(indexKey(uid), fn(cur));
+}
+export async function saveClient(c: StudioClient) {
+  const next = { ...c, updatedAt: new Date().toISOString() };
+  await putJson(clientKey(c.uid, c.id), next);
+  await updateIndex(c.uid, (l) => [...l.filter((x) => x.id !== c.id), slim(next)]).catch(() => undefined);
+}
 
 export async function deleteClient(c: StudioClient) {
   await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: clientKey(c.uid, c.id) }));
+  await updateIndex(c.uid, (l) => l.filter((x) => x.id !== c.id)).catch(() => undefined);
   if (c.token) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: tokenKey(c.token) })).catch(() => undefined);
   if (c.external?.file) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: c.external.file })).catch(() => undefined);
+}
+
+// Lekka lista klientów do stron Studio (jeden odczyt); pełne dane klienta – getClient
+export async function listClientSummaries(uid: string): Promise<StudioClient[]> {
+  const idx = await getJson<StudioClient[]>(indexKey(uid));
+  if (idx) return sortClients(idx);
+  const full = await listClients(uid);
+  await putJson(indexKey(uid), full.map(slim)).catch(() => undefined);
+  return full.map(slim);
+}
+
+function sortClients(list: StudioClient[]) {
+  const today = new Date().toISOString().slice(0, 10);
+  return [...list].sort((a, b) => {
+    const pa = a.date && a.date < today ? 1 : 0;
+    const pb = b.date && b.date < today ? 1 : 0;
+    if (pa !== pb) return pa - pb;
+    return pa ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+  });
 }
 
 export async function listClients(uid: string): Promise<StudioClient[]> {

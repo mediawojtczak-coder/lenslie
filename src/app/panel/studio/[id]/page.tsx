@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUser, createClient } from "@/lib/supabase/server";
-import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal, getSettings, listClients, dayJobsOf, surveyProgress } from "@/lib/studio";
+import { studioAllowed, getClient, coupleName, plDate, zl, paidTotal, getSettings, listClientSummaries, dayJobsOf, surveyProgress } from "@/lib/studio";
 import ClientEditor, { type EditorData } from "../ClientEditor";
 import ClientActions from "./ClientActions";
 import SurveyCard from "./SurveyCard";
@@ -19,7 +19,7 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
   if (!user || !studioAllowed(user.email)) notFound();
   const c = await getClient(user.id, id);
   if (!c) notFound();
-  const [settings, all] = await Promise.all([getSettings(user.id), listClients(user.id)]);
+  const [settings, all] = await Promise.all([getSettings(user.id), listClientSummaries(user.id)]);
   const supabase = await createClient();
   const { data: galleries } = await supabase.from("galleries").select("id, title").order("created_at", { ascending: false }).limit(200);
   const paid = paidTotal(c);
