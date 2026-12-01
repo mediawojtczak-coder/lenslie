@@ -32,6 +32,32 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
   const settingsTab = tab === "ustawienia" || !settings?.seller?.name;
 
+  // najbliższe zlecenie na górze, potem nadchodzące po kolei, na końcu minione (od najnowszych)
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+  const upcoming = clients.filter((c) => c.date && c.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const undated = clients.filter((c) => !c.date);
+  const past = clients.filter((c) => c.date && c.date < today).sort((a, b) => b.date.localeCompare(a.date));
+  const next = upcoming[0];
+  const rest = [...upcoming.slice(1), ...undated];
+  const daysTo = next ? Math.round((Date.parse(next.date) - Date.parse(today)) / 86400000) : 0;
+  const daysLabel = daysTo === 0 ? "Dziś" : daysTo === 1 ? "Jutro" : `Za ${daysTo} dni`;
+
+  const row = (c: StudioClient, isPast = false) => (
+    <Link href={`/panel/studio/${c.id}`} className={isPast ? "st-row past" : "st-row"} key={c.id}>
+      <span>
+        {coupleName(c)}
+        <small>
+          {c.kind}
+          {c.place ? ` · ${c.place}` : ""}
+        </small>
+      </span>
+      <span>{c.date ? plDate(c.date) : "–"}</span>
+      {contractPill(c)}
+      {payPill(c)}
+      <span aria-hidden="true">›</span>
+    </Link>
+  );
+
   return (
     <div className="app-body">
       <aside className="app-side">
@@ -95,30 +121,45 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                 </Link>
               </div>
             ) : (
-              <div className="st-list">
-                <div className="st-row head">
-                  <span>Klient</span>
-                  <span>Data</span>
-                  <span>Umowa</span>
-                  <span>Płatności</span>
-                  <span />
-                </div>
-                {clients.map((c) => (
-                  <Link href={`/panel/studio/${c.id}`} className="st-row" key={c.id}>
-                    <span>
-                      {coupleName(c)}
-                      <small>
-                        {c.kind}
-                        {c.place ? ` · ${c.place}` : ""}
-                      </small>
-                    </span>
-                    <span>{plDate(c.date)}</span>
-                    {contractPill(c)}
-                    {payPill(c)}
-                    <span aria-hidden="true">›</span>
+              <>
+                {next && (
+                  <Link href={`/panel/studio/${next.id}`} className="st-next">
+                    <div className="st-next-when">
+                      <span className="st-next-kicker">Najbliższe zlecenie</span>
+                      <b>{daysLabel}</b>
+                      <small>{plDate(next.date)}</small>
+                    </div>
+                    <div className="st-next-main">
+                      <h2>{coupleName(next)}</h2>
+                      <p>
+                        {next.kind}
+                        {next.place ? ` · ${next.place}` : ""}
+                        {next.hours ? ` · ${next.hours}` : ""}
+                      </p>
+                      <div className="st-next-pills">
+                        {contractPill(next)}
+                        {payPill(next)}
+                        {next.price - paidTotal(next) > 0 && <span className="st-next-left">Do dopłaty {zl(Math.round((next.price - paidTotal(next)) * 100) / 100)}</span>}
+                      </div>
+                    </div>
+                    <span className="st-next-go" aria-hidden="true">›</span>
                   </Link>
-                ))}
-              </div>
+                )}
+                {(rest.length > 0 || past.length > 0) && (
+                  <div className="st-list">
+                    <div className="st-row head">
+                      <span>{next ? "Kolejne zlecenia" : "Klient"}</span>
+                      <span>Data</span>
+                      <span>Umowa</span>
+                      <span>Płatności</span>
+                      <span />
+                    </div>
+                    {rest.map((c) => row(c))}
+                    {past.length > 0 && <div className="st-sep">Minione</div>}
+                    {past.map((c) => row(c, true))}
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
