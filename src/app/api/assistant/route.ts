@@ -8,7 +8,7 @@ import { aiQuota, aiCount } from "@/lib/ai-quota";
 import { getLang } from "@/lib/lang-server";
 import { stripeCurrency } from "@/lib/stripe";
 import { foreignKnowledge, STUDIO_KNOWLEDGE } from "@/lib/assistant";
-import { studioAllowed, listClientSummaries, coupleName, plDate, paidTotal, deliveryDays } from "@/lib/studio";
+import { studioAllowed, listClientSummaries, coupleName, plDate, paidTotal, deliveryDays, getSettings } from "@/lib/studio";
 import { isUnlocked } from "@/lib/studio-lock";
 
 const langRule = (l: "pl" | "en") =>
@@ -95,13 +95,14 @@ ${rows.join("\n") || "- brak galerii"}`;
   if (studioAllowed(user.email)) {
     studioText = STUDIO_KNOWLEDGE;
     if (await isUnlocked(user.id)) {
-      const cl = await listClientSummaries(user.id).catch(() => []);
+      const [cl, sset] = await Promise.all([listClientSummaries(user.id).catch(() => []), getSettings(user.id).catch(() => null)]);
+      const who = (id: string) => sset?.team?.find((m) => m.id === id);
       const now = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
       const line = (c: (typeof cl)[number]) => {
         const left = Math.max(0, c.price - paidTotal(c));
         const tasks = (c.tasks ?? []).filter((t) => !t.done);
         const waiting = c.date && c.date < now && !c.deliveredAt ? Math.round((Date.parse(now) - Date.parse(c.date)) / 86400000) : null;
-        return `- ${coupleName(c)} (id: ${c.id}): ${c.kind}, ${c.date ? plDate(c.date) : "bez daty"}${c.time ? ` ${c.time}` : ""}${c.place ? `, ${c.place}` : ""}; umowa: ${c.external ? "podpisana poza Lenslie" : c.status === "signed" ? "podpisana" : c.status === "sent" ? "wysłana, czeka na podpis" : "szkic"}; do zapłaty: ${left} zł${waiting !== null ? `; czeka na wydanie ${waiting} dni (termin ${deliveryDays(c)} dni)` : c.deliveredAt ? "; wydane" : ""}${tasks.length ? `; otwarte zadania: ${tasks.map((t) => t.text + (t.due ? ` (do ${t.due})` : "")).slice(0, 6).join(", ")}` : ""}`;
+        return `- ${coupleName(c)} (id: ${c.id}): ${c.kind}, ${c.date ? plDate(c.date) : "bez daty"}${c.time ? ` ${c.time}` : ""}${c.place ? `, ${c.place}` : ""}; umowa: ${c.external ? "podpisana poza Lenslie" : c.status === "signed" ? "podpisana" : c.status === "sent" ? "wysłana, czeka na podpis" : "szkic"}; do zapłaty: ${left} zł${waiting !== null ? `; czeka na wydanie ${waiting} dni (termin ${deliveryDays(c)} dni)` : c.deliveredAt ? "; wydane" : ""}${(c.crew ?? []).length ? `; ekipa: ${(c.crew ?? []).map((x) => { const m = who(x.memberId); return m ? `${m.name} (${x.role || m.role})` : ""; }).filter(Boolean).join(", ")}` : ""}${tasks.length ? `; otwarte zadania: ${tasks.map((t) => t.text + (t.due ? ` (do ${t.due})` : "")).slice(0, 6).join(", ")}` : ""}`;
       };
       studioText += `\nDANE STUDIO FOTOGRAFA (klienci, ${cl.length}; dziś ${now}):\n${cl.slice(0, 40).map(line).join("\n") || "- brak klientów"}\nLinki do klientów: /panel/studio/<id>.`;
     } else studioText += "\nStudio jest teraz zablokowane na tym urządzeniu – nie znasz danych klientów. Jeśli fotograf pyta o konkretnych klientów, poproś, żeby odblokował Studio PIN-em i zapytał ponownie.";

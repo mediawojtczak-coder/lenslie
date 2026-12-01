@@ -16,6 +16,9 @@ export function studioAllowed(email?: string | null) {
 export type Seller = { name: string; address: string; nip: string; email: string; phone: string };
 // Dysk fotografa (wpisywany ręcznie) – pojemność i wolne miejsce w GB
 export type Disk = { id: string; name: string; totalGb: number; freeGb: number; updatedAt: string };
+// Osoba z ekipy fotografa (bez konta w Lenslie)
+export type TeamMember = { id: string; name: string; role: string; phone?: string; email?: string; rate?: string };
+
 // Własny szablon umowy fotografa (tekst z polami {{...}})
 export type ContractTemplate = { id: string; name: string; body: string; updatedAt: string; service?: Service };
 export type StudioSettings = {
@@ -24,6 +27,7 @@ export type StudioSettings = {
   templates?: ContractTemplate[];
   dayLimit?: number; // ile zleceń fotograf przyjmuje jednego dnia (ostrzeżenie w kalendarzu)
   calToken?: string; // tajny link do kalendarza w telefonie
+  team?: TeamMember[]; // ekipa: drugi fotograf, operator, asystent…
   invoices?: import("./studio-invoices").InvoiceSettings; // faktury i KSeF
 };
 
@@ -73,6 +77,7 @@ export type StudioClient = {
   time?: string; // godzina rozpoczęcia (GG:MM)
   survey?: Survey; // ankieta pary (portal pary)
   tasks?: { id: string; text: string; done: boolean; due?: string }[]; // lista zadań przy zleceniu
+  crew?: { memberId: string; role?: string; notifiedAt?: string }[]; // przypisana ekipa
   templateId?: string; // własny szablon umowy (puste = szablon Lenslie)
   disk?: string; // na którym dysku czekają materiały
   deliveredAt?: string; // kiedy zlecenie zostało wydane parze

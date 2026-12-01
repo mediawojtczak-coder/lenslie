@@ -1,0 +1,83 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+type M = { id: string; name: string; role: string; email?: string; phone?: string };
+type Slot = { memberId: string; role?: string; notifiedAt?: string };
+
+// Ekipa przypisana do zlecenia: dodawanie, rola, konflikty terminów, wysyłka szczegółów mailem
+export default function CrewCard({ id, team, crew, conflicts }: { id: string; team: M[]; crew: Slot[]; conflicts: Record<string, string[]> }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const call = async (body: Record<string, unknown>, ok: string) => {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    const res = await fetch("/api/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...body }) }).catch(() => null);
+    const d = (await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+    setBusy(false);
+    if (!d?.ok) return setErr(d?.error ?? "Nie udało się.");
+    setMsg(ok);
+    router.refresh();
+  };
+  const free = team.filter((m) => !crew.some((c) => c.memberId === m.id));
+
+  return (
+    <div className="st-card">
+      <div className="st-survey-head">
+        <h2>Ekipa</h2>
+        <span className={crew.length ? "st-pill st-ok" : "st-pill st-mute"}>{crew.length ? `${crew.length} ${crew.length === 1 ? "osoba" : crew.length < 5 ? "osoby" : "osób"}` : "Tylko Ty"}</span>
+      </div>
+      {team.length === 0 ? (
+        <p className="hint-inline" style={{ margin: 0 }}>
+          Najpierw dodaj osoby w zakładce <Link href="/panel/studio?tab=ekipa">Ekipa</Link> – potem przypiszesz je tutaj.
+        </p>
+      ) : (
+        <>
+          {crew.map((s) => {
+            const m = team.find((x) => x.id === s.memberId);
+            if (!m) return null;
+            return (
+              <div className="tm-slot" key={s.memberId}>
+                <span className="tm-av">{m.name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
+                <span className="tm-slot-main">
+                  <b>{m.name}</b>
+                  <small>
+                    {s.role || m.role}
+                    {s.notifiedAt ? " · szczegóły wysłane ✓" : ""}
+                  </small>
+                  {(conflicts[m.id] ?? []).length > 0 && <em className="tm-conf">Tego dnia ma już: {conflicts[m.id].join(", ")}</em>}
+                </span>
+                {m.email && (
+                  <button type="button" className="st-text" disabled={busy} onClick={() => call({ action: "crew-mail", memberId: m.id }, `Wysłano szczegóły do ${m.name}.`)}>
+                    {s.notifiedAt ? "Wyślij ponownie" : "Wyślij szczegóły"}
+                  </button>
+                )}
+                <button type="button" className="st-x" aria-label={`Usuń ${m.name}`} disabled={busy} onClick={() => call({ action: "crew", crew: crew.filter((x) => x.memberId !== m.id) }, "Zapisano.")}>
+                  ×
+                </button>
+              </div>
+            );
+          })}
+          {free.length > 0 && (
+            <select className="st-assign" value="" disabled={busy} onChange={(e) => e.target.value && call({ action: "crew", crew: [...crew, { memberId: e.target.value }] }, "Dodano do zlecenia.")} aria-label="Dodaj osobę z ekipy">
+              <option value="">+ przypisz osobę z ekipy</option>
+              {free.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} – {m.role}
+                  {(conflicts[m.id] ?? []).length ? " (zajęty tego dnia)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
+        </>
+      )}
+      {msg && <p className="st-msg">{msg}</p>}
+      {err && <p className="st-err">{err}</p>}
+    </div>
+  );
+}

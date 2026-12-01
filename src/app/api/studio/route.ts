@@ -119,6 +119,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, calToken: next.calToken });
   }
 
+  if (action === "team-save" || action === "team-delete") {
+    const prev = await getSettings(user.id);
+    const base: StudioSettings = prev ?? { seller: cleanSeller({}, user.email ?? "") };
+    let team = base.team ?? [];
+    const mid = str(body.memberId, 30);
+    if (action === "team-delete") team = team.filter((m) => m.id !== mid);
+    else {
+      const m = (body.member ?? {}) as Record<string, unknown>;
+      const name = str(m.name, 80);
+      if (!name) return NextResponse.json({ error: "Podaj imię i nazwisko." }, { status: 400 });
+      const email = str(m.email, 120).toLowerCase();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return NextResponse.json({ error: "Niepoprawny e-mail." }, { status: 400 });
+      const member = { id: mid || newClientId(), name, role: str(m.role, 60) || "Drugi fotograf", phone: str(m.phone, 30) || undefined, email: email || undefined, rate: str(m.rate, 60) || undefined };
+      if (team.some((x) => x.id === member.id)) team = team.map((x) => (x.id === member.id ? member : x));
+      else {
+        if (team.length >= 40) return NextResponse.json({ error: "Za dużo osób w ekipie." }, { status: 400 });
+        team = [...team, member];
+      }
+    }
+    await saveSettings(user.id, { ...base, team });
+    return NextResponse.json({ ok: true });
+  }
+
   if (action === "preview") {
     const settings = await getSettings(user.id);
     const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
@@ -286,6 +309,52 @@ export async function POST(req: Request) {
     c.tasks = raw
       .map((t) => ({ id: str(t.id, 20) || Math.random().toString(36).slice(2, 10), text: str(t.text, 200), done: t.done === true, due: /^\d{4}-\d{2}-\d{2}$/.test(str(t.due, 10)) ? str(t.due, 10) : undefined }))
       .filter((t) => t.text);
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "crew") {
+    const settings = await getSettings(user.id);
+    const ids = new Set((settings?.team ?? []).map((m) => m.id));
+    const raw = Array.isArray(body.crew) ? (body.crew as Record<string, unknown>[]).slice(0, 12) : [];
+    const prev = new Map((c.crew ?? []).map((x) => [x.memberId, x]));
+    c.crew = raw
+      .map((x) => ({ memberId: str(x.memberId, 30), role: str(x.role, 60) || undefined, notifiedAt: prev.get(str(x.memberId, 30))?.notifiedAt }))
+      .filter((x, i, a) => ids.has(x.memberId) && a.findIndex((y) => y.memberId === x.memberId) === i);
+    await saveClient(c);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "crew-mail") {
+    const settings = await getSettings(user.id);
+    const m = (settings?.team ?? []).find((x) => x.id === str(body.memberId, 30));
+    const slot = (c.crew ?? []).find((x) => x.memberId === m?.id);
+    if (!m || !slot) return NextResponse.json({ error: "Ta osoba nie jest przypisana do zlecenia." }, { status: 400 });
+    if (!m.email) return NextResponse.json({ error: "Dodaj e-mail tej osoby w zakładce Ekipa." }, { status: 400 });
+    const brand = await getUserBrand(user.id).catch(() => null);
+    const from = brand?.studioName || settings?.seller?.name || "Fotograf";
+    const a = c.survey?.answers;
+    const sched = a?.schedule.filter((x) => x.time || x.what).sort((x, y) => x.time.localeCompare(y.time)).map((x) => `${x.time} ${x.what}`.trim()) ?? [];
+    const places = a?.places.filter((x) => x.address.trim()).map((x) => `${x.label}: ${x.address}`) ?? [];
+    const ok = await sendEmail({
+      to: m.email,
+      subject: `Zlecenie ${plDate(c.date)} – ${coupleName(c)} (${from})`,
+      fromName: `${from} przez Lenslie`,
+      replyTo: settings?.seller?.email || user.email || undefined,
+      html: emailLayout(
+        `Zlecenie: ${coupleName(c)}`,
+        [
+          `Cześć ${m.name.split(" ")[0]}! ${from} zaprasza Cię do zlecenia jako: ${slot.role || m.role}.`,
+          `${c.kind}, ${plDate(c.date)}${c.time ? `, start ${c.time}` : ""}${c.place ? `, ${c.place}` : ""}.`,
+          ...(c.hours ? [`Zakres: ${c.hours}.`] : []),
+          ...(sched.length ? [`Harmonogram: ${sched.join(" · ")}`] : []),
+          ...(places.length ? [`Adresy: ${places.join(" · ")}`] : []),
+          "Szczegóły ustalisz bezpośrednio z fotografem – odpowiedz na tego maila.",
+        ],
+      ),
+    }).catch(() => false);
+    if (!ok) return NextResponse.json({ error: "Nie udało się wysłać maila." }, { status: 502 });
+    c.crew = (c.crew ?? []).map((x) => (x.memberId === m.id ? { ...x, notifiedAt: new Date().toISOString() } : x));
     await saveClient(c);
     return NextResponse.json({ ok: true });
   }

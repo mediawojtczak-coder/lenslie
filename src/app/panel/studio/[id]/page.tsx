@@ -6,6 +6,7 @@ import ClientEditor, { type EditorData } from "../ClientEditor";
 import ClientActions from "./ClientActions";
 import SurveyCard from "./SurveyCard";
 import TasksCard from "./TasksCard";
+import CrewCard from "./CrewCard";
 import { defaultTasks, mediaOf, occasionFromKind } from "@/lib/studio-kinds";
 
 export const dynamic = "force-dynamic";
@@ -81,8 +82,18 @@ export default async function KlientStudio({ params }: { params: Promise<{ id: s
         summary={`${zl(paid)} z ${zl(c.price)}`}
       />
 
-      <div style={{ marginTop: 18 }}>
+      <div className="st-tiles" style={{ gridTemplateColumns: "1fr 1fr", alignItems: "start", marginTop: 18, marginBottom: 0 }}>
+        <CrewCard
+          id={c.id}
+          team={(settings?.team ?? []).map((m) => ({ id: m.id, name: m.name, role: m.role, email: m.email, phone: m.phone }))}
+          crew={c.crew ?? []}
+          conflicts={Object.fromEntries(
+            (settings?.team ?? []).map((m) => [m.id, all.filter((x) => x.id !== c.id && c.date && x.date === c.date && (x.crew ?? []).some((y) => y.memberId === m.id)).map((x) => coupleName(x))]),
+          )}
+        />
+        <div>
         <TasksCard id={c.id} initial={c.tasks ?? []} defaults={defaultTasks(mediaOf(c), (c.occasion ?? occasionFromKind(c.kind)).startsWith("Ślub"))} />
+        </div>
       </div>
 
       {c.status === "signed" && (

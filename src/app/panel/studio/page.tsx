@@ -10,6 +10,7 @@ import TemplatesManager from "./TemplatesManager";
 import VouchersBoard from "./VouchersBoard";
 import InvoicesBoard from "./InvoicesBoard";
 import LockButton from "./LockButton";
+import TeamBoard from "./TeamBoard";
 import { listInvoices } from "@/lib/studio-invoices";
 import { getClient } from "@/lib/studio";
 import { getShop, listVouchers } from "@/lib/vouchers";
@@ -44,14 +45,15 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
   const paid = clients.reduce((s, c) => s + paidTotal(c), 0);
-  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony" && tab !== "faktury" && tab !== "zadania");
+  const settingsTab = tab === "ustawienia" || (!settings?.seller?.name && tab !== "wydanie" && tab !== "dyski" && tab !== "kalendarz" && tab !== "bony" && tab !== "faktury" && tab !== "zadania" && tab !== "ekipa");
   const deliveryTab = !settingsTab && tab === "wydanie";
   const disksTab = !settingsTab && tab === "dyski";
   const calTab = !settingsTab && tab === "kalendarz";
   const vouchersTab = !settingsTab && tab === "bony";
   const invoicesTab = !settingsTab && tab === "faktury";
   const tasksTab = !settingsTab && tab === "zadania";
-  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab && !invoicesTab && !tasksTab;
+  const teamTab = !settingsTab && tab === "ekipa";
+  const clientsTab = !settingsTab && !deliveryTab && !disksTab && !calTab && !vouchersTab && !invoicesTab && !tasksTab && !teamTab;
   // otwarte zadania ze wszystkich zleceń: najpierw z terminem (najbliższe), potem wg daty uroczystości
   const openTasks = clients
     .flatMap((c) => (c.tasks ?? []).filter((t) => !t.done).map((t) => ({ ...t, client: c })))
@@ -118,6 +120,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
             Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
           </Link>
+          <Link href="/panel/studio?tab=ekipa" className={teamTab ? "side-link active" : "side-link"}>
+            Ekipa
+          </Link>
           <Link href="/panel/studio?tab=faktury" className={invoicesTab ? "side-link active" : "side-link"}>
             Faktury
           </Link>
@@ -139,7 +144,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : tasksTab ? "Zadania" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : tasksTab ? "Zadania" : teamTab ? "Ekipa" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
 
         {settingsTab ? (
@@ -154,6 +159,19 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           </div>
           {settings?.seller?.name && <TemplatesManager templates={settings.templates ?? []} />}
           </>
+        ) : teamTab ? (
+          <TeamBoard
+            team={settings?.team ?? []}
+            jobs={Object.fromEntries(
+              (settings?.team ?? []).map((m) => [
+                m.id,
+                clients
+                  .filter((c) => c.date && c.date >= today && (c.crew ?? []).some((x) => x.memberId === m.id))
+                  .sort((a, b) => a.date.localeCompare(b.date))
+                  .map((c) => ({ clientId: c.id, name: coupleName(c), date: c.date, dateLabel: plDate(c.date), role: (c.crew ?? []).find((x) => x.memberId === m.id)?.role })),
+              ]),
+            )}
+          />
         ) : tasksTab ? (
           openTasks.length === 0 ? (
             <div className="st-card st-empty">
