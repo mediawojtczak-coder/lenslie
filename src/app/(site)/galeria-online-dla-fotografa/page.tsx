@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { PLANS, PERIODS, periodLabel } from "@/lib/plans";
 import { PHOTO_TIERS } from "@/lib/pro-plans";
+import { GUIDES } from "@/lib/guides";
+import DeviceShowcase from "@/components/DeviceShowcase";
+import FeatureVisual from "@/components/FeatureVisual";
 
 // Strona informacyjna pod wyszukiwania „galeria online dla fotografa”, „galeria zdjęć dla klienta”.
 // Na razie tylko po polsku – wersja angielska (/en/client-photo-gallery) będzie osobną stroną z cenami w €/£/US$,
@@ -87,83 +90,140 @@ export default async function GaleriaOnlineDlaFotografa() {
     },
   ];
 
+  const steps: [string, string][] = [
+    ["Wgrywasz zdjęcia", "Z przeglądarki, aplikacji na komputer albo prosto z Lightrooma. Dzielisz sesję na sekcje i wybierasz motyw."],
+    ["Wysyłasz link i hasło", "Gotowa wiadomość z kodem QR albo zaproszenie mailem prosto z panelu – podpisane nazwą Twojego studia."],
+    ["Klient ogląda i pobiera", "Na telefonie albo komputerze: pokaz slajdów, serduszka przy ulubionych i cała sesja w jednym pliku ZIP."],
+  ];
+  const photos = [2, 1, 4, 3, 6, 5, 7, 1, 2, 4].map((n) => `/home/foto-${n}.jpg`);
+  const guides = GUIDES.slice(0, 3);
+
   return (
-    <div className="fs alt">
+    <div className="go">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <section className="fs-hero alt-hero">
-        <div className="fs-copy">
-          <p className="fs-kicker">Galeria online dla fotografa</p>
-          <h1>Galeria online dla fotografa – jak działa i ile kosztuje</h1>
-          <p className="fs-lead">
+
+      <section className="go-hero">
+        <div className="go-hero-copy">
+          <p className="go-kicker">Galeria online dla fotografa</p>
+          <h1>Oddaj sesję tak, jak na nią zasługuje</h1>
+          <p className="go-lead">
             Galeria online to prywatna strona z sesją, którą oddajesz klientowi przez link i hasło. Klient ogląda zdjęcia na telefonie, wybiera ulubione i pobiera
-            całość jednym kliknięciem, a Ty masz porządek, swój styl i mniej maili z pytaniem „gdzie są zdjęcia?”.
+            całość jednym kliknięciem – a Ty masz porządek, swój styl i spokój od pytań „gdzie są zdjęcia?”.
           </p>
-          <div className="fs-ctas">
+          <div className="go-ctas">
             <Link href="/rejestracja" className="btn btn-dark">
               Załóż darmowe konto
             </Link>
-            <a href="#ceny" className="fs-link">
-              Ceny ↓
-            </a>
+            <Link href="/galeria/demo" className="go-link">
+              Zobacz przykładową galerię →
+            </Link>
           </div>
+          <ul className="go-trust">
+            <li>od {zl(PLANS[0].prices[1])} za galerię</li>
+            <li>bez abonamentu</li>
+            <li>serwery w UE</li>
+          </ul>
+        </div>
+        <div className="go-hero-visual">
+          <DeviceShowcase photos={photos} title="Anna & Marek" lang="pl" />
         </div>
       </section>
 
-      <section className="alt-features">
-        <p className="fs-label">Co dostaje klient</p>
-        <ul>
-          {forClient.map(([h, p]) => (
+      <section className="go-steps">
+        <p className="go-label">Jak to działa</p>
+        <h2>Trzy kroki od wgrania do zachwytu</h2>
+        <ol>
+          {steps.map(([h, p], i) => (
             <li key={h}>
+              <span className="go-num">{String(i + 1).padStart(2, "0")}</span>
               <h3>{h}</h3>
               <p>{p}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
-      <section className="alt-features">
-        <p className="fs-label">Co dostaje fotograf</p>
-        <ul>
-          {forPhotographer.map(([h, p]) => (
-            <li key={h}>
-              <h3>{h}</h3>
-              <p>{p}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="alt-compare" id="ceny">
-        <h2 className="fs-label">Ile kosztuje galeria online w Lenslie</h2>
-        <div className="alt-table price-table" role="table">
-          <div className="alt-row alt-headrow" role="row">
-            <span role="columnheader">Pakiet</span>
-            {PERIODS.map((p) => (
-              <b role="columnheader" key={p}>
-                {periodLabel(p)}
-              </b>
+      <section className="go-split">
+        <div className="go-card">
+          <p className="go-label">Dla klienta</p>
+          <h2>Zdjęcia, które chce się pokazywać</h2>
+          <ul className="go-checks">
+            {forClient.map(([h, p]) => (
+              <li key={h}>
+                <strong>{h}</strong>
+                <span>{p}</span>
+              </li>
             ))}
-          </div>
+          </ul>
+        </div>
+        <div className="go-card go-card-dark">
+          <p className="go-label">Dla Ciebie</p>
+          <h2>Mniej pracy, więcej Twojej marki</h2>
+          <ul className="go-checks">
+            {forPhotographer.map(([h, p]) => (
+              <li key={h}>
+                <strong>{h}</strong>
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="go-extras">
+        <p className="go-label">Więcej niż galeria</p>
+        <h2>Dodatki, które robią różnicę</h2>
+        <div className="go-extras-grid">
+          {(
+            [
+              ["sale", "/funkcje/sprzedaz-zdjec", "Sprzedaż zdjęć", "Pakiet w cenie sesji, a za każde dodatkowe zdjęcie klient dopłaca Tobie."],
+              ["album", "/funkcje/projektor-albumow", "Projektor albumów", "Klient zaznacza zdjęcia, a album projektuje się sam."],
+              ["qr", "/funkcje/zdjecia-od-gosci", "Zdjęcia od gości", "Kartki z kodem QR na stołach – goście wrzucają zdjęcia z wesela."],
+            ] as const
+          ).map(([v, href, h, p]) => (
+            <Link href={href} className="go-extra" key={href}>
+              <div className="go-extra-visual">
+                <FeatureVisual visual={v} lang="pl" small />
+              </div>
+              <h3>{h}</h3>
+              <p>{p}</p>
+              <span className="go-more">Dowiedz się więcej →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="go-pricing" id="ceny">
+        <p className="go-label">Cennik</p>
+        <h2>Ile kosztuje galeria online w Lenslie</h2>
+        <p className="go-sub">Płacisz za galerię, którą oddajesz klientowi. Konto, panel i wersje robocze są bezpłatne.</p>
+        <div className="go-plans">
           {PLANS.map((plan) => (
-            <div className="alt-row" role="row" key={plan.id}>
-              <span role="rowheader">
-                {plan.name} ({plan.photos}) – {plan.forWhom.toLowerCase()}
-              </span>
-              {PERIODS.map((p) => (
-                <span role="cell" key={p} className={p === 12 ? "alt-us" : undefined}>
-                  {zl(plan.prices[p])}
-                </span>
-              ))}
+            <div className={plan.featured ? "go-plan featured" : "go-plan"} key={plan.id}>
+              {plan.featured && <span className="go-badge">Najczęściej wybierana</span>}
+              <h3>{plan.name}</h3>
+              <p className="go-plan-for">{plan.forWhom}</p>
+              <p className="go-plan-price">
+                <strong>{zl(plan.prices[12])}</strong> <span>/ 12 miesięcy</span>
+              </p>
+              <ul>
+                <li>{plan.photos}</li>
+                {PERIODS.filter((p) => p !== 12).map((p) => (
+                  <li key={p}>
+                    {periodLabel(p)}: {zl(plan.prices[p])}
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>
-        <p className="alt-note">
-          Cena za jedną galerię i wybrany okres dostępu klienta. Bez abonamentu – konto, panel i wersje robocze są bezpłatne. Przy wielu sesjach: abonament Pro od{" "}
-          {zl(PHOTO_TIERS[0].monthly)} miesięcznie ({PHOTO_TIERS[0].gb} GB na wszystkie galerie, dodatki w cenie). <Link href="/cennik">Pełny cennik</Link>
+        <p className="go-note">
+          Przy wielu sesjach: abonament Pro od {zl(PHOTO_TIERS[0].monthly)} miesięcznie ({PHOTO_TIERS[0].gb} GB na wszystkie galerie, dodatki w cenie).{" "}
+          <Link href="/cennik">Pełny cennik →</Link>
         </p>
       </section>
 
-      <section className="alt-faq">
+      <section className="go-faq">
         <h2>Najczęstsze pytania</h2>
         {qa.map(([q, a]) => (
           <details key={q}>
@@ -173,25 +233,33 @@ export default async function GaleriaOnlineDlaFotografa() {
         ))}
       </section>
 
-      <section className="alt-faq">
+      <section className="go-read">
+        <p className="go-label">Poradnik</p>
         <h2>Przeczytaj też</h2>
-        <p>
-          <Link href="/poradnik/jak-przekazac-zdjecia-klientowi">Jak przekazać zdjęcia klientowi – WeTransfer, Dysk Google czy galeria online?</Link>
-          {" · "}
-          <Link href="/alternatywa-pixieset">Alternatywa dla Pixieset po polsku</Link>
-          {" · "}
-          <Link href="/funkcje/sprzedaz-zdjec">Sprzedaż zdjęć w galerii</Link>
-        </p>
+        <div className="go-read-grid">
+          {guides.map((g) => (
+            <Link href={`/poradnik/${g.slug}`} className="go-read-card" key={g.slug}>
+              <h3>{g.title[0]}</h3>
+              <p>{g.excerpt[0]}</p>
+              <span className="go-more">Czytaj →</span>
+            </Link>
+          ))}
+          <Link href="/alternatywa-pixieset" className="go-read-card">
+            <h3>Alternatywa dla Pixieset po polsku</h3>
+            <p>Porównanie funkcji i cen Lenslie z Pixieset – z płatnościami BLIK i polskim wsparciem.</p>
+            <span className="go-more">Porównaj →</span>
+          </Link>
+        </div>
       </section>
 
-      <section className="fs-cta">
+      <section className="go-final">
         <h2>Oddaj następną sesję w galerii online</h2>
         <p>Załóż konto za darmo, przygotuj galerię i zapłać dopiero wtedy, gdy ją publikujesz.</p>
-        <div className="fs-ctas center">
-          <Link href="/rejestracja" className="btn btn-dark">
-            Załóż konto
+        <div className="go-ctas center">
+          <Link href="/rejestracja" className="btn btn-light">
+            Załóż darmowe konto
           </Link>
-          <Link href="/cennik" className="fs-link">
+          <Link href="/cennik" className="go-link light">
             Zobacz cennik
           </Link>
         </div>

@@ -27,6 +27,8 @@ const SEGMENTS: Record<string, string> = {
   "wlasna-domena": "custom-domain",
   // poradniki
   "jak-przekazac-zdjecia-klientowi": "how-to-deliver-photos-to-clients",
+  "galeria-slubna-online": "how-to-deliver-wedding-photos",
+  "jak-klient-wybiera-zdjecia": "how-clients-choose-photos",
 };
 const BACK: Record<string, string> = Object.fromEntries(Object.entries(SEGMENTS).map(([pl, en]) => [en, pl]));
 
