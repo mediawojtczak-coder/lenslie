@@ -15,22 +15,26 @@ const MARGINS = [0, 40, 90];
 // Zdjęcia do płótna: pobieramy jako plik (bez „zabrudzenia” płótna – można potem zapisać JPG)
 function useBitmaps(names: string[], byName: Map<string, Photo>) {
   const [bmps, setBmps] = useState<Map<string, Bmp>>(new Map());
+  const [failed, setFailed] = useState<Set<string>>(new Set());
   const loading = useRef(new Set<string>());
   const key = names.join("|");
   useEffect(() => {
     names.forEach((n) => {
       if (bmps.has(n) || loading.current.has(n) || !byName.get(n)) return;
       loading.current.add(n);
-      fetch(byName.get(n)!.url)
-        .then((r) => r.blob())
+      // „no-store”: miniatury w siatce są już w pamięci przeglądarki bez nagłówków CORS –
+      // ponowne użycie tej kopii blokuje pobranie do płótna
+      const get = () => fetch(byName.get(n)!.url, { cache: "no-store", mode: "cors" }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))));
+      get()
+        .catch(() => new Promise((ok) => setTimeout(ok, 800)).then(get))
         .then((b) => createImageBitmap(b, { imageOrientation: "from-image" }))
         .then((bmp) => setBmps((m) => new Map(m).set(n, bmp)))
-        .catch(() => undefined)
+        .catch(() => setFailed((f) => new Set(f).add(n)))
         .finally(() => loading.current.delete(n));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return bmps;
+  return { bmps, failed };
 }
 
 function SlideCanvas({
@@ -169,12 +173,13 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
     }
   }, [sel, slides, opts, storeKey]);
 
-  const bmps = useBitmaps(sel, byName);
+  const { bmps, failed } = useBitmaps(sel, byName);
   const ratio = (n: string) => {
     const b = bmps.get(n);
     return b ? b.width / b.height : 0;
   };
-  const ready = sel.every((n) => bmps.has(n));
+  const ready = sel.every((n) => bmps.has(n) || failed.has(n));
+  const loadedCount = sel.filter((n) => bmps.has(n)).length;
 
   // Po zmianie zaznaczenia: zostawiamy slajdy, które dalej pasują, resztę układamy od nowa
   useEffect(() => {
@@ -393,7 +398,8 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
 
       {sel.length > 0 && (
         <section className="ig-strip" aria-label={t("Karuzela", "Carousel")}>
-          {!ready && <p className="hint-inline">{t("Wczytuję zdjęcia…", "Loading photos…")}</p>}
+          {!ready && <p className="hint-inline">{t(`Wczytuję zdjęcia… ${loadedCount}/${sel.length}`, `Loading photos… ${loadedCount}/${sel.length}`)}</p>}
+          {ready && failed.size > 0 && sel.some((n) => failed.has(n)) && <p className="st-err">{t("Części zdjęć nie udało się wczytać. Odśwież stronę.", "Some photos could not be loaded. Refresh the page.")}</p>}
           {ready &&
             slides.map((s, i) => {
               const layout = layoutById(s.layout);
