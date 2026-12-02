@@ -46,7 +46,7 @@ export default function AlbumProofCard({ id, clientEmail }: { id: string; client
   const st = proof && proof.current ? proof.status : proof ? "outdated" : "none";
 
   return (
-    <section className="settings-card alb-proof">
+    <section className="settings-card alb-proof" id="projekt-klienta">
       <div className="alb-proof-head">
         <h2>{t("Projekt dla klienta", "Design for your client")}</h2>
         {st === "approved" && <span className="st-pill st-ok">✓ {t("Zaakceptowany", "Approved")} {day(proof?.decidedAt)}</span>}

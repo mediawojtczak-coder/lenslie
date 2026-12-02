@@ -35,6 +35,7 @@ import CoverDesigner from "./CoverDesigner";
 import { coupleTitle } from "@/lib/album-cover";
 import PrintOrderCard from "./PrintOrderCard";
 import AlbumProofCard from "./AlbumProofCard";
+import AlbumProofBanner from "./AlbumProofBanner";
 import type { Billing } from "@/lib/billing";
 
 type Photo = { name: string; url: string };
@@ -354,6 +355,7 @@ export default function AlbumTab({
 
   return (
     <div className="alb">
+      <AlbumProofBanner id={id} />
       <section className="settings-card alb-setup">
         <div className="alb-head">
           <div>
