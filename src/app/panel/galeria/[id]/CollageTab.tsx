@@ -143,6 +143,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [font, setFont] = useState("Georgia, serif");
+  const [shown, setShown] = useState(60);
   const loaded = useRef(false);
   const defText = initials(title);
 
@@ -511,7 +512,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
           <span>{sel.length ? t(`Wybrano ${sel.length}`, `${sel.length} selected`) : t("Kliknij, żeby dodać do karuzeli", "Click to add to the carousel")}</span>
         </div>
         <div className="ig-grid">
-          {photos.map((p) => {
+          {photos.slice(0, shown).map((p) => {
             const k = sel.indexOf(p.name);
             return (
               <button key={p.name} type="button" className={k >= 0 ? "ig-ph on" : "ig-ph"} onClick={() => toggle(p.name)} aria-pressed={k >= 0}>
@@ -521,6 +522,11 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
             );
           })}
         </div>
+        {shown < photos.length && (
+          <button type="button" className="btn btn-ghost ig-more" onClick={() => setShown((n) => n + 120)}>
+            {t(`Pokaż więcej zdjęć (${photos.length - shown})`, `Show more photos (${photos.length - shown})`)}
+          </button>
+        )}
       </section>
     </div>
   );

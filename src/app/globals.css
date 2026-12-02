@@ -4378,3 +4378,4 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ig-show figure.wide { grid-column: span 2; }
 .ig-show canvas { width: 100%; display: block; border-radius: 4px; box-shadow: 0 1px 0 var(--hair), 0 8px 22px rgba(59, 54, 51, .1); }
 .ig-show figcaption { margin-top: 7px; font-size: .74rem; line-height: 1.35; color: var(--taupe); }
+.ig-more { display: block; margin: 18px auto 0; }
