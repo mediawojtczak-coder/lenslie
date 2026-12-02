@@ -29,6 +29,12 @@ async function store(): Promise<Store> {
   return fresh;
 }
 
+// Te same klucze VAPID służą też powiadomieniom fotografów (jedna subskrypcja na urządzenie)
+export async function vapidKeys() {
+  const s = await store();
+  return { publicKey: s.publicKey, privateKey: s.privateKey };
+}
+
 export async function pushPublicKey() {
   return (await store()).publicKey;
 }

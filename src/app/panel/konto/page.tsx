@@ -23,13 +23,14 @@ import RefreshSoon from "../galeria/[id]/RefreshSoon";
 import { getLang } from "@/lib/lang-server";
 import { tr } from "@/lib/lang";
 import NewsCard from "./NewsCard";
+import PushCard from "./PushCard";
 
 export const dynamic = "force-dynamic";
 
 // Konto fotografa: nazwa studia i logo widoczne w galeriach klientów, zmiana hasła
 export default async function Konto({ searchParams }: { searchParams: Promise<{ "nowe-haslo"?: string; platnosc?: string; tab?: string }> }) {
   const sp = await searchParams;
-  const TABS = ["saldo", "studio", "faktury", "wplaty", "domena", "polecenia", "logowanie"] as const;
+  const TABS = ["saldo", "studio", "faktury", "wplaty", "domena", "polecenia", "powiadomienia", "logowanie"] as const;
   type Tab = (typeof TABS)[number];
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -73,6 +74,7 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
               ["wplaty", t("Wpłaty od klientów", "Client payments")],
               ["domena", t("Własna domena", "Custom domain")],
               ["polecenia", t("Poleć Lenslie", "Refer a friend")],
+              ["powiadomienia", t("Powiadomienia na telefonie", "Phone notifications")],
               ["logowanie", t("Logowanie, hasło i nowości", "Sign-in, password & news")],
             ] as [Tab, string][]
           ).filter(([k]) => !hidden.includes(k)).map(([k, label]) => (
@@ -136,6 +138,7 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
             logoUrl={await logoUrl(profile?.logo_key)}
             billing={billing}
           />}
+          {tab === "powiadomienia" && <PushCard />}
           {tab === "logowanie" && <NewsCard on={Boolean((user!.user_metadata?.marketing as { on?: boolean } | undefined)?.on)} lang={lang === "en" ? "en" : "pl"} />}
         </div>
       </main>

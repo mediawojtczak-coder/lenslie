@@ -133,6 +133,9 @@ export default function InboxBell() {
               ))}
             </ul>
           )}
+          <a href="/panel/konto?tab=powiadomienia" className="ib-push" onClick={() => setOpen(false)}>
+            <span aria-hidden="true">📱</span> {t("Powiadomienia na telefonie", "Phone notifications")} →
+          </a>
         </div>
       )}
     </div>

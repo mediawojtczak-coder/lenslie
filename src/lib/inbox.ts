@@ -29,6 +29,9 @@ export async function inbox(uid: string | null | undefined, item: Omit<InboxItem
     const list = await getInbox(uid);
     list.unshift({ ...item, title: item.title.slice(0, 160), text: item.text?.slice(0, 300), id: randomBytes(6).toString("hex"), at: new Date().toISOString() });
     await saveInbox(uid, list);
+    // to samo na telefon (jeśli fotograf włączył powiadomienia)
+    const { pushUser } = await import("@/lib/user-push");
+    await pushUser(uid, item);
   } catch {
     /* powiadomienie nie jest krytyczne */
   }

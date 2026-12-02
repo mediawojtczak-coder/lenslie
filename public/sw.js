@@ -20,18 +20,23 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(fetch(e.request).catch(() => caches.match(OFFLINE)));
 });
 
-// Powiadomienia push (tylko konto administratora: nowi fotografowie i sprzedaż)
+// Powiadomienia push: fotografowie (zdarzenia z dzwoneczka) i administrator
 self.addEventListener("push", (e) => {
-  let d = { title: "Lenslie", body: "", url: "/admin" };
+  let d = { title: "Lenslie", body: "", url: "/panel", tag: "" };
   try {
     d = { ...d, ...e.data.json() };
   } catch {}
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url } }));
+  const opt = { body: d.body, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url } };
+  if (d.tag) {
+    opt.tag = d.tag;
+    opt.renotify = true;
+  }
+  e.waitUntil(self.registration.showNotification(d.title, opt));
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "/admin";
+  const url = (e.notification.data && e.notification.data.url) || "/panel";
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {
