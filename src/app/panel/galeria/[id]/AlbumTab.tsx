@@ -34,6 +34,7 @@ import SpreadEditor from "./SpreadEditor";
 import CoverDesigner from "./CoverDesigner";
 import { coupleTitle } from "@/lib/album-cover";
 import PrintOrderCard from "./PrintOrderCard";
+import AlbumProofCard from "./AlbumProofCard";
 import type { Billing } from "@/lib/billing";
 
 type Photo = { name: string; url: string };
@@ -63,6 +64,7 @@ export default function AlbumTab({
   paidUntil,
   balance,
   billing,
+  clientEmail = "",
 }: {
   id: string;
   galleryTitle: string;
@@ -76,6 +78,7 @@ export default function AlbumTab({
   paidUntil: string | null;
   balance: number;
   billing: Billing;
+  clientEmail?: string;
 }) {
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -747,6 +750,8 @@ export default function AlbumTab({
             )}
           </section>
 
+
+          {project.spreads.length > 0 && <AlbumProofCard id={id} clientEmail={clientEmail} />}
 
           <section className="settings-card alb-download">
             <h2>{t("Pliki do drukarni", "Print files")}</h2>

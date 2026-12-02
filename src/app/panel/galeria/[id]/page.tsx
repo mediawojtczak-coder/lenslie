@@ -271,6 +271,7 @@ export default async function ZarzadzanieGalerii({
                 paidUntil={proOn ? proSub!.paidUntil : albumActive(sub) ? paidUntil : null}
                 balance={balance}
                 billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
+                clientEmail={meta?.clientEmail ?? ""}
               />
             );
           })()
