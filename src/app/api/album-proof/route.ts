@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { galleryByProofToken, getProof, saveProof, projectVersion } from "@/lib/album-proof";
 import { getAlbumProject } from "@/lib/albums";
 import { getOwnerContact } from "@/lib/profiles";
+import { getMeta } from "@/lib/galleries";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -37,7 +38,8 @@ export async function POST(req: Request) {
     await saveProof(id, proof);
     const owner = await getOwnerContact(id).catch(() => null);
     if (owner) {
-      const en = owner.lang === "en";
+      // język maila = język galerii (polska galeria → polski mail)
+      const en = (await getMeta(id).catch(() => null))?.lang === "en";
       const ok = b.action === "approve";
       await sendEmail({
         to: owner.email,
