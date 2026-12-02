@@ -1,4 +1,5 @@
 import { pushAdmins } from "@/lib/admin-push";
+import { inboxGallery } from "@/lib/inbox";
 import { getOrder, saveOrder, type Order } from "@/lib/p24";
 import { applyAction } from "@/lib/plan-actions";
 import { activateGuestEvent } from "@/lib/guest-events";
@@ -71,6 +72,7 @@ async function afterPaid(order: Order, via: { gateway: "p24" | "stripe"; ref: st
   if (order.byClient && order.action.action === "extend") {
     const owner = await getOwnerContact(order.galleryId).catch(() => null);
     const meta = await getMeta(order.galleryId).catch(() => null);
+    await inboxGallery(order.galleryId, { kind: "payment", title: `Klient przedłużył galerię „${meta?.title ?? ""}”`, url: `/panel/galeria/${order.galleryId}` });
     if (owner && meta?.expiresAt) {
       const en = owner.lang === "en";
       const until = new Intl.DateTimeFormat(en ? "en-GB" : "pl-PL", { day: "numeric", month: "long", year: "numeric" }).format(new Date(meta.expiresAt));

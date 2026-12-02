@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inbox } from "@/lib/inbox";
 import { uidByShop, getShop, createVoucher, newToken, newCode, listVouchers } from "@/lib/vouchers";
 import { getSettings, zl } from "@/lib/studio";
 import { getPayout } from "@/lib/sales";
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
     months: prod.months,
   };
   await createVoucher(v);
+  await inbox(uid, { kind: "voucher", title: `Nowe zamówienie bonu: ${v.name} (${zl(v.amount)})`, text: `${name}${v.recipient ? ` · dla: ${v.recipient}` : ""} · czeka na wpłatę`, url: "/panel/studio?tab=bony" });
 
   const settings = await getSettings(uid);
   const brand = await getUserBrand(uid).catch(() => null);

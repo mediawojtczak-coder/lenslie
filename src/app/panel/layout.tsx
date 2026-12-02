@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ModeSwitch from "./ModeSwitch";
+import InboxBell from "./InboxBell";
 import { studioAllowed } from "@/lib/studio";
 import InstallApp from "@/components/InstallApp";
 import { redirect } from "next/navigation";
@@ -84,6 +85,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </Link>
         )}
 
+        <InboxBell />
         <MenuAutoClose />
         <details className="account">
           <summary aria-label={t("Konto", "Account")}>

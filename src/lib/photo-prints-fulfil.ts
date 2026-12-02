@@ -1,4 +1,5 @@
 import { getPhotoPrintOrder, savePhotoPrintOrder, zl, PAPER_LABEL, PHOTO_PRINT_SIZE, PHOTO_PRINT_COMMISSION } from "@/lib/photo-prints";
+import { inboxGallery } from "@/lib/inbox";
 import { addEntries } from "@/lib/wallet";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { pushAdmins } from "@/lib/admin-push";
@@ -56,6 +57,7 @@ export async function photoPrintPaid(orderId: string) {
   }).catch(() => undefined);
 
   if (o.by === "client") {
+    await inboxGallery(o.galleryId, { kind: "prints", title: `Klient zamówił odbitki – ${o.title}`, text: `${o.count} szt.`, url: `/panel/galeria/${o.galleryId}?tab=odbitki` });
     const owner = await getOwnerContact(o.galleryId).catch(() => null);
     if (owner && owner.email.toLowerCase() !== o.email.toLowerCase()) {
       await sendEmail({

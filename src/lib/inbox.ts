@@ -1,0 +1,46 @@
+import { randomBytes } from "crypto";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { r2, BUCKET } from "@/lib/r2";
+import { adminClient } from "@/lib/supabase/admin";
+
+// Powiadomienia w panelu (dzwoneczek): najważniejsze zdarzenia dla fotografa
+export type InboxKind = "selection" | "order" | "payment" | "album" | "contract" | "survey" | "voucher" | "booking" | "prints" | "gallery" | "info";
+export type InboxItem = { id: string; kind: InboxKind; title: string; text?: string; url?: string; at: string; read?: boolean };
+
+const key = (uid: string) => `profiles/${uid}/inbox.json`;
+const MAX = 150;
+
+export async function getInbox(uid: string): Promise<InboxItem[]> {
+  try {
+    const r = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: key(uid) }));
+    const v = JSON.parse((await r.Body?.transformToString()) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+export const saveInbox = (uid: string, list: InboxItem[]) =>
+  r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: key(uid), Body: JSON.stringify(list.slice(0, MAX)), ContentType: "application/json" }));
+
+// Dodaje powiadomienie – nigdy nie przerywa głównej akcji (błędy są ciche)
+export async function inbox(uid: string | null | undefined, item: Omit<InboxItem, "id" | "at" | "read">) {
+  if (!uid) return;
+  try {
+    const list = await getInbox(uid);
+    list.unshift({ ...item, title: item.title.slice(0, 160), text: item.text?.slice(0, 300), id: randomBytes(6).toString("hex"), at: new Date().toISOString() });
+    await saveInbox(uid, list);
+  } catch {
+    /* powiadomienie nie jest krytyczne */
+  }
+}
+
+// To samo dla zdarzeń w galerii – właściciela znajdujemy po galerii
+export async function inboxGallery(galleryId: string, item: Omit<InboxItem, "id" | "at" | "read">) {
+  try {
+    const db = adminClient();
+    const { data } = db ? await db.from("galleries").select("owner_id").eq("id", galleryId).maybeSingle() : { data: null };
+    await inbox((data as { owner_id?: string } | null)?.owner_id, item);
+  } catch {
+    /* ciche */
+  }
+}

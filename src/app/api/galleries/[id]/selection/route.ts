@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { inboxGallery } from "@/lib/inbox";
 import { cookies } from "next/headers";
 import { isValidGalleryId } from "@/lib/r2";
 import { getMeta, hasAccess, accessCookieName, isExpired } from "@/lib/galleries";
@@ -145,6 +146,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await db.from("selections").update({ note, updated_at: new Date().toISOString() }).eq("id", sel.id);
     let notified = false;
     if (body.notify) {
+      const nPhotos = Array.isArray((sel as { photos?: unknown }).photos) ? ((sel as { photos: unknown[] }).photos.length) : 0;
+      await inboxGallery(id, { kind: "selection", title: `${sel.client_name || "Klient"} wybrał(a) zdjęcia – ${meta.title}`, text: [nPhotos ? `${nPhotos} zdjęć` : "", note ? `„${note.slice(0, 120)}”` : ""].filter(Boolean).join(" · ") || undefined, url: `/panel/galeria/${id}?tab=wybory` });
       const owner = await getOwnerContact(id);
       if (owner?.lang === "en") {
         notified = await sendEmail({

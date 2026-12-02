@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inboxGallery } from "@/lib/inbox";
 import { galleryByProofToken, getProof, saveProof, projectVersion } from "@/lib/album-proof";
 import { getAlbumProject } from "@/lib/albums";
 import { getOwnerContact } from "@/lib/profiles";
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
     proof.note = s(b.note, 1500) || undefined;
     proof.clientName = name;
     await saveProof(id, proof);
+    await inboxGallery(id, { kind: "album", title: b.action === "approve" ? `${name || "Klient"} zaakceptował(a) projekt albumu` : `${name || "Klient"} prosi o zmiany w albumie`, text: proof.note ?? (proof.comments.length ? `Uwagi do stron: ${proof.comments.length}` : undefined), url: `/panel/galeria/${id}?tab=album` });
     const owner = await getOwnerContact(id).catch(() => null);
     if (owner) {
       // język maila = język galerii (polska galeria → polski mail)

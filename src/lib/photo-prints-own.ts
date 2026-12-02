@@ -1,4 +1,5 @@
 import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { inboxGallery } from "@/lib/inbox";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET, galleryPrefix, baseName } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
@@ -84,6 +85,7 @@ export async function ownFeePaid(orderId: string) {
 }
 
 async function ownUnlockedMail(o: PhotoPrintOrder) {
+  await inboxGallery(o.galleryId, { kind: "prints", title: `Zamówienie odbitek: ${o.count} szt. – ${o.title}`, text: o.shipping?.name, url: `/panel/galeria/${o.galleryId}?tab=odbitki` });
   const owner = await getOwnerContact(o.galleryId).catch(() => null);
   if (!owner) return;
   await sendEmail({

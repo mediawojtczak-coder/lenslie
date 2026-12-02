@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inbox } from "@/lib/inbox";
 import { headers } from "next/headers";
 import { clientByToken, saveClient, contractHash, getSettings, coupleName, plDate, zl } from "@/lib/studio";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     portfolio: body.portfolio === true,
   };
   await saveClient(c);
+  await inbox(c.uid, { kind: "contract", title: `${coupleName(c)} podpisali umowę`, text: `${c.kind}, ${plDate(c.date)}`, url: `/panel/studio/${c.id}` });
 
   const settings = await getSettings(c.uid);
   const brand = await getUserBrand(c.uid).catch(() => null);

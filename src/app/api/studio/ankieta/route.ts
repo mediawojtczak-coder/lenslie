@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { inbox } from "@/lib/inbox";
 import { clientByToken, saveClient, getSettings, coupleName, plDate, emptySurvey, type SurveyAnswers } from "@/lib/studio";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { getUserBrand } from "@/lib/profiles";
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
   const firstDone = finish && !c.survey?.doneAt;
   c.survey = { ...c.survey, answers: clean(body.answers, c.occasion), updatedAt: now, ...(finish ? { doneAt: now } : {}) };
   await saveClient(c);
+  if (firstDone) await inbox(c.uid, { kind: "survey", title: `${coupleName(c)} wypełnili ankietę`, text: `${c.kind}, ${plDate(c.date)}`, url: `/panel/studio/${c.id}` });
   if (firstDone || (finish && body.notify === true)) {
     const settings = await getSettings(c.uid);
     const brand = await getUserBrand(c.uid).catch(() => null);
