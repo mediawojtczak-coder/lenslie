@@ -2,7 +2,8 @@
 import { useState } from "react";
 
 type Props = {
-  sid: string;
+  sid: string; // jedna lub kilka płatności (po przecinku)
+  items?: { date: string; what: string; amount: string }[];
   date: string;
   amount: string;
   what: string;
@@ -41,8 +42,23 @@ export default function InvoiceCard(p: Props) {
           <p className="ic-amount">{p.amount}</p>
           <p className="ic-what">{p.what} · {p.date}</p>
         </div>
-        <span className="ic-badge">{p.sentAt ? `wysłana ${p.sentAt}` : "czeka"}</span>
+        <span className={p.items ? "ic-badge ic-badge-group" : "ic-badge"}>{p.sentAt ? `wysłana ${p.sentAt}` : p.items ? "zbiorcza" : "czeka"}</span>
       </header>
+
+      {p.items && (
+        <div className="ic-items">
+          {p.items.map((it, i) => (
+            <div key={i} className="ic-item">
+              <span>{it.date}</span>
+              <span>{it.what}</span>
+              <b>{it.amount}</b>
+            </div>
+          ))}
+          <button type="button" className="ic-copy" onClick={() => copy("i", p.items!.map((it) => `${it.what} (${it.date}) – ${it.amount}`).join("\n"))}>
+            {copied === "i" ? "✓ skopiowano pozycje" : "kopiuj pozycje"}
+          </button>
+        </div>
+      )}
 
       <div className="ic-data">
         <Row k="c" label="Nabywca" value={p.company} />

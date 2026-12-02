@@ -515,6 +515,27 @@ export async function GET(req: Request) {
     log.push(`ankiety studio: błąd ${e instanceof Error ? e.message : ""}`);
   }
 
+  // 20. dnia miesiąca: przypomnienie o fakturach (zbiorcze dla fotografów z kilkoma płatnościami)
+  if (Number(new Date().toLocaleString("en-US", { timeZone: "Europe/Warsaw", day: "numeric" })) === 20) {
+    try {
+      const { listOrders } = await import("@/lib/p24");
+      const { groupInvoices } = await import("@/lib/invoice-groups");
+      const todo = (await listOrders(5000)).filter((o) => o.status === "paid" && o.invoice && !o.invoiceIssued);
+      const groups = groupInvoices(todo);
+      if (groups.length && !dry) {
+        const multi = groups.filter((g) => g.orders.length > 1).length;
+        await notifyAdmins(
+          `Faktury do wystawienia: ${groups.length}${multi ? ` (w tym zbiorcze: ${multi})` : ""}`,
+          "Dziś 20. – czas wystawić faktury",
+          groups.map((g) => `${g.company}: ${g.total}${g.orders.length > 1 ? ` – zbiorcza z ${g.orders.length} płatności` : ""}`),
+        ).catch(() => undefined);
+      }
+      log.push(`faktury 20.: ${groups.length}`);
+    } catch (e) {
+      log.push(`faktury 20.: błąd ${e instanceof Error ? e.message : ""}`);
+    }
+  }
+
   // Raport szybkości stron – w każdy poniedziałek
   if (new Date().getUTCDay() === 1) {
     const keys = await speedKeys().catch(() => [] as string[]);

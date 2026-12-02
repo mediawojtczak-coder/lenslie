@@ -4398,3 +4398,9 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .pc-kind { margin: 0 !important; }
 .pc-kind input { margin: 0 !important; flex: none; padding: 0; }
 .pc-kind span { margin: 0; line-height: 1.3; }
+.ic-badge-group { background: rgba(201, 168, 124, .18); color: #8a6a3e; }
+.ic-items { margin: 4px 0 18px; padding: 10px 14px; border-radius: 10px; background: rgba(201, 168, 124, .08); display: flex; flex-direction: column; gap: 2px; }
+.ic-item { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; font-size: .84rem; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+.ic-item span:first-child { color: var(--taupe); }
+.ic-item b { font-weight: 500; white-space: nowrap; }
+.ic-items .ic-copy { align-self: flex-end; margin-top: 8px; }

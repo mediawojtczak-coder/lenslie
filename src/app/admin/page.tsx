@@ -42,6 +42,7 @@ import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
+import { groupInvoices, orderAmount, nextInvoiceDay } from "@/lib/invoice-groups";
 
 export const dynamic = "force-dynamic";
 
@@ -461,21 +462,40 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               Wystaw fakturę w Taxxo (bez VAT, zwolnienie z art. 113 ust. 1) – dane skopiujesz przyciskami „kopiuj”. Potem pobierz PDF i wyślij go tutaj:
               fotograf dostanie elegancki mail od Lenslie z fakturą w załączniku.
             </p>
+            <p className="hint-inline">
+              Kilka płatności tego samego fotografa łączymy w jedną fakturę zbiorczą – wystawiasz je raz w miesiącu, 20. dnia (najbliżej:{" "}
+              {nextInvoiceDay().toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}). Tego dnia przyjdzie przypomnienie.
+            </p>
             <div className="inv-cards">
-              {invoiceTodo.map((o) => (
-                <InvoiceCard
-                  key={o.sessionId}
-                  sid={o.sessionId}
-                  date={fmtDate(o.paidAt ?? o.createdAt)}
-                  amount={`${(o.amount / 100).toLocaleString("pl-PL", { minimumFractionDigits: 2 })} zł`}
-                  what={o.description.replace(/^Lenslie [–-] /, "")}
-                  email={o.email}
-                  company={o.invoice!.company}
-                  taxId={o.invoice!.country ? `${o.invoice!.country} ${o.invoice!.nip || "–"}` : o.invoice!.nip}
-                  address={`${o.invoice!.street}, ${o.invoice!.postcode} ${o.invoice!.city}`}
-                  sentAt={o.invoiceSentAt ? fmtDate(o.invoiceSentAt) : undefined}
-                />
-              ))}
+              {groupInvoices(invoiceTodo).map((g) =>
+                g.orders.length > 1 ? (
+                  <InvoiceCard
+                    key={g.key}
+                    sid={g.orders.map((o) => o.sessionId).join(",")}
+                    date={`${fmtDate(g.orders[0].paidAt ?? g.orders[0].createdAt)} – ${fmtDate(g.orders[g.orders.length - 1].paidAt ?? g.orders[g.orders.length - 1].createdAt)}`}
+                    amount={g.total}
+                    what={`Faktura zbiorcza · ${g.orders.length} płatności`}
+                    items={g.orders.map((o) => ({ date: fmtDate(o.paidAt ?? o.createdAt), what: o.description.replace(/^Lenslie [–-] /, ""), amount: orderAmount(o) }))}
+                    email={g.email}
+                    company={g.company}
+                    taxId={g.taxId}
+                    address={g.address}
+                  />
+                ) : (
+                  <InvoiceCard
+                    key={g.key}
+                    sid={g.orders[0].sessionId}
+                    date={fmtDate(g.orders[0].paidAt ?? g.orders[0].createdAt)}
+                    amount={orderAmount(g.orders[0])}
+                    what={g.orders[0].description.replace(/^Lenslie [–-] /, "")}
+                    email={g.email}
+                    company={g.company}
+                    taxId={g.taxId}
+                    address={g.address}
+                    sentAt={g.orders[0].invoiceSentAt ? fmtDate(g.orders[0].invoiceSentAt) : undefined}
+                  />
+                ),
+              )}
             </div>
           </>
         )}
