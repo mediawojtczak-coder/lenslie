@@ -4372,3 +4372,9 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
   .ig-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
   .ig-tools { bottom: 8px; }
 }
+.ig-empty h3 { margin: 0 0 4px; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.35rem; }
+.ig-show { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 18px 14px; margin-top: 18px; }
+.ig-show figure { margin: 0; }
+.ig-show figure.wide { grid-column: span 2; }
+.ig-show canvas { width: 100%; display: block; border-radius: 4px; box-shadow: 0 1px 0 var(--hair), 0 8px 22px rgba(59, 54, 51, .1); }
+.ig-show figcaption { margin-top: 7px; font-size: .74rem; line-height: 1.35; color: var(--taupe); }

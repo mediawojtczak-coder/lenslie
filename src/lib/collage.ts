@@ -169,8 +169,18 @@ export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide
       ctx.fillRect(r.x - f, r.y - f, r.w + 2 * f, r.h + 2 * f);
     }
     if (!img) {
-      ctx.fillStyle = opts.bg === "#111111" ? "#2a2622" : "#ddd6cc";
+      // podgląd bez zdjęć: odcienie Lenslie
+      const tones = ["#c9a87c", "#b4847a", "#d9c7b4", "#8f7f72", "#e6d8c6", "#a08a78", "#cdb49a", "#7a6a60"];
+      ctx.fillStyle = cell.bg ? "#3b3330" : tones[(i * 3) % tones.length];
       ctx.fillRect(r.x, r.y, r.w, r.h);
+      if (!cell.bg) {
+        // delikatny „błysk” jak na odbitce
+        const gr = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+        gr.addColorStop(0, "rgba(255,255,255,0.22)");
+        gr.addColorStop(0.55, "rgba(255,255,255,0)");
+        ctx.fillStyle = gr;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+      }
       return;
     }
     const c = coverSrc(img, r, slide.crops?.[i]);

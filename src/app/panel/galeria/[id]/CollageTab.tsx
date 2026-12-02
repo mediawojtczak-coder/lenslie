@@ -107,6 +107,25 @@ function SlideCanvas({
   );
 }
 
+// Podgląd wszystkich układów, zanim fotograf wybierze zdjęcia
+function Showcase({ opts, font, lang }: { opts: Opts; font: string; lang: string }) {
+  return (
+    <div className="ig-show">
+      {LAYOUTS.map((l) => (
+        <figure key={l.id} className={l.wide ? "wide" : ""}>
+          <canvas
+            ref={(c) => {
+              if (c) drawSlide(c, 200 * (l.wide ?? 1), 250, { layout: l.id, photos: [], text: "J | M" }, opts, new Map(), font);
+            }}
+            style={{ aspectRatio: `${4 * (l.wide ?? 1)} / 5` }}
+          />
+          <figcaption>{lang === "en" ? l.en : l.pl}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 export default function CollageTab({ id, title, photos }: { id: string; title: string; photos: Photo[] }) {
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -363,6 +382,14 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
         </div>
         {err && <p className="st-err">{err}</p>}
       </section>
+
+      {sel.length === 0 && (
+        <section className="settings-card ig-empty">
+          <h3>{t("22 układy – generator dobiera je sam", "22 layouts – picked for you automatically")}</h3>
+          <p className="hint-inline">{t("Zaznacz zdjęcia poniżej. Pionowe i poziome trafią do pasujących ramek.", "Select photos below. Portraits and landscapes go into matching frames.")}</p>
+          <Showcase opts={opts} font={font} lang={lang} />
+        </section>
+      )}
 
       {sel.length > 0 && (
         <section className="ig-strip" aria-label={t("Karuzela", "Carousel")}>
