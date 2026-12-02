@@ -254,18 +254,19 @@ export default function ShareBar({
               ) : null}
 
               <p className="share-sub">{t("Adres galerii", "Gallery address")}</p>
-              <a href={link} target="_blank" rel="noreferrer" className="share-url">
-                {link}
-              </a>
-
-              <button
-                type="button"
-                className="btn"
-                onClick={() => copy(shareText, "link")}
-                disabled={passwordChanged}
-              >
-                {copied === "link" ? t("Skopiowano", "Copied") : currentPassword ? t("Kopiuj link i hasło", "Copy link & password") : t("Kopiuj link", "Copy link")}
-              </button>
+              <div className="share-link-row">
+                <a href={link} target="_blank" rel="noreferrer" className="share-url">
+                  {link}
+                </a>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => copy(shareText, "link")}
+                  disabled={passwordChanged}
+                >
+                  {copied === "link" ? t("Skopiowano", "Copied") : currentPassword ? t("Kopiuj link i hasło", "Copy link & password") : t("Kopiuj link", "Copy link")}
+                </button>
+              </div>
 
             </div>
           )}

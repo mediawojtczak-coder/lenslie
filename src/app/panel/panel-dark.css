@@ -239,3 +239,15 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .prn-cta strong { color: var(--ink); }
 .ui-dark .prn-cta span, .ui-dark .prn-cta small { color: #b9ad9e; }
 .ui-dark .prn-sum { background: var(--card-2); }
+
+/* Okno „Udostępnij klientowi” w ciemnym motywie */
+.ui-dark .modal { background: #141210; color: var(--ink); border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; box-shadow: 0 30px 90px rgba(0, 0, 0, .6); }
+.ui-dark .modal::backdrop { background: rgba(0, 0, 0, .55); }
+.ui-dark .share-tabs { border-bottom-color: rgba(255, 255, 255, .08); }
+.ui-dark .share-tab { color: #8d847b; border-radius: 10px 10px 0 0; }
+.ui-dark .share-tab:hover { color: var(--ink); background: rgba(255, 255, 255, .03); }
+.ui-dark .share-tab.active { color: var(--ink); background: rgba(201, 168, 124, .1); border-bottom-color: #c9a87c; }
+.ui-dark .share-modal .share-card { background: var(--card); border-color: rgba(255, 255, 255, .08); border-radius: 14px; }
+.ui-dark .share-link-row .share-url { background: #151311; border-color: rgba(255, 255, 255, .12); color: #d6b27a; }
+.ui-dark .share-link-row .share-url:hover { border-color: rgba(201, 168, 124, .6); }
+.ui-dark .share-link-row .btn:not(:disabled) { background: linear-gradient(180deg, #d4b588, #bb9764); border-color: #c9a87c; color: #17130f; }
