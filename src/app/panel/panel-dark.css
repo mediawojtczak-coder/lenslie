@@ -233,3 +233,9 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .order-status { color: #e6c9bd; }
 .ui-dark .order-status.paid { color: #b9d4b0; }
 .ui-dark .slot-row.booked .slot-time { color: #e0a596; }
+
+/* Zamówienie druku albumu – pasek na dole w ciemnym wyglądzie */
+.ui-dark .prn-cta { background: linear-gradient(135deg, rgba(201, 168, 124, .12), rgba(201, 168, 124, .03)), var(--card-2); border: 1px solid rgba(201, 168, 124, .3); }
+.ui-dark .prn-cta strong { color: var(--ink); }
+.ui-dark .prn-cta span, .ui-dark .prn-cta small { color: #b9ad9e; }
+.ui-dark .prn-sum { background: var(--card-2); }

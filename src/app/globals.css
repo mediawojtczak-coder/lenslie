@@ -2441,9 +2441,9 @@ main.pf { max-width: none; margin: 0; padding: 0; min-height: 100vh; }
 .prn-prices strong { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.45rem; }
 .prn-note { font-size: .78rem; color: var(--taupe); margin: 6px 0 0; }
 .prn-details { width: 100%; display: block; border-radius: 12px; margin: 22px 0; aspect-ratio: 1281 / 271; object-fit: cover; }
-.prn-cta { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border-radius: 12px; background: #faf6f1; }
+.prn-cta { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px 24px; border-radius: 16px; background: #faf6f1; border: 1px solid var(--hair); }
 .prn-cta > div { display: flex; flex-direction: column; gap: 2px; }
-.prn-cta strong { font-weight: 500; }
+.prn-cta strong { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.35rem; color: var(--ink); }
 .prn-cta span { color: var(--taupe); font-size: .9rem; }
 .prn-cta small { color: var(--taupe); font-size: .76rem; }
 .prn-cta .btn { margin: 0; }
