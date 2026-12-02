@@ -3,12 +3,8 @@
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
+import { enablePush } from "@/lib/push-client";
 
-const b64ToBytes = (b64: string) => {
-  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
-  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-};
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
 type Kind = { kind: string; pl: string; en: string };
 const post = (body: Record<string, unknown>) => fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -63,27 +59,14 @@ export default function PushCard() {
     setBusy(true);
     setMsg("");
     setErr("");
-    try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") {
-        setState(perm === "denied" ? "denied" : "off");
-        return;
-      }
-      const { publicKey } = (await (await fetch("/api/push", { cache: "no-store" })).json()) as { publicKey: string };
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }));
-      const res = await post({ action: "subscribe", sub: sub.toJSON(), label: label() });
-      if (!res.ok) throw new Error();
+    const r = await enablePush();
+    setBusy(false);
+    if (r === "on") {
       setState("on");
       setMsg(t("Włączone. Za chwilę przyjdzie powiadomienie testowe.", "On. A test notification is on its way."));
-      await post({ action: "test" });
       load();
-    } catch {
-      setErr(t("Nie udało się włączyć powiadomień. Spróbuj jeszcze raz.", "Could not turn on notifications. Please try again."));
-    } finally {
-      setBusy(false);
-    }
+    } else if (r === "denied") setState("denied");
+    else if (r === "error") setErr(t("Nie udało się włączyć powiadomień. Spróbuj jeszcze raz.", "Could not turn on notifications. Please try again."));
   }
   async function disable() {
     setBusy(true);

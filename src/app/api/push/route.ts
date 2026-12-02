@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { pushPublicKey, type PushSub } from "@/lib/admin-push";
-import { addUserSub, removeUserSub, getUserPush, setUserPushOff, pushUser, PUSH_KINDS } from "@/lib/user-push";
+import { addUserSub, removeUserSub, getUserPush, setUserPushOff, setUserPushNudged, pushUser, PUSH_KINDS } from "@/lib/user-push";
 import type { InboxKind } from "@/lib/inbox";
 import { tr } from "@/lib/lang";
 import { getLang } from "@/lib/lang-server";
@@ -27,6 +27,10 @@ export async function POST(req: Request) {
   }
   if (b?.action === "unsubscribe" && b.endpoint) {
     await removeUserSub(user.id, b.endpoint);
+    return NextResponse.json({ ok: true });
+  }
+  if (b?.action === "nudged") {
+    await setUserPushNudged(user.id);
     return NextResponse.json({ ok: true });
   }
   if (b?.action === "prefs" && Array.isArray(b.off)) {

@@ -4404,3 +4404,5 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ic-item span:first-child { color: var(--taupe); }
 .ic-item b { font-weight: 500; white-space: nowrap; }
 .ic-items .ic-copy { align-self: flex-end; margin-top: 8px; }
+.push-nudge-actions { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.push-nudge-actions > * { margin: 0 !important; }

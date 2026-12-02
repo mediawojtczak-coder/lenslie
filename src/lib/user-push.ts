@@ -6,7 +6,7 @@ import type { InboxKind } from "@/lib/inbox";
 
 // Powiadomienia push dla fotografów: wszystko, co trafia do dzwoneczka, przychodzi też na telefon.
 // Urządzenia i wybrane rodzaje powiadomień leżą w R2: profiles/{uid}/push.json
-export type UserPush = { subs: PushSub[]; off: InboxKind[] };
+export type UserPush = { subs: PushSub[]; off: InboxKind[]; nudged?: boolean };
 const key = (uid: string) => `profiles/${uid}/push.json`;
 
 export const PUSH_KINDS: { kind: InboxKind; pl: string; en: string }[] = [
@@ -27,7 +27,7 @@ export async function getUserPush(uid: string): Promise<UserPush> {
   try {
     const r = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: key(uid) }));
     const v = JSON.parse((await r.Body?.transformToString()) ?? "{}") as Partial<UserPush>;
-    return { subs: Array.isArray(v.subs) ? v.subs : [], off: Array.isArray(v.off) ? v.off : [] };
+    return { subs: Array.isArray(v.subs) ? v.subs : [], off: Array.isArray(v.off) ? v.off : [], nudged: Boolean(v.nudged) };
   } catch {
     return { subs: [], off: [] };
   }
@@ -38,11 +38,19 @@ const saveUserPush = (uid: string, v: UserPush) =>
 export async function addUserSub(uid: string, sub: PushSub) {
   const v = await getUserPush(uid);
   v.subs = [...v.subs.filter((x) => x.endpoint !== sub.endpoint), { ...sub, added: new Date().toISOString() }].slice(-10);
+  v.nudged = true;
   await saveUserPush(uid, v);
 }
 export async function removeUserSub(uid: string, endpoint: string) {
   const v = await getUserPush(uid);
   v.subs = v.subs.filter((x) => x.endpoint !== endpoint);
+  await saveUserPush(uid, v);
+}
+// pasek „Nowość – powiadomienia” zamknięty albo funkcja włączona
+export async function setUserPushNudged(uid: string) {
+  const v = await getUserPush(uid);
+  if (v.nudged) return;
+  v.nudged = true;
   await saveUserPush(uid, v);
 }
 export async function setUserPushOff(uid: string, off: InboxKind[]) {

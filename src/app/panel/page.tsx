@@ -3,6 +3,8 @@ import Link from "next/link";
 import GalleryNudge from "./GalleryNudge";
 import NewsAsk from "./NewsAsk";
 import GiftNotice from "./GiftNotice";
+import PushNudge from "./PushNudge";
+import { getUserPush } from "@/lib/user-push";
 import { readPanelNotices } from "@/lib/panel-notice";
 import { listSaleOrders, type SaleOrder } from "@/lib/sales";
 import InstallApp from "@/components/InstallApp";
@@ -209,6 +211,7 @@ export default async function Panel({
         {!query && me && readPanelNotices(me.user_metadata).map((n) => (
           <GiftNotice key={n.at} id={n.at} title={n.title} text={n.text} lang={lang === "en" ? "en" : "pl"} />
         ))}
+        {!query && me && (await getUserPush(me.id).then((p) => !p.nudged && p.subs.length === 0).catch(() => false)) && <PushNudge lang={lang === "en" ? "en" : "pl"} />}
         {!query && me && (me.user_metadata as { marketing?: unknown } | undefined)?.marketing === undefined && <NewsAsk lang={lang === "en" ? "en" : "pl"} />}
         {query && (
           <div className="app-head">
