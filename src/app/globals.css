@@ -4245,7 +4245,7 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ap-card h2 span { font-family: var(--font-body), sans-serif; font-size: .76rem; color: #9b8f86; margin-left: 6px; }
 .ap-comments { margin: 0 0 12px; padding-left: 18px; font-size: .9rem; line-height: 1.55; }
 .ap-card textarea, .ap-row input, .ap-note { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #e3dad2; font: inherit; font-size: .92rem; background: #fff; color: #3b3633; }
-.ap-row { display: flex; gap: 10px; margin-top: 10px; }
+.ap-row { display: flex; gap: 10px; margin-top: 10px; align-items: center; }
 .ap-row input { flex: 1; min-width: 0; }
 .ap-btn { padding: 13px 24px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, #c9a46a, #b08a4e); white-space: nowrap; }
 .ap-btn.ghost { background: #fff; color: #3b3633; border: 1px solid #ddd3ca; }
