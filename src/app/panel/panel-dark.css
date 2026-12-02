@@ -251,3 +251,9 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .share-link-row .share-url { background: #151311; border-color: rgba(255, 255, 255, .12); color: #d6b27a; }
 .ui-dark .share-link-row .share-url:hover { border-color: rgba(201, 168, 124, .6); }
 .ui-dark .share-link-row .btn:not(:disabled) { background: linear-gradient(180deg, #d4b588, #bb9764); border-color: #c9a87c; color: #17130f; }
+
+/* Kolaże na Instagram */
+.ui-dark .ig-tools { background: #1f1b18; border-color: rgba(201, 168, 124, .4); box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+.ui-dark .ig-canvas { box-shadow: 0 1px 0 rgba(255, 255, 255, .05), 0 10px 30px rgba(0, 0, 0, .45); }
+.ui-dark .ig-chip, .ui-dark .ig-slide-bar button, .ui-dark .ig-pos > button { border-color: rgba(255, 255, 255, .12); }
+.ui-dark .ig-ph { background: #221e1b; }

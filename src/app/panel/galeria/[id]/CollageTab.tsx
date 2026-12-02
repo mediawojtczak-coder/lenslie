@@ -1,0 +1,494 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLang } from "@/components/LangProvider";
+import { tr } from "@/lib/lang";
+import { coverFont } from "@/lib/album-cover";
+import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, layoutById, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
+
+type Photo = { name: string; url: string };
+type Bmp = ImageBitmap;
+
+const GAPS = [0, 12, 28];
+const MARGINS = [0, 40, 90];
+
+// Zdjęcia do płótna: pobieramy jako plik (bez „zabrudzenia” płótna – można potem zapisać JPG)
+function useBitmaps(names: string[], byName: Map<string, Photo>) {
+  const [bmps, setBmps] = useState<Map<string, Bmp>>(new Map());
+  const loading = useRef(new Set<string>());
+  const key = names.join("|");
+  useEffect(() => {
+    names.forEach((n) => {
+      if (bmps.has(n) || loading.current.has(n) || !byName.get(n)) return;
+      loading.current.add(n);
+      fetch(byName.get(n)!.url)
+        .then((r) => r.blob())
+        .then((b) => createImageBitmap(b, { imageOrientation: "from-image" }))
+        .then((bmp) => setBmps((m) => new Map(m).set(n, bmp)))
+        .catch(() => undefined)
+        .finally(() => loading.current.delete(n));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return bmps;
+}
+
+function SlideCanvas({
+  slide,
+  opts,
+  bmps,
+  font,
+  active,
+  onPick,
+  onPan,
+  label,
+}: {
+  slide: Slide;
+  opts: Opts;
+  bmps: Map<string, Bmp>;
+  font: string;
+  active: number | null;
+  onPick: (cell: number) => void;
+  onPan: (cell: number, dx: number, dy: number) => void;
+  label: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const layout = layoutById(slide.layout);
+  const wide = layout.wide ?? 1;
+  const W = 300 * wide;
+  const H = 375;
+  useEffect(() => {
+    if (!ref.current) return;
+    drawSlide(ref.current, W * 2, H * 2, slide, opts, bmps as never, font);
+    if (active !== null && layout.cells[active]) {
+      const ctx = ref.current.getContext("2d")!;
+      const r = cellRect(layout, layout.cells[active], slide, opts, W * 2, H * 2);
+      ctx.strokeStyle = "#c9a87c";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
+    }
+  }, [slide, opts, bmps, font, active, layout, W]);
+
+  const drag = useRef<{ cell: number; x: number; y: number; moved: boolean } | null>(null);
+  const pt = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    return { x: ((e.clientX - b.left) / b.width) * W * 2, y: ((e.clientY - b.top) / b.height) * H * 2, k: (W * 2) / b.width };
+  };
+  return (
+    <canvas
+      ref={ref}
+      className="ig-canvas"
+      style={{ aspectRatio: `${4 * wide} / 5` }}
+      aria-label={label}
+      onPointerDown={(e) => {
+        const p = pt(e);
+        const c = cellAt(slide, opts, W * 2, H * 2, p.x, p.y);
+        if (c < 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { cell: c, x: e.clientX, y: e.clientY, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        if (!d.moved && Math.hypot(dx, dy) < 4) return;
+        d.moved = true;
+        d.x = e.clientX;
+        d.y = e.clientY;
+        onPan(d.cell, dx * pt(e).k, dy * pt(e).k);
+      }}
+      onPointerUp={() => {
+        const d = drag.current;
+        drag.current = null;
+        if (d && !d.moved) onPick(d.cell);
+      }}
+    />
+  );
+}
+
+export default function CollageTab({ id, title, photos }: { id: string; title: string; photos: Photo[] }) {
+  const lang = useLang();
+  const t = (pl: string, en: string) => tr(lang, pl, en);
+  const byName = useMemo(() => new Map(photos.map((p) => [p.name, p])), [photos]);
+  const storeKey = `lenslie-collage-${id}`;
+  const [sel, setSel] = useState<string[]>([]);
+  const [slides, setSlides] = useState<Slide[]>([]);
+  const [opts, setOpts] = useState<Opts>({ bg: "#ffffff", gap: 12, margin: 0 });
+  const [seed, setSeed] = useState(0);
+  const [act, setAct] = useState<{ s: number; c: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [font, setFont] = useState("Georgia, serif");
+  const loaded = useRef(false);
+  const defText = initials(title);
+
+  // zapis roboczy w przeglądarce
+  useEffect(() => {
+    setFont(coverFont());
+    try {
+      const raw = localStorage.getItem(storeKey);
+      if (raw) {
+        const d = JSON.parse(raw) as { sel: string[]; slides: Slide[]; opts: Opts };
+        const ok = (n: string) => byName.has(n);
+        if (Array.isArray(d.sel)) setSel(d.sel.filter(ok));
+        if (Array.isArray(d.slides)) setSlides(d.slides.filter((s) => s.photos.every(ok)));
+        if (d.opts) setOpts(d.opts);
+      }
+    } catch {
+      /* brak zapisu */
+    }
+    loaded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!loaded.current) return;
+    try {
+      localStorage.setItem(storeKey, JSON.stringify({ sel, slides, opts }));
+    } catch {
+      /* pełna pamięć */
+    }
+  }, [sel, slides, opts, storeKey]);
+
+  const bmps = useBitmaps(sel, byName);
+  const ratio = (n: string) => {
+    const b = bmps.get(n);
+    return b ? b.width / b.height : 0;
+  };
+  const ready = sel.every((n) => bmps.has(n));
+
+  // Po zmianie zaznaczenia: zostawiamy slajdy, które dalej pasują, resztę układamy od nowa
+  useEffect(() => {
+    if (!ready) return;
+    setSlides((old) => {
+      const keep: Slide[] = [];
+      let i = 0;
+      for (const s of old) {
+        const next = sel.slice(i, i + s.photos.length);
+        if (next.length !== s.photos.length || !s.photos.every((n) => next.includes(n))) break;
+        keep.push(s);
+        i += s.photos.length;
+      }
+      if (i === sel.length && keep.length === old.length) return old;
+      return autoBuild(sel, ratio, 0, keep);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel.join("|"), ready]);
+
+  const rebuild = () => {
+    const s = seed + 1;
+    setSeed(s);
+    setAct(null);
+    setSlides(autoBuild(sel, ratio, s));
+  };
+
+  const toggle = (n: string) => {
+    if (act) {
+      // zamiana zdjęcia w wybranej ramce
+      const s = slides[act.s];
+      const layout = layoutById(s.layout);
+      const pi = layout.cells[act.c].p;
+      const old = s.photos[pi];
+      if (old === n) return;
+      setSlides((all) =>
+        all.map((x, k) => ({
+          ...x,
+          photos: x.photos.map((p, j) => (k === act.s && j === pi ? n : p === n ? old : p)),
+          crops: k === act.s ? { ...x.crops, [act.c]: { ox: 0, oy: 0, z: 1 } } : x.crops,
+        })),
+      );
+      // zdjęcie było już w karuzeli – zamienia się miejscami
+      setSel((cur) => cur.map((p) => (p === old ? n : p === n ? old : p)));
+      return;
+    }
+    setSel((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
+  };
+
+  const patch = (i: number, f: (s: Slide) => Slide) => setSlides((all) => all.map((s, k) => (k === i ? f(s) : s)));
+
+  const pan = (si: number, c: number, dx: number, dy: number) => {
+    const s = slides[si];
+    const layout = layoutById(s.layout);
+    const W = 600 * (layout.wide ?? 1);
+    const H = 750;
+    const r = cellRect(layout, layout.cells[c], s, opts, W, H);
+    const b = bmps.get(s.photos[layout.cells[c].p]);
+    if (!b) return;
+    const cr = s.crops?.[c] ?? { ox: 0, oy: 0, z: 1 };
+    const src = coverSrc(b, r, cr);
+    const overX = (b.width - src.sw) * src.scale;
+    const overY = (b.height - src.sh) * src.scale;
+    patch(si, (x) => ({
+      ...x,
+      crops: {
+        ...x.crops,
+        [c]: { ...cr, ox: overX > 1 ? Math.max(-1, Math.min(1, cr.ox - (2 * dx) / overX)) : 0, oy: overY > 1 ? Math.max(-1, Math.min(1, cr.oy - (2 * dy) / overY)) : 0 },
+      },
+    }));
+  };
+
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= slides.length) return;
+    const next = [...slides];
+    [next[i], next[j]] = [next[j], next[i]];
+    setSlides(next);
+    setSel(next.flatMap((s) => s.photos));
+    setAct(null);
+  };
+  const remove = (i: number) => {
+    const next = slides.filter((_, k) => k !== i);
+    setSlides(next);
+    setSel(next.flatMap((s) => s.photos));
+    setAct(null);
+  };
+
+  const slug = title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ł/g, "l")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "kolaz";
+
+  async function render(s: Slide) {
+    const layout = layoutById(s.layout);
+    const wide = layout.wide ?? 1;
+    const big = document.createElement("canvas");
+    drawSlide(big, SLIDE_W * wide, SLIDE_H, { ...s, text: s.text ?? defText }, opts, bmps as never, font);
+    const parts: Blob[] = [];
+    for (let k = 0; k < wide; k++) {
+      const c = document.createElement("canvas");
+      c.width = SLIDE_W;
+      c.height = SLIDE_H;
+      c.getContext("2d")!.drawImage(big, k * SLIDE_W, 0, SLIDE_W, SLIDE_H, 0, 0, SLIDE_W, SLIDE_H);
+      parts.push(await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("jpg"))), "image/jpeg", 0.93)));
+    }
+    return parts;
+  }
+  const save = (blob: Blob, name: string) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  async function downloadAll() {
+    setErr("");
+    setBusy(true);
+    try {
+      const files: { name: string; input: Blob }[] = [];
+      let k = 1;
+      for (const s of slides) for (const b of await render(s)) files.push({ name: `${slug}-${String(k++).padStart(2, "0")}.jpg`, input: b });
+      const { downloadZip } = await import("client-zip");
+      save(await downloadZip(files).blob(), `${slug}-instagram.zip`);
+    } catch {
+      setErr(t("Nie udało się przygotować plików.", "Could not prepare the files."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function downloadOne(i: number) {
+    const parts = await render(slides[i]).catch(() => []);
+    let k = slides.slice(0, i).reduce((a, s) => a + (layoutById(s.layout).wide ?? 1), 0) + 1;
+    for (const b of parts) save(b, `${slug}-${String(k++).padStart(2, "0")}.jpg`);
+  }
+
+  const files = slides.reduce((a, s) => a + (layoutById(s.layout).wide ?? 1), 0);
+  const actSlide = act ? slides[act.s] : null;
+  const actLayout = actSlide ? layoutById(actSlide.layout) : null;
+  const actCell = act && actLayout ? actLayout.cells[act.c] : null;
+
+  return (
+    <div className="ig">
+      <section className="settings-card ig-head">
+        <div className="ig-head-txt">
+          <h2>{t("Kolaże na Instagram", "Instagram collages")}</h2>
+          <p className="hint-inline">
+            {t(
+              "Klikaj zdjęcia poniżej w kolejności, w jakiej mają się pojawić. Karuzela układa się sama (posty 4:5, 1080×1350). Kliknij ramkę, żeby podmienić zdjęcie, przeciągnij, żeby przesunąć kadr.",
+              "Click the photos below in the order you want them. The carousel builds itself (4:5 posts, 1080×1350). Click a frame to swap the photo, drag to move the crop.",
+            )}
+          </p>
+        </div>
+        <div className="ig-opts">
+          <div className="ig-opt">
+            <span>{t("Tło", "Background")}</span>
+            {BG_COLORS.map((b) => (
+              <button key={b.id} type="button" className={opts.bg === b.id ? "ig-chip on" : "ig-chip"} onClick={() => setOpts({ ...opts, bg: b.id })}>
+                <i style={{ background: b.id }} />
+                {lang === "en" ? b.en : b.pl}
+              </button>
+            ))}
+          </div>
+          <div className="ig-opt">
+            <span>{t("Odstępy", "Gaps")}</span>
+            {GAPS.map((g, k) => (
+              <button key={g} type="button" className={opts.gap === g ? "ig-chip on" : "ig-chip"} onClick={() => setOpts({ ...opts, gap: g })}>
+                {[t("Brak", "None"), t("Cienkie", "Thin"), t("Szerokie", "Wide")][k]}
+              </button>
+            ))}
+          </div>
+          <div className="ig-opt">
+            <span>{t("Margines", "Margin")}</span>
+            {MARGINS.map((m, k) => (
+              <button key={m} type="button" className={opts.margin === m ? "ig-chip on" : "ig-chip"} onClick={() => setOpts({ ...opts, margin: m })}>
+                {[t("Brak", "None"), t("Mały", "Small"), t("Duży", "Large")][k]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="ig-actions">
+          <button type="button" className="btn btn-dark" disabled={busy || !slides.length} onClick={downloadAll}>
+            {busy ? t("Przygotowuję…", "Preparing…") : t(`Pobierz karuzelę (${files} plików)`, `Download carousel (${files} files)`)}
+          </button>
+          <button type="button" className="btn btn-ghost btn-small" disabled={sel.length < 2} onClick={rebuild}>
+            {t("Ułóż inaczej", "Shuffle layouts")}
+          </button>
+          {sel.length > 0 && (
+            <button
+              type="button"
+              className="link-quiet st-text"
+              onClick={() => {
+                setSel([]);
+                setSlides([]);
+                setAct(null);
+              }}
+            >
+              {t("Wyczyść", "Clear")}
+            </button>
+          )}
+        </div>
+        {err && <p className="st-err">{err}</p>}
+      </section>
+
+      {sel.length > 0 && (
+        <section className="ig-strip" aria-label={t("Karuzela", "Carousel")}>
+          {!ready && <p className="hint-inline">{t("Wczytuję zdjęcia…", "Loading photos…")}</p>}
+          {ready &&
+            slides.map((s, i) => {
+              const layout = layoutById(s.layout);
+              const same = LAYOUTS.filter((l) => l.n === s.photos.length);
+              const first = slides.slice(0, i).reduce((a, x) => a + (layoutById(x.layout).wide ?? 1), 0) + 1;
+              return (
+                <div key={i} className={layout.wide ? "ig-slide wide" : "ig-slide"}>
+                  <div className="ig-slide-top">
+                    <b>{layout.wide ? `${first}–${first + 1}` : first}</b>
+                    <select value={s.layout} onChange={(e) => (setAct(null), patch(i, (x) => ({ ...x, layout: e.target.value, crops: {}, bw: {}, pos: undefined })))} aria-label={t("Układ", "Layout")}>
+                      {same.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {lang === "en" ? l.en : l.pl}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <SlideCanvas
+                    slide={{ ...s, text: s.text ?? defText }}
+                    opts={opts}
+                    bmps={bmps}
+                    font={font}
+                    active={act?.s === i ? act.c : null}
+                    onPick={(c) => setAct(act?.s === i && act.c === c ? null : { s: i, c })}
+                    onPan={(c, dx, dy) => pan(i, c, dx, dy)}
+                    label={`${t("Slajd", "Slide")} ${first}`}
+                  />
+                  <div className="ig-slide-bar">
+                    <button type="button" aria-label={t("W lewo", "Move left")} disabled={i === 0} onClick={() => move(i, -1)}>
+                      ←
+                    </button>
+                    <button type="button" aria-label={t("W prawo", "Move right")} disabled={i === slides.length - 1} onClick={() => move(i, 1)}>
+                      →
+                    </button>
+                    <button type="button" onClick={() => downloadOne(i)}>
+                      {t("Pobierz", "Download")}
+                    </button>
+                    <button type="button" className="ig-del" onClick={() => remove(i)}>
+                      {t("Usuń", "Remove")}
+                    </button>
+                  </div>
+                  {layout.text !== undefined && (
+                    <input className="ig-text" value={s.text ?? defText} maxLength={40} onChange={(e) => patch(i, (x) => ({ ...x, text: e.target.value }))} placeholder="K | R" aria-label={t("Inicjały", "Initials")} />
+                  )}
+                  {layout.cells.some((c) => c.inset) && (
+                    <div className="ig-pos">
+                      <span>{t("Ramka", "Frame")}</span>
+                      {[
+                        [-1, -1],
+                        [0, -1],
+                        [1, -1],
+                        [-1, 0],
+                        [0, 0],
+                        [1, 0],
+                        [-1, 1],
+                        [0, 1],
+                        [1, 1],
+                      ].map(([x, y]) => (
+                        <button
+                          key={`${x}${y}`}
+                          type="button"
+                          className={(s.pos?.x ?? 0) === x && (s.pos?.y ?? 0) === y ? "on" : ""}
+                          aria-label={t("Pozycja ramki", "Frame position")}
+                          onClick={() => patch(i, (q) => ({ ...q, pos: { x, y } }))}
+                        />
+                      ))}
+                      <label className="ig-check">
+                        <input type="checkbox" checked={!s.bgColor} onChange={(e) => patch(i, (q) => ({ ...q, bgColor: !e.target.checked }))} />
+                        {t("Tło czarno-białe", "B&W background")}
+                      </label>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </section>
+      )}
+
+      {act && actCell && actSlide && (
+        <div className="ig-tools" role="status">
+          <span>{actCell.bg ? t("Tło slajdu", "Slide background") : t("Wybrana ramka", "Selected frame")}</span>
+          {!actCell.bg && (
+            <label className="ig-check">
+              <input type="checkbox" checked={Boolean(actSlide.bw?.[act.c])} onChange={(e) => patch(act.s, (x) => ({ ...x, bw: { ...x.bw, [act.c]: e.target.checked } }))} />
+              {t("Czarno-białe", "Black & white")}
+            </label>
+          )}
+          <label className="ig-zoom">
+            {t("Powiększenie", "Zoom")}
+            <input
+              type="range"
+              min={1}
+              max={2.5}
+              step={0.05}
+              value={actSlide.crops?.[act.c]?.z ?? 1}
+              onChange={(e) => patch(act.s, (x) => ({ ...x, crops: { ...x.crops, [act.c]: { ox: 0, oy: 0, ...x.crops?.[act.c], z: Number(e.target.value) } } }))}
+            />
+          </label>
+          <span className="ig-tip">{t("Kliknij zdjęcie poniżej, żeby je tu wstawić.", "Click a photo below to put it here.")}</span>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setAct(null)}>
+            {t("Gotowe", "Done")}
+          </button>
+        </div>
+      )}
+
+      <section className="settings-card ig-pick">
+        <div className="ig-pick-head">
+          <h3>{t("Zdjęcia z galerii", "Gallery photos")}</h3>
+          <span>{sel.length ? t(`Wybrano ${sel.length}`, `${sel.length} selected`) : t("Kliknij, żeby dodać do karuzeli", "Click to add to the carousel")}</span>
+        </div>
+        <div className="ig-grid">
+          {photos.map((p) => {
+            const k = sel.indexOf(p.name);
+            return (
+              <button key={p.name} type="button" className={k >= 0 ? "ig-ph on" : "ig-ph"} onClick={() => toggle(p.name)} aria-pressed={k >= 0}>
+                <img src={p.url} alt="" loading="lazy" draggable={false} />
+                {k >= 0 && <span className="ig-num">{k + 1}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

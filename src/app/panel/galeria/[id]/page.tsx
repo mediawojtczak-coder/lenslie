@@ -38,6 +38,7 @@ import { stripeAllowed, cardMode } from "@/lib/stripe";
 import { firstFreeAvailable } from "@/lib/first-free";
 import { getConnect } from "@/lib/stripe-connect";
 import AlbumTab from "./AlbumTab";
+import CollageTab from "./CollageTab";
 import { getAlbumProject, getAlbumSub, albumActive, albumAllowed, freeAlbumFor } from "@/lib/albums";
 import { isAdminEmail } from "@/lib/supabase/admin";
 import ProGalleryBar from "./ProGalleryBar";
@@ -141,6 +142,7 @@ export default async function ZarzadzanieGalerii({
     { key: "zdjecia", label: L("Zdjęcia", "Photos"), count: photos.length },
     { key: "wybory", label: meta?.sale?.enabled ? L("Zamówienia klientów", "Client orders") : L("Wybory klientów", "Client selections"), count: selectionCount ?? 0 },
     ...(albumAllowed(user?.email) ? [{ key: "album", label: L("Album", "Album"), count: null }] : []),
+    { key: "kolaze", label: L("Kolaże na Instagram", "Instagram collages"), count: null },
     { key: "sprzedaz", label: L("Sprzedaż zdjęć", "Photo sales"), count: null },
     // odbitki 10×15 – tylko w polskiej wersji
     ...(lang === "pl" ? [{ key: "odbitki", label: "Odbitki 10×15", count: null }] : []),
@@ -275,6 +277,8 @@ export default async function ZarzadzanieGalerii({
               />
             );
           })()
+        ) : tab === "kolaze" ? (
+          <CollageTab id={id} title={gallery.title} photos={photos.map((p) => ({ name: p.name, url: p.webUrl }))} />
         ) : tab === "sprzedaz" ? (
           <>
             <SaleCard id={id} sale={meta?.sale ?? null} watermark={watermarkOn(meta)} hasPayout={hasPayout} card={cardSale ? { ready: cardReady } : null} />
