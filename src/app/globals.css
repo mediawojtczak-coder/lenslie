@@ -3664,6 +3664,17 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   .lux-visual { margin: auto; padding-top: 16px; width: clamp(300px, calc((var(--vh0, 100svh) - 410px) * 1.12), calc(100% - 20px)); max-width: none; }
 }
 html:has(.lux-hero), body:has(.lux-hero) { overflow-x: clip; }
+/* iPhone: ramki laptopa i telefonu z wysokością liczoną od szerokości kontenera (cqw), bez aspect-ratio –
+   WebKit potrafił narysować je dopiero po przewinięciu strony */
+.lux-visual { container-type: inline-size; }
+@supports (height: 1cqw) {
+  .lux-visual .laptop-screen { aspect-ratio: auto; height: calc(86cqw * .625); }
+  .lux-visual .phone { aspect-ratio: auto; height: calc(max(22cqw, 150px) * 19 / 9); }
+  @media (max-width: 760px) {
+    .lux-visual .laptop-screen { height: 62.5cqw; }
+    .lux-visual .phone { height: calc(30cqw * 19 / 9); }
+  }
+}
 
 /* ===== Lenslie Studio – strona umowy dla pary (/umowa) ===== */
 .um { max-width: 680px; margin: 0 auto; padding: 32px 18px 48px; color: var(--ink); }
@@ -4435,11 +4446,11 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .studio-lp-card { padding: 22px 22px 20px; border: 1px solid var(--hair); border-radius: 16px; background: var(--paper, #fff); }
 .studio-lp-card h2 { margin: 0 0 8px; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.3rem; }
 .studio-lp-card p { margin: 0; font-size: .9rem; line-height: 1.6; color: var(--taupe); }
-.home-studio { max-width: 980px; margin: 0 auto 60px; padding: 30px 32px; border-radius: 20px; background: linear-gradient(135deg, rgba(201, 168, 124, .16), rgba(201, 168, 124, .04)); border: 1px solid rgba(201, 168, 124, .35); display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.home-studio { max-width: 980px; margin: 24px auto 60px; padding: 30px 32px; border-radius: 20px; background: linear-gradient(135deg, rgba(201, 168, 124, .16), rgba(201, 168, 124, .04)); border: 1px solid rgba(201, 168, 124, .35); display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .home-studio h2 { margin: 4px 0 6px; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.8rem; }
 .home-studio p { margin: 0; color: var(--taupe); max-width: 560px; line-height: 1.55; }
 .home-studio .sj-kicker { margin: 0; }
-@media (max-width: 640px) { .home-studio { margin: 0 16px 40px; padding: 24px 20px; } }
+@media (max-width: 760px) { .home-studio { margin: 18px 0 40px; padding: 26px 22px; box-shadow: 0 10px 30px rgba(59, 54, 51, .07), 0 1px 3px rgba(59, 54, 51, .04); } }
 
 /* Studio: „Czego brakuje?” */
 .sfb { position: relative; margin-bottom: 18px; border: 1px solid rgba(201, 168, 124, .45); background: linear-gradient(135deg, rgba(201, 168, 124, .12), rgba(201, 168, 124, .02)), var(--card, #fff); }

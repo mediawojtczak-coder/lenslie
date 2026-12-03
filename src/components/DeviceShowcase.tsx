@@ -7,7 +7,7 @@ const TONES = ["", "b", "c", "d", "e"];
 function Shot({ src, i, className = "" }: { src?: string; i: number; className?: string }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={`shot ${className}`} loading="lazy" />
+    <img src={src} alt="" className={`shot ${className}`} decoding="async" />
   ) : (
     <span className={`shot tile ${TONES[i % TONES.length]} ${className}`} />
   );
