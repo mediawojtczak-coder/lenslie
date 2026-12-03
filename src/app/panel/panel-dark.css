@@ -259,3 +259,4 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .ig-ph { background: #221e1b; }
 .ui-dark .ib-push { border-top-color: rgba(255, 255, 255, .08); }
 .ui-dark .pc-kinds { border-top-color: rgba(255, 255, 255, .08); }
+.ui-dark .p-cover-badge { background: linear-gradient(180deg, #d4b588, #bb9764); color: #17130f; }
