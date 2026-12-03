@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ shop: string }> }): Promise<Metadata> {
   const uid = await uidByShop((await params).shop);
-  const brand = uid ? await getUserBrand(uid).catch(() => null) : null;
-  return { title: `Bony podarunkowe${brand?.studioName ? ` – ${brand.studioName}` : ""}`, robots: { index: false, follow: false } };
+  const [brand, shop] = uid ? await Promise.all([getUserBrand(uid).catch(() => null), getShop(uid)]) : [null, null];
+  const en = shop?.lang === "en";
+  return { title: `${en ? "Gift vouchers" : "Bony podarunkowe"}${brand?.studioName ? ` – ${brand.studioName}` : ""}`, robots: { index: false, follow: false } };
 }
 
 // Publiczna strona z bonami podarunkowymi fotografa
@@ -19,10 +20,11 @@ export default async function Bony({ params }: { params: Promise<{ shop: string 
   const uid = await uidByShop(token);
   if (!uid) notFound();
   const [shop, brand, settings] = await Promise.all([getShop(uid), getUserBrand(uid).catch(() => null), getSettings(uid)]);
-  const studio = brand?.studioName || settings?.seller?.name || "Fotograf";
+  const en = shop.lang === "en";
+  const studio = brand?.studioName || settings?.seller?.name || (en ? "Photographer" : "Fotograf");
   const products = shop.products.filter((p) => p.active);
   return (
-    <main className="um vb">
+    <main className="um vb" lang={en ? "en" : "pl"}>
       <header className="um-head">
         {brand?.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -30,17 +32,19 @@ export default async function Bony({ params }: { params: Promise<{ shop: string 
         ) : (
           <p className="um-studio">{studio}</p>
         )}
-        <h1>Bony podarunkowe</h1>
-        <p className="um-sub">{shop.intro || "Podaruj komuś wyjątkowe zdjęcia – bon na sesję to prezent, który zostaje na lata."}</p>
+        <h1>{en ? "Gift vouchers" : "Bony podarunkowe"}</h1>
+        <p className="um-sub">
+          {shop.intro || (en ? "Give someone beautiful photos – a photo session voucher is a gift that lasts for years." : "Podaruj komuś wyjątkowe zdjęcia – bon na sesję to prezent, który zostaje na lata.")}
+        </p>
       </header>
       {products.length === 0 ? (
         <p className="um-note" style={{ textAlign: "center" }}>
-          W tej chwili nie ma dostępnych bonów.
+          {en ? "There are no vouchers available right now." : "W tej chwili nie ma dostępnych bonów."}
         </p>
       ) : (
-        <VoucherOrder shop={token} products={products.map((p) => ({ id: p.id, name: p.name, amount: p.amount, amountLabel: zl(p.amount), description: p.description, months: p.months, theme: p.theme }))} />
+        <VoucherOrder shop={token} products={products.map((p) => ({ id: p.id, name: p.name, amount: p.amount, amountLabel: zl(p.amount, shop.cur), description: p.description, months: p.months, theme: p.theme }))} lang={en ? "en" : "pl"} />
       )}
-      <p className="um-foot">Płatność trafia bezpośrednio do {studio}. Strona przygotowana w Lenslie Studio.</p>
+      <p className="um-foot">{en ? `Your payment goes directly to ${studio}. Page made with Lenslie Studio.` : `Płatność trafia bezpośrednio do ${studio}. Strona przygotowana w Lenslie Studio.`}</p>
     </main>
   );
 }

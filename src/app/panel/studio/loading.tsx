@@ -1,7 +1,7 @@
 // Szkielet Studio – pokazuje się od razu po kliknięciu, zanim serwer przygotuje dane
 export default function StudioLoading() {
   return (
-    <div className="app-body" aria-busy="true" aria-label="Ładowanie Studio…">
+    <div className="app-body" aria-busy="true" aria-label="Lenslie Studio…">
       <aside className="app-side">
         <div className="sk sk-line" style={{ height: 44, borderRadius: 999, marginBottom: 18 }} />
         {Array.from({ length: 7 }, (_, i) => (

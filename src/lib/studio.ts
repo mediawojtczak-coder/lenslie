@@ -11,8 +11,7 @@ import { isAdminEmail } from "@/lib/supabase/admin";
 export const STUDIO_BETA = ["mateuszrachwalski@interia.eu", "fotografiapatrycja.k@gmail.com"];
 // Dostęp do Studio: administrator, testerzy z listy albo fotograf z darmowym miejscem w becie (app_metadata.studio)
 type StudioUser = { email?: string | null; app_metadata?: Record<string, unknown> | null } | null | undefined;
-// Angielska wersja Studio gotowa do pokazywania (pasek „Nowość” i strona /en/studio dla kont EN)
-export const STUDIO_EN_READY = false;
+export { STUDIO_EN_READY } from "@/lib/studio-kinds";
 
 export function studioAllowed(u: StudioUser) {
   const email = u?.email ?? null;

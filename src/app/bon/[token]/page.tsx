@@ -8,59 +8,80 @@ import { getPayout } from "@/lib/sales";
 import PrintButton from "../../umowa/[token]/PrintButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Bon podarunkowy | Lenslie", robots: { index: false, follow: false } };
-
-const plDay = (d: string) => new Date(d).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const v = await voucherByToken((await params).token).catch(() => null);
+  return { title: v?.lang === "en" ? "Gift voucher | Lenslie" : "Bon podarunkowy | Lenslie", robots: { index: false, follow: false } };
+}
 
 // Bon podarunkowy: przed wpłatą – dane do przelewu; po wpłacie – bon do wydruku
 export default async function Bon({ params }: { params: Promise<{ token: string }> }) {
   const v = await voucherByToken((await params).token);
   if (!v) notFound();
   const [brand, settings] = await Promise.all([getUserBrand(v.uid).catch(() => null), getSettings(v.uid)]);
-  const studio = brand?.studioName || settings?.seller?.name || "Fotograf";
+  const en = v.lang === "en";
+  const t = (pl: string, e: string) => (en ? e : pl);
+  const plDay = (d: string) => new Date(d).toLocaleDateString(en ? "en-GB" : "pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
+  const m$ = (n: number) => zl(n, v.cur);
+  const studio = brand?.studioName || settings?.seller?.name || t("Fotograf", "Photographer");
 
   if (v.status === "awaiting" || v.status === "cancelled") {
     const payout = v.status === "awaiting" ? await getPayout(v.uid).catch(() => null) : null;
     const digits = payout?.account?.replace(/\s/g, "") ?? "";
-    const qr = /^\d{26}$/.test(digits)
+    const qr = !en && /^\d{26}$/.test(digits)
       ? await QRCode.toDataURL(`|PL|${digits}|${String(Math.round(v.amount * 100)).padStart(6, "0")}|${(payout?.holder ?? "").slice(0, 20)}|${v.code}|||`, { width: 320, margin: 1, color: { dark: "#3b3633", light: "#ffffff" } }).catch(() => null)
       : null;
     return (
-      <main className="um">
+      <main className="um" lang={en ? "en" : "pl"}>
         <header className="um-head">
           <p className="um-studio">{studio}</p>
-          <h1>{v.status === "cancelled" ? "Zamówienie anulowane" : "Prawie gotowe"}</h1>
+          <h1>{v.status === "cancelled" ? t("Zamówienie anulowane", "Order cancelled") : t("Prawie gotowe", "Almost there")}</h1>
           <p className="um-sub">
-            Bon „{v.name}” · {zl(v.amount)}
-            {v.recipient ? ` · dla: ${v.recipient}` : ""}
+            {en ? `“${v.name}” voucher` : `Bon „${v.name}”`} · {m$(v.amount)}
+            {v.recipient ? ` · ${t("dla", "for")}: ${v.recipient}` : ""}
           </p>
         </header>
         {v.status === "awaiting" && payout && (
           <section className="um-box um-pay">
-            <h2>Wpłata</h2>
-            <p className="um-note">Wpłać kwotę bezpośrednio fotografowi. Gdy potwierdzi wpłatę, dostaniesz mailem gotowy bon ({v.buyer.email}).</p>
+            <h2>{t("Wpłata", "Payment")}</h2>
+            <p className="um-note">
+              {en
+                ? `Please pay the photographer directly. Once they confirm your payment, you'll get the voucher by e-mail (${v.buyer.email}).`
+                : `Wpłać kwotę bezpośrednio fotografowi. Gdy potwierdzi wpłatę, dostaniesz mailem gotowy bon (${v.buyer.email}).`}
+            </p>
             <dl className="um-sum">
               <div>
-                <dt>Kwota</dt>
-                <dd>{zl(v.amount)}</dd>
+                <dt>{t("Kwota", "Amount")}</dt>
+                <dd>{m$(v.amount)}</dd>
               </div>
               {payout.account && (
                 <>
                   <div>
-                    <dt>Odbiorca</dt>
+                    <dt>{t("Odbiorca", "Payee")}</dt>
                     <dd>{payout.holder}</dd>
                   </div>
                   <div>
-                    <dt>Numer konta</dt>
+                    <dt>{t("Numer konta", "Account number / IBAN")}</dt>
                     <dd className="um-mono">{payout.account}</dd>
                   </div>
+                  {en && payout.swift && (
+                    <div>
+                      <dt>SWIFT / BIC</dt>
+                      <dd className="um-mono">{payout.swift}</dd>
+                    </div>
+                  )}
                 </>
               )}
               <div>
-                <dt>Tytuł</dt>
+                <dt>{t("Tytuł", "Reference")}</dt>
                 <dd className="um-mono">{v.code}</dd>
               </div>
-              {payout.blik && (
+              {en && payout.paypal && (
+                <div>
+                  <dt>PayPal</dt>
+                  <dd className="um-mono">{payout.paypal}</dd>
+                </div>
+              )}
+              {!en && payout.blik && (
                 <div>
                   <dt>BLIK na telefon</dt>
                   <dd className="um-mono">{payout.blik}</dd>
@@ -76,13 +97,13 @@ export default async function Bon({ params }: { params: Promise<{ token: string 
             )}
           </section>
         )}
-        <p className="um-foot">Strona przygotowana w Lenslie Studio · lenslie.com</p>
+        <p className="um-foot">{t("Strona przygotowana w Lenslie Studio", "Page made with Lenslie Studio")} · lenslie.com</p>
       </main>
     );
   }
 
   return (
-    <main className="vbp">
+    <main className="vbp" lang={en ? "en" : "pl"}>
       <div className={`vb-print vb-${v.theme}${v.status === "used" ? " used" : ""}`}>
         <div className="vb-frame">
           {brand?.logoUrl ? (
@@ -91,31 +112,39 @@ export default async function Bon({ params }: { params: Promise<{ token: string 
           ) : (
             <p className="vb-studio">{studio}</p>
           )}
-          <p className="vb-kick">Bon podarunkowy</p>
+          <p className="vb-kick">{t("Bon podarunkowy", "Gift voucher")}</p>
           <h1>{v.name}</h1>
-          <p className="vb-amount">{zl(v.amount)}</p>
+          <p className="vb-amount">{m$(v.amount)}</p>
           {v.recipient && (
             <p className="vb-for">
-              dla <b>{v.recipient}</b>
+              {t("dla", "for")} <b>{v.recipient}</b>
             </p>
           )}
-          {v.message && <p className="vb-msg">„{v.message}”</p>}
+          {v.message && <p className="vb-msg">{en ? `“${v.message}”` : `„${v.message}”`}</p>}
           <div className="vb-meta">
             <span>
-              Kod: <b>{v.code}</b>
+              {t("Kod", "Code")}: <b>{v.code}</b>
             </span>
-            {v.validUntil && <span>Ważny do {plDay(v.validUntil)}</span>}
+            {v.validUntil && (
+              <span>
+                {t("Ważny do", "Valid until")} {plDay(v.validUntil)}
+              </span>
+            )}
           </div>
           <p className="vb-how">
-            Aby skorzystać z bonu, skontaktuj się z {studio}
-            {settings?.seller?.phone ? ` (tel. ${settings.seller.phone})` : ""}
-            {settings?.seller?.email ? ` · ${settings.seller.email}` : ""} i podaj kod bonu.
+            {t("Aby skorzystać z bonu, skontaktuj się z", "To use this voucher, contact")} {studio}
+            {settings?.seller?.phone ? ` (${t("tel.", "phone")} ${settings.seller.phone})` : ""}
+            {settings?.seller?.email ? ` · ${settings.seller.email}` : ""} {t("i podaj kod bonu.", "and give the voucher code.")}
           </p>
-          {v.status === "used" && <p className="vb-used">Bon wykorzystany {v.usedAt ? plDay(v.usedAt) : ""}</p>}
+          {v.status === "used" && (
+            <p className="vb-used">
+              {t("Bon wykorzystany", "Voucher redeemed")} {v.usedAt ? plDay(v.usedAt) : ""}
+            </p>
+          )}
         </div>
       </div>
       <p className="um-print">
-        <PrintButton />
+        <PrintButton label={t("Wydrukuj albo zapisz jako PDF", "Print or save as PDF")} />
       </p>
     </main>
   );

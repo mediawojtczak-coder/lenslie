@@ -3,10 +3,14 @@ import { coupleName, type StudioClient } from "@/lib/studio";
 import CalendarTools from "./CalendarTools";
 
 const MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DOW = ["pon", "wt", "śr", "czw", "pt", "sob", "nd"];
+const DOW_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Kalendarz zleceń: miesiąc, kilka zleceń jednego dnia, ostrzeżenie po przekroczeniu limitu
-export default function CalendarView({ clients, month, today, dayLimit, calUrl }: { clients: StudioClient[]; month: string; today: string; dayLimit: number; calUrl: string | null }) {
+export default function CalendarView({ clients, month, today, dayLimit, calUrl, lang = "pl" }: { clients: StudioClient[]; month: string; today: string; dayLimit: number; calUrl: string | null; lang?: "pl" | "en" }) {
+  const en = lang === "en";
+  const t = (pl: string, e: string) => (en ? e : pl);
   const [y, m] = month.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -24,27 +28,32 @@ export default function CalendarView({ clients, month, today, dayLimit, calUrl }
   return (
     <>
       <div className="st-cal-head">
-        <Link href={`/panel/studio?tab=kalendarz&m=${prev}`} className="st-cal-nav" aria-label="Poprzedni miesiąc">
+        <Link href={`/panel/studio?tab=kalendarz&m=${prev}`} className="st-cal-nav" aria-label={t("Poprzedni miesiąc", "Previous month")}>
           ‹
         </Link>
         <h2>
-          {MONTHS[m - 1]} {y}
+          {(en ? MONTHS_EN : MONTHS)[m - 1]} {y}
         </h2>
-        <Link href={`/panel/studio?tab=kalendarz&m=${next}`} className="st-cal-nav" aria-label="Następny miesiąc">
+        <Link href={`/panel/studio?tab=kalendarz&m=${next}`} className="st-cal-nav" aria-label={t("Następny miesiąc", "Next month")}>
           ›
         </Link>
         {month !== today.slice(0, 7) && (
           <Link href="/panel/studio?tab=kalendarz" className="st-text" style={{ marginLeft: 8 }}>
-            Dziś
+            {t("Dziś", "Today")}
           </Link>
         )}
         <span className="st-cal-sum">
-          {inMonth} {inMonth === 1 ? "zlecenie" : inMonth >= 2 && inMonth <= 4 ? "zlecenia" : "zleceń"}
-          {busyDays > 0 && <b> · {busyDays} {busyDays === 1 ? "dzień" : "dni"} ponad limit</b>}
+          {inMonth} {en ? (inMonth === 1 ? "job" : "jobs") : inMonth === 1 ? "zlecenie" : inMonth >= 2 && inMonth <= 4 ? "zlecenia" : "zleceń"}
+          {busyDays > 0 && (
+            <b>
+              {" "}
+              · {busyDays} {en ? `${busyDays === 1 ? "day" : "days"} over the limit` : `${busyDays === 1 ? "dzień" : "dni"} ponad limit`}
+            </b>
+          )}
         </span>
       </div>
       <div className="st-cal">
-        {DOW.map((d) => (
+        {(en ? DOW_EN : DOW).map((d) => (
           <div className="st-cal-dow" key={d}>
             {d}
           </div>
@@ -61,9 +70,9 @@ export default function CalendarView({ clients, month, today, dayLimit, calUrl }
                 {list.length > 1 && <em>{list.length}×</em>}
               </span>
               {list.map((c) => (
-                <Link key={c.id} href={`/panel/studio/${c.id}`} className={`st-cal-job ${c.status === "signed" ? "ok" : c.status === "sent" ? "wait" : "draft"}`} title={`${coupleName(c)} – ${c.kind}${c.place ? `, ${c.place}` : ""}`}>
+                <Link key={c.id} href={`/panel/studio/${c.id}`} className={`st-cal-job ${c.status === "signed" ? "ok" : c.status === "sent" ? "wait" : "draft"}`} title={`${coupleName(c, lang)} – ${c.kind}${c.place ? `, ${c.place}` : ""}`}>
                   {c.time && <i>{c.time}</i>}
-                  {coupleName(c)}
+                  {coupleName(c, lang)}
                 </Link>
               ))}
             </div>
@@ -71,9 +80,9 @@ export default function CalendarView({ clients, month, today, dayLimit, calUrl }
         })}
       </div>
       <p className="st-cal-legend">
-        <span className="st-cal-job ok">podpisana</span>
-        <span className="st-cal-job wait">czeka na podpis</span>
-        <span className="st-cal-job draft">szkic</span>
+        <span className="st-cal-job ok">{t("podpisana", "signed")}</span>
+        <span className="st-cal-job wait">{t("czeka na podpis", "awaiting signature")}</span>
+        <span className="st-cal-job draft">{t("szkic", "draft")}</span>
       </p>
       <CalendarTools dayLimit={dayLimit} calUrl={calUrl} />
     </>

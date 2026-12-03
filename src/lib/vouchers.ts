@@ -1,3 +1,4 @@
+import type { StudioLang, StudioCur } from "@/lib/studio-kinds";
 import { randomBytes } from "crypto";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { r2, BUCKET } from "@/lib/r2";
@@ -7,7 +8,7 @@ import { readJson, writeJson } from "@/lib/studio";
 // Bony podarunkowe fotografa (np. na sesję). Kupujący płaci prosto fotografowi (przelew/BLIK),
 // fotograf potwierdza wpłatę – wtedy kupujący dostaje bon z kodem.
 export type VoucherProduct = { id: string; name: string; amount: number; description: string; months: number; theme: "gold" | "blush" | "ink"; active: boolean };
-export type VoucherShop = { token: string; products: VoucherProduct[]; intro?: string };
+export type VoucherShop = { token: string; products: VoucherProduct[]; intro?: string; lang?: StudioLang; cur?: StudioCur };
 export type VoucherStatus = "awaiting" | "paid" | "used" | "cancelled";
 export type Voucher = {
   id: string;
@@ -27,6 +28,8 @@ export type Voucher = {
   usedAt?: string;
   validUntil?: string; // ustawiane przy potwierdzeniu wpłaty
   months: number;
+  lang?: StudioLang;
+  cur?: StudioCur;
 };
 
 const shopKey = (uid: string) => `studio/${uid}/vouchers/shop.json`;

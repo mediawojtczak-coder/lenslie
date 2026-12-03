@@ -1,6 +1,11 @@
 // Rodzaj uroczystości i usługa – z nich składa się nazwa usługi w umowie
 // Klucze (np. „Ślub”, „zdjecia”) są zapisywane w danych – po angielsku zmieniają się tylko napisy.
 export type StudioLang = "pl" | "en";
+// Angielska wersja Studio włączona dla wszystkich kont EN (pasek „Nowość”, /en/studio, panel, umowy po angielsku).
+// Do tego czasu angielski panel widzi tylko administrator z językiem strony EN (podgląd).
+export const STUDIO_EN_READY = false;
+// Słownik w miejscu użycia: t("po polsku", "in English")
+export const studioT = (lang: StudioLang) => (pl: string, en: string) => (lang === "en" ? en : pl);
 export type Service = "zdjecia" | "film" | "oba";
 export const SERVICES: { id: Service; label: string; en: string }[] = [
   { id: "zdjecia", label: "Zdjęcia", en: "Photos" },

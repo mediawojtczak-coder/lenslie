@@ -1,4 +1,4 @@
-import { STUDIO_EN_READY as STUDIO_EN_READY_ERR } from "@/lib/studio";
+import { STUDIO_EN_READY as STUDIO_EN_READY_ERR } from "@/lib/studio-kinds";
 // Komunikaty błędów Studio, umów i bonów po angielsku (klucz = polski tekst z API)
 const EN: Record<string, string> = {
   "Ankietę wysyłamy po podpisaniu umowy.": "The questionnaire is sent after the contract is signed.",
@@ -83,8 +83,8 @@ const EN: Record<string, string> = {
   "Nie znalazłem treści w tym pliku .docx.": "No text found in this .docx file.",
 };
 
-export function errFor(lang: "pl" | "en") {
+export function errFor(lang: "pl" | "en", decided = false) {
   // angielskie komunikaty dopiero, gdy angielskie Studio jest gotowe (panel jest wtedy też po angielsku)
-  return (pl: string) => (lang === "en" && STUDIO_EN_READY_ERR ? (EN[pl] ?? pl) : pl);
+  return (pl: string) => (lang === "en" && (decided || STUDIO_EN_READY_ERR) ? (EN[pl] ?? pl) : pl);
 }
 export const errEn = (pl: string) => EN[pl] ?? pl;

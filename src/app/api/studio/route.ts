@@ -1,4 +1,5 @@
 import { errFor } from "@/lib/studio-err";
+import { studioLangFor } from "@/lib/studio-lang";
 import { dateLabel, isStudioCur, type StudioCur, type StudioLang } from "@/lib/studio-kinds";
 import { getLang } from "@/lib/lang-server";
 import { isUnlocked } from "@/lib/studio-lock";
@@ -15,7 +16,6 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET } from "@/lib/r2";
 import {
   studioAllowed,
-  STUDIO_EN_READY,
   getClient,
   saveClient,
   deleteClient,
@@ -55,11 +55,10 @@ function cleanSeller(raw: unknown, email: string): Seller {
 
 // Lenslie Studio: klienci, umowy, wpłaty (tylko dla kont z dostępem do Studio)
 export async function POST(req: Request) {
-  const uiLang = await getLang();
-  const E = errFor(uiLang);
-  // angielskie umowy i maile do par dopiero, gdy angielskie Studio jest gotowe
-  const lang: StudioLang = STUDIO_EN_READY ? uiLang : "pl";
   const { user } = await getUser();
+  // angielskie umowy i maile do par: konta EN, gdy angielskie Studio jest włączone (administrator – podgląd)
+  const lang: StudioLang = await studioLangFor(user?.email);
+  const E = errFor(lang, true);
   if (!user || !studioAllowed(user)) return NextResponse.json({ error: E("Brak dostępu.") }, { status: 403 });
   if (!(await isUnlocked(user.id))) return NextResponse.json({ error: E("Studio jest zablokowane – odśwież stronę i podaj PIN albo kod.") }, { status: 423 });
   const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;

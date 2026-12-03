@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
-import { studioAllowed, listClientSummaries, getSettings, coupleName, plDate, zl, paidTotal, deliveryDays, type StudioClient } from "@/lib/studio";
+import { studioAllowed, listClientSummaries, getSettings, coupleName, zl, paidTotal, deliveryDays, dateLabel, type StudioClient } from "@/lib/studio";
+import { studioLangFor } from "@/lib/studio-lang";
+import { studioT, type StudioCur } from "@/lib/studio-kinds";
 import DeliveryBoard, { type DeliveryItem } from "./DeliveryBoard";
 import DisksBoard from "./DisksBoard";
 import CalendarView from "./CalendarView";
@@ -23,17 +25,18 @@ import StudioSettingsForm from "./StudioSettingsForm";
 
 export const dynamic = "force-dynamic";
 
-function contractPill(c: StudioClient) {
-  if (c.external) return <span className="st-pill st-ok">Podpisana poza Lenslie</span>;
-  if (c.status === "signed") return <span className="st-pill st-ok">Podpisana</span>;
-  if (c.status === "sent") return <span className="st-pill st-wait">Wysłana – czeka</span>;
-  return <span className="st-pill st-mute">Szkic</span>;
+type T = (pl: string, en: string) => string;
+function contractPill(c: StudioClient, t: T) {
+  if (c.external) return <span className="st-pill st-ok">{t("Podpisana poza Lenslie", "Signed outside Lenslie")}</span>;
+  if (c.status === "signed") return <span className="st-pill st-ok">{t("Podpisana", "Signed")}</span>;
+  if (c.status === "sent") return <span className="st-pill st-wait">{t("Wysłana – czeka", "Sent – waiting")}</span>;
+  return <span className="st-pill st-mute">{t("Szkic", "Draft")}</span>;
 }
-function payPill(c: StudioClient) {
+function payPill(c: StudioClient, t: T) {
   const paid = paidTotal(c);
-  if (c.price > 0 && paid >= c.price) return <span className="st-pill st-ok">Opłacone w całości</span>;
-  if (c.deposit > 0 && paid >= c.deposit) return <span className="st-pill st-ok">Wpłacono {zl(paid)}</span>;
-  if (c.deposit > 0) return <span className={c.status === "signed" ? "st-pill st-wait" : "st-pill st-mute"}>Zadatek {zl(c.deposit)}</span>;
+  if (c.price > 0 && paid >= c.price) return <span className="st-pill st-ok">{t("Opłacone w całości", "Paid in full")}</span>;
+  if (c.deposit > 0 && paid >= c.deposit) return <span className="st-pill st-ok">{t("Wpłacono", "Paid")} {zl(paid, c.cur)}</span>;
+  if (c.deposit > 0) return <span className={c.status === "signed" ? "st-pill st-wait" : "st-pill st-mute"}>{t("Zadatek", "Deposit")} {zl(c.deposit, c.cur)}</span>;
   return <span className="st-pill st-mute">–</span>;
 }
 
@@ -43,6 +46,11 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   if (!user || !studioAllowed(user)) notFound();
   const { tab, m, klient, opinia } = await searchParams;
   const [clients, settings] = await Promise.all([listClientSummaries(user.id), getSettings(user.id)]);
+  const L = await studioLangFor(user.email);
+  const t = studioT(L);
+  const en = L === "en";
+  const plDate = (d: string) => dateLabel(d, L);
+  const cur: StudioCur = settings?.cur ?? (en ? "EUR" : "PLN");
   const year = String(new Date().getFullYear());
   const signed = clients.filter((c) => c.status === "signed").length;
   const waiting = clients.filter((c) => c.status === "sent").length;
@@ -74,7 +82,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const day = 86400000;
   const toItem = (c: StudioClient): DeliveryItem => {
     const waiting = Math.max(0, Math.round((Date.parse(today) - Date.parse(c.date)) / day));
-    return { id: c.id, name: coupleName(c), kind: c.kind, date: c.date, dateLabel: plDate(c.date), waiting, left: deliveryDays(c) - waiting, disk: c.disk ?? "", deliveredAt: c.deliveredAt };
+    return { id: c.id, name: coupleName(c, L), kind: c.kind, date: c.date, dateLabel: plDate(c.date), waiting, left: deliveryDays(c) - waiting, disk: c.disk ?? "", deliveredAt: c.deliveredAt };
   };
   const toDeliver = past.filter((c) => !c.deliveredAt).map(toItem).sort((a, b) => a.left - b.left || b.waiting - a.waiting);
   const delivered = past
@@ -82,7 +90,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     .sort((a, b) => (b.deliveredAt ?? "").localeCompare(a.deliveredAt ?? ""))
     .slice(0, 15)
     .map((c) => ({ ...toItem(c), waiting: Math.max(0, Math.round((Date.parse(c.deliveredAt!.slice(0, 10)) - Date.parse(c.date)) / day)) }));
-  const daysLabel = daysTo === 0 ? "Dziś" : daysTo === 1 ? "Jutro" : `Za ${daysTo} dni`;
+  const daysLabel = daysTo === 0 ? t("Dziś", "Today") : daysTo === 1 ? t("Jutro", "Tomorrow") : en ? `In ${daysTo} days` : `Za ${daysTo} dni`;
 
   // ekipa: kto jest zajęty którego dnia (do ostrzeżeń przy przypisywaniu)
   const team = (settings?.team ?? []).map((m) => ({ id: m.id, name: m.name, role: m.role }));
@@ -93,7 +101,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     <div className={isPast ? "st-row st-row-crew past" : "st-row st-row-crew"} key={c.id}>
       <span>
         <Link href={`/panel/studio/${c.id}`} className="st-stretch">
-          {coupleName(c)}
+          {coupleName(c, L)}
         </Link>
         <small>
           {c.kind}
@@ -101,8 +109,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         </small>
       </span>
       <span>{c.date ? plDate(c.date) : "–"}</span>
-      {contractPill(c)}
-      {payPill(c)}
+      {contractPill(c, t)}
+      {payPill(c, t)}
       <span className="st-crew-cell">{crewCell(c)}</span>
       <span aria-hidden="true">›</span>
     </div>
@@ -112,41 +120,43 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     <div className="app-body">
       <aside className="app-side">
         <Link href="/panel/studio/nowy" className="btn btn-wide">
-          + Nowa umowa
+          {t("+ Nowa umowa", "+ New contract")}
         </Link>
         <Link href="/panel/studio/nowy?istniejacy=1" className="st-side-add">
-          + Klient z podpisaną umową
+          {t("+ Klient z podpisaną umową", "+ Client with a signed contract")}
         </Link>
         <nav aria-label="Studio">
           <Link href="/panel/studio" className={clientsTab ? "side-link active" : "side-link"}>
-            Klienci
+            {t("Klienci", "Clients")}
           </Link>
           <Link href="/panel/studio?tab=zadania" className={tasksTab ? "side-link active" : "side-link"}>
-            Zadania {openTasks.length > 0 && <span className="st-side-count">{openTasks.length}</span>}
+            {t("Zadania", "Tasks")} {openTasks.length > 0 && <span className="st-side-count">{openTasks.length}</span>}
           </Link>
           <Link href="/panel/studio?tab=kalendarz" className={calTab ? "side-link active" : "side-link"}>
-            Kalendarz
+            {t("Kalendarz", "Calendar")}
           </Link>
           <Link href="/panel/studio?tab=wydanie" className={deliveryTab ? "side-link active" : "side-link"}>
-            Do wydania {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
+            {t("Do wydania", "To deliver")} {toDeliver.length > 0 && <span className="st-side-count">{toDeliver.length}</span>}
           </Link>
-          <Link href="/panel/studio?tab=faktury" className={invoicesTab ? "side-link active" : "side-link"}>
-            Faktury
-          </Link>
+          {!en && (
+            <Link href="/panel/studio?tab=faktury" className={invoicesTab ? "side-link active" : "side-link"}>
+              Faktury
+            </Link>
+          )}
           <Link href="/panel/studio?tab=bony" className={vouchersTab ? "side-link active" : "side-link"}>
-            Bony podarunkowe
+            {t("Bony podarunkowe", "Gift vouchers")}
           </Link>
           <Link href="/panel/studio?tab=dyski" className={disksTab ? "side-link active" : "side-link"}>
-            Dyski
+            {t("Dyski", "Disks")}
           </Link>
           <Link href="/panel/rezerwacje" className="side-link">
-            Rezerwacje sesji
+            {t("Rezerwacje sesji", "Session bookings")}
           </Link>
           <Link href="/panel/studio?tab=ustawienia" className={settingsTab ? "side-link active" : "side-link"}>
-            Dane i umowy
+            {t("Dane i umowy", "Details & contracts")}
           </Link>
           <Link href="/panel/studio?tab=ekipa" className={teamTab ? "side-link active" : "side-link"}>
-            Ekipa
+            {t("Ekipa", "Crew")}
           </Link>
         </nav>
         <LockButton />
@@ -154,7 +164,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       </aside>
       <main className="app-main">
         <div className="app-head">
-          <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : tasksTab ? "Zadania" : teamTab ? "Ekipa" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
+          <h1>{settingsTab ? t("Twoje dane i umowy", "Your details & contracts") : calTab ? t("Kalendarz zleceń", "Job calendar") : vouchersTab ? t("Bony podarunkowe", "Gift vouchers") : invoicesTab ? "Faktury" : tasksTab ? t("Zadania", "Tasks") : teamTab ? t("Ekipa", "Crew") : deliveryTab ? t("Do wydania", "To deliver") : disksTab ? t("Dyski", "Disks") : "Lenslie Studio"}</h1>
         </div>
         <StudioFeedback key={opinia ? "o" : "z"} open={Boolean(opinia)} />
 
@@ -163,10 +173,10 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <div className="st-card" style={{ maxWidth: 560 }}>
             {!settings?.seller?.name && (
               <p className="hint-inline" style={{ marginTop: 0 }}>
-                Zanim wyślesz pierwszą umowę, uzupełnij dane, które pojawią się w umowie jako „Fotograf”. Wpisujesz je tylko raz.
+                {t("Zanim wyślesz pierwszą umowę, uzupełnij dane, które pojawią się w umowie jako „Fotograf”. Wpisujesz je tylko raz.", "Before you send your first contract, fill in the details that will appear in it as “Photographer”. You only do this once.")}
               </p>
             )}
-            <StudioSettingsForm seller={settings?.seller ?? { name: "", address: "", nip: "", email: user.email ?? "", phone: "" }} />
+            <StudioSettingsForm seller={settings?.seller ?? { name: "", address: "", nip: "", email: user.email ?? "", phone: "" }} cur={cur} />
           </div>
           {settings?.seller?.name && <TemplatesManager templates={settings.templates ?? []} />}
           </>
@@ -179,28 +189,28 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                 clients
                   .filter((c) => c.date && c.date >= today && (c.crew ?? []).some((x) => x.memberId === m.id))
                   .sort((a, b) => a.date.localeCompare(b.date))
-                  .map((c) => ({ clientId: c.id, name: coupleName(c), date: c.date, dateLabel: plDate(c.date), role: (c.crew ?? []).find((x) => x.memberId === m.id)?.role })),
+                  .map((c) => ({ clientId: c.id, name: coupleName(c, L), date: c.date, dateLabel: plDate(c.date), role: (c.crew ?? []).find((x) => x.memberId === m.id)?.role })),
               ]),
             )}
           />
         ) : tasksTab ? (
           openTasks.length === 0 ? (
             <div className="st-card st-empty">
-              <p>Nie masz otwartych zadań.</p>
-              <p className="hint-inline">Zadania dodajesz w karcie klienta – są też gotowe „typowe zadania” dla ślubu, filmu i sesji.</p>
+              <p>{t("Nie masz otwartych zadań.", "You have no open tasks.")}</p>
+              <p className="hint-inline">{t("Zadania dodajesz w karcie klienta – są też gotowe „typowe zadania” dla ślubu, filmu i sesji.", "Add tasks on the client page – there are ready-made “typical tasks” for weddings, video and shoots too.")}</p>
             </div>
           ) : (
             <div className="st-list">
               <div className="st-row tk-row head">
-                <span>Zadanie</span>
-                <span>Zlecenie</span>
-                <span>Termin</span>
+                <span>{t("Zadanie", "Task")}</span>
+                <span>{t("Zlecenie", "Job")}</span>
+                <span>{t("Termin", "Due")}</span>
               </div>
               {openTasks.map((t) => (
                 <Link href={`/panel/studio/${t.client.id}`} className={t.due && t.due < today ? "st-row tk-row late" : "st-row tk-row"} key={`${t.client.id}-${t.id}`}>
                   <span>{t.text}</span>
                   <span>
-                    {coupleName(t.client)}
+                    {coupleName(t.client, L)}
                     <small>{t.client.date ? plDate(t.client.date) : ""}</small>
                   </span>
                   <span>{t.due ? plDate(t.due) : "–"}</span>
@@ -208,7 +218,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
               ))}
             </div>
           )
-        ) : invoicesTab ? (
+        ) : invoicesTab && !en ? (
           await (async () => {
             const [list, pc] = await Promise.all([listInvoices(user.id), klient ? getClient(user.id, klient.slice(0, 40)) : Promise.resolve(null)]);
             const inv = settings?.invoices;
@@ -231,7 +241,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                 shopUrl={`${siteUrl()}/bony/${shop.token}`}
                 products={shop.products}
                 vouchers={vouchers.map((v) => ({ id: v.id, name: v.name, amount: v.amount, code: v.code, token: v.token, buyer: v.buyer, recipient: v.recipient, status: v.status, createdAt: v.createdAt, validUntil: v.validUntil, usedAt: v.usedAt }))}
-                payoutOk={Boolean(payout?.account || payout?.blik)}
+                payoutOk={Boolean(payout?.account || payout?.blik || payout?.paypal)}
+                cur={cur}
               />
             );
           })()
@@ -242,38 +253,39 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             today={today}
             dayLimit={settings?.dayLimit ?? 1}
             calUrl={settings?.calToken ? `${siteUrl()}/api/studio/kalendarz/${settings.calToken}.ics` : null}
+            lang={L}
           />
         ) : deliveryTab ? (
           <DeliveryBoard items={toDeliver} done={delivered} disks={[...disks].sort((a, b) => b.freeGb - a.freeGb).map((d) => ({ id: d.id, name: d.name, free: fmtGb(d.freeGb) }))} />
         ) : disksTab ? (
-          <DisksBoard disks={disks} clients={clients.map((c) => ({ id: c.id, name: coupleName(c), dateLabel: c.date ? plDate(c.date) : "", disk: c.disk ?? "" }))} />
+          <DisksBoard disks={disks} clients={clients.map((c) => ({ id: c.id, name: coupleName(c, L), dateLabel: c.date ? plDate(c.date) : "", disk: c.disk ?? "" }))} />
         ) : (
           <>
             <div className="st-tiles">
               <div className="st-tile">
                 <b>{clients.filter((c) => c.date.startsWith(year) || c.createdAt.startsWith(year)).length}</b>
-                <span>klientów w {year}</span>
+                <span>{en ? `clients in ${year}` : `klientów w ${year}`}</span>
               </div>
               <div className="st-tile">
                 <b>{signed}</b>
-                <span>podpisanych umów</span>
+                <span>{t("podpisanych umów", "signed contracts")}</span>
               </div>
               <div className="st-tile">
-                <b>{zl(paid)}</b>
-                <span>wpłat od klientów</span>
+                <b>{zl(paid, cur)}</b>
+                <span>{t("wpłat od klientów", "paid by clients")}</span>
               </div>
               <div className="st-tile">
                 <b>{waiting}</b>
-                <span>czeka na podpis</span>
+                <span>{t("czeka na podpis", "awaiting signature")}</span>
               </div>
             </div>
 
             {clients.length === 0 ? (
               <div className="st-card st-empty">
-                <p>Nie masz jeszcze klientów w Studio.</p>
-                <p className="hint-inline">Przygotuj pierwszą umowę – para podpisze ją palcem na telefonie, a Ty zobaczysz tu jej status i wpłaty.</p>
+                <p>{t("Nie masz jeszcze klientów w Studio.", "You don't have any clients in Studio yet.")}</p>
+                <p className="hint-inline">{t("Przygotuj pierwszą umowę – para podpisze ją palcem na telefonie, a Ty zobaczysz tu jej status i wpłaty.", "Prepare your first contract – your clients sign it with a finger on their phone, and you'll see its status and payments here.")}</p>
                 <Link href="/panel/studio/nowy" className="st-btn">
-                  + Nowa umowa
+                  {t("+ Nowa umowa", "+ New contract")}
                 </Link>
               </div>
             ) : (
@@ -281,14 +293,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                 {next && (
                   <div className="st-next">
                     <div className="st-next-when">
-                      <span className="st-next-kicker">Najbliższe zlecenie</span>
+                      <span className="st-next-kicker">{t("Najbliższe zlecenie", "Next job")}</span>
                       <b>{daysLabel}</b>
                       <small>{plDate(next.date)}</small>
                     </div>
                     <div className="st-next-main">
                       <h2>
                         <Link href={`/panel/studio/${next.id}`} className="st-stretch">
-                          {coupleName(next)}
+                          {coupleName(next, L)}
                         </Link>
                       </h2>
                       <p>
@@ -297,14 +309,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                         {next.hours ? ` · ${next.hours}` : ""}
                       </p>
                       <div className="st-next-pills">
-                        {contractPill(next)}
-                        {payPill(next)}
-                        {next.price - paidTotal(next) > 0 && <span className="st-next-left">Do dopłaty {zl(Math.round((next.price - paidTotal(next)) * 100) / 100)}</span>}
+                        {contractPill(next, t)}
+                        {payPill(next, t)}
+                        {next.price - paidTotal(next) > 0 && <span className="st-next-left">{t("Do dopłaty", "Balance due")} {zl(Math.round((next.price - paidTotal(next)) * 100) / 100, next.cur)}</span>}
                       </div>
                     </div>
                     {team.length > 0 && (
                       <div className="st-next-crew">
-                        <span>Ekipa</span>
+                        <span>{t("Ekipa", "Crew")}</span>
                         {crewCell(next)}
                       </div>
                     )}
@@ -314,15 +326,15 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
                 {(rest.length > 0 || past.length > 0) && (
                   <div className="st-list">
                     <div className="st-row st-row-crew head">
-                      <span>{next ? "Kolejne zlecenia" : "Klient"}</span>
-                      <span>Data</span>
-                      <span>Umowa</span>
-                      <span>Płatności</span>
-                      <span>Ekipa</span>
+                      <span>{next ? t("Kolejne zlecenia", "Upcoming jobs") : t("Klient", "Client")}</span>
+                      <span>{t("Data", "Date")}</span>
+                      <span>{t("Umowa", "Contract")}</span>
+                      <span>{t("Płatności", "Payments")}</span>
+                      <span>{t("Ekipa", "Crew")}</span>
                       <span />
                     </div>
                     {rest.map((c) => row(c))}
-                    {past.length > 0 && <div className="st-sep">Minione</div>}
+                    {past.length > 0 && <div className="st-sep">{t("Minione", "Past")}</div>}
                     {past.map((c) => row(c, true))}
                   </div>
                 )}

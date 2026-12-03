@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStudioLang } from "@/components/StudioLangProvider";
 
 type M = { id: string; name: string; role: string };
 type Slot = { memberId: string; role?: string; notifiedAt?: string };
@@ -10,6 +11,8 @@ const ini = (n: string) => n.split(" ").map((x) => x[0]).slice(0, 2).join("").to
 // Szybkie przypisywanie ekipy z listy zleceń: kółka z inicjałami + „+” z wyborem osoby
 export default function CrewPicker({ clientId, team, crew, busyIds }: { clientId: string; team: M[]; crew: Slot[]; busyIds: string[] }) {
   const router = useRouter();
+  const en = useStudioLang() === "en";
+  const t = (pl: string, e: string) => (en ? e : pl);
   const [busy, setBusy] = useState(false);
   const save = async (next: Slot[]) => {
     setBusy(true);
@@ -28,21 +31,21 @@ export default function CrewPicker({ clientId, team, crew, busyIds }: { clientId
           type="button"
           className="cp-av"
           disabled={busy}
-          title={`${m!.name} – ${s.role || m!.role}. Kliknij, aby odpiąć.`}
-          onClick={() => confirm(`Odpiąć ${m!.name} od tego zlecenia?`) && save(crew.filter((x) => x.memberId !== s.memberId))}
+          title={`${m!.name} – ${s.role || m!.role}. ${t("Kliknij, aby odpiąć.", "Click to remove.")}`}
+          onClick={() => confirm(en ? `Remove ${m!.name} from this job?` : `Odpiąć ${m!.name} od tego zlecenia?`) && save(crew.filter((x) => x.memberId !== s.memberId))}
         >
           {ini(m!.name)}
         </button>
       ))}
       {free.length > 0 && (
-        <label className="cp-add" title="Przypisz osobę z ekipy">
+        <label className="cp-add" title={t("Przypisz osobę z ekipy", "Assign a crew member")}>
           +
-          <select value="" disabled={busy} onChange={(e) => e.target.value && save([...crew, { memberId: e.target.value }])} aria-label="Przypisz osobę z ekipy">
-            <option value="">Przypisz z ekipy…</option>
+          <select value="" disabled={busy} onChange={(e) => e.target.value && save([...crew, { memberId: e.target.value }])} aria-label={t("Przypisz osobę z ekipy", "Assign a crew member")}>
+            <option value="">{t("Przypisz z ekipy…", "Assign from crew…")}</option>
             {free.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} – {m.role}
-                {busyIds.includes(m.id) ? " (zajęty tego dnia)" : ""}
+                {busyIds.includes(m.id) ? t(" (zajęty tego dnia)", " (busy that day)") : ""}
               </option>
             ))}
           </select>

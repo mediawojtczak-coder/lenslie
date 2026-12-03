@@ -3,33 +3,41 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStudioLang } from "@/components/StudioLangProvider";
 
 type M = { id: string; name: string; role: string; phone?: string; email?: string; rate?: string };
 type Job = { clientId: string; name: string; date: string; dateLabel: string; role?: string };
 const ROLES = ["Drugi fotograf", "Operator / kamerzysta", "Asystent", "Montażysta", "Retuszer", "Selekcja zdjęć"];
+const ROLES_EN = ["Second shooter", "Videographer", "Assistant", "Video editor", "Retoucher", "Photo culling"];
+const useT = () => {
+  const en = useStudioLang() === "en";
+  return { en, t: (pl: string, e: string) => (en ? e : pl) };
+};
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch("/api/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-  return ((await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null) ?? { error: "Brak połączenia." };
+  return ((await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null) ?? { error: "Brak połączenia. / No connection." };
 }
 
 function MemberForm({ m, onDone }: { m?: M; onDone: () => void }) {
   const router = useRouter();
-  const [f, setF] = useState({ name: m?.name ?? "", role: m?.role ?? ROLES[0], phone: m?.phone ?? "", email: m?.email ?? "", rate: m?.rate ?? "" });
+  const { en, t } = useT();
+  const roles = en ? ROLES_EN : ROLES;
+  const [f, setF] = useState({ name: m?.name ?? "", role: m?.role ?? roles[0], phone: m?.phone ?? "", email: m?.email ?? "", rate: m?.rate ?? "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   return (
     <div className="st-form vb-pform">
       <div className="st-two">
         <div>
-          <label>Imię i nazwisko</label>
+          <label>{t("Imię i nazwisko", "Full name")}</label>
           <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} />
         </div>
         <div>
-          <label>Rola</label>
+          <label>{t("Rola", "Role")}</label>
           <input value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} list="team-roles" maxLength={60} />
           <datalist id="team-roles">
-            {ROLES.map((r) => (
+            {roles.map((r) => (
               <option key={r} value={r} />
             ))}
           </datalist>
@@ -37,7 +45,7 @@ function MemberForm({ m, onDone }: { m?: M; onDone: () => void }) {
       </div>
       <div className="st-three">
         <div>
-          <label>Telefon</label>
+          <label>{t("Telefon", "Phone")}</label>
           <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" />
         </div>
         <div>
@@ -45,8 +53,8 @@ function MemberForm({ m, onDone }: { m?: M; onDone: () => void }) {
           <input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} type="email" />
         </div>
         <div>
-          <label>Stawka (dla Ciebie)</label>
-          <input value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder="np. 800 zł / ślub" />
+          <label>{t("Stawka (dla Ciebie)", "Rate (only for you)")}</label>
+          <input value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder={t("np. 800 zł / ślub", "e.g. £300 / wedding")} />
         </div>
       </div>
       <div className="st-actions">
@@ -59,28 +67,28 @@ function MemberForm({ m, onDone }: { m?: M; onDone: () => void }) {
             setErr("");
             const d = await post({ action: "team-save", memberId: m?.id, member: f });
             setBusy(false);
-            if (!d.ok) return setErr(d.error ?? "Nie udało się zapisać.");
+            if (!d.ok) return setErr(d.error ?? t("Nie udało się zapisać.", "Couldn't save."));
             onDone();
             router.refresh();
           }}
         >
-          {busy ? "Chwila…" : m ? "Zapisz" : "Dodaj osobę"}
+          {busy ? t("Chwila…", "One moment…") : m ? t("Zapisz", "Save") : t("Dodaj osobę", "Add person")}
         </button>
         <button type="button" className="st-text" onClick={onDone}>
-          Anuluj
+          {t("Anuluj", "Cancel")}
         </button>
         {m && (
           <button
             type="button"
             className="st-del"
             onClick={async () => {
-              if (!confirm(`Usunąć ${m.name} z ekipy? Zniknie też z przypisanych zleceń.`)) return;
+              if (!confirm(en ? `Remove ${m.name} from your crew? They'll also be removed from assigned jobs.` : `Usunąć ${m.name} z ekipy? Zniknie też z przypisanych zleceń.`)) return;
               await post({ action: "team-delete", memberId: m.id });
               onDone();
               router.refresh();
             }}
           >
-            Usuń z ekipy
+            {t("Usuń z ekipy", "Remove from crew")}
           </button>
         )}
       </div>
@@ -92,10 +100,14 @@ function MemberForm({ m, onDone }: { m?: M; onDone: () => void }) {
 // Zakładka Ekipa: osoby współpracujące i ich najbliższe zlecenia
 export default function TeamBoard({ team, jobs }: { team: M[]; jobs: Record<string, Job[]> }) {
   const [edit, setEdit] = useState<string | null>(team.length ? null : "new");
+  const { t } = useT();
   return (
     <>
       <p className="hint-inline" style={{ marginTop: 0, maxWidth: 720 }}>
-        Dodaj osoby, z którymi pracujesz – drugiego fotografa, operatora, asystenta. Przypiszesz je do zlecenia w karcie klienta, a Lenslie ostrzeże, gdy ktoś ma już tego dnia inne zlecenie, i wyśle mu szczegóły mailem. Ekipa nie ma dostępu do Twojego Studio.
+        {t(
+          "Dodaj osoby, z którymi pracujesz – drugiego fotografa, operatora, asystenta. Przypiszesz je do zlecenia w karcie klienta, a Lenslie ostrzeże, gdy ktoś ma już tego dnia inne zlecenie, i wyśle mu szczegóły mailem. Ekipa nie ma dostępu do Twojego Studio.",
+          "Add the people you work with – a second shooter, videographer, assistant. Assign them to a job on the client page; Lenslie warns you when someone already has another job that day and e-mails them the details. Your crew has no access to your Studio.",
+        )}
       </p>
       <div className="tm-grid">
         {team.map((m) =>
@@ -112,7 +124,7 @@ export default function TeamBoard({ team, jobs }: { team: M[]; jobs: Record<stri
                   <small>{m.role}</small>
                 </span>
                 <button type="button" className="st-text" onClick={() => setEdit(m.id)}>
-                  Edytuj
+                  {t("Edytuj", "Edit")}
                 </button>
               </div>
               <p className="tm-contact">
@@ -133,7 +145,7 @@ export default function TeamBoard({ team, jobs }: { team: M[]; jobs: Record<stri
                 </ul>
               ) : (
                 <p className="hint-inline" style={{ margin: 0 }}>
-                  Brak nadchodzących zleceń.
+                  {t("Brak nadchodzących zleceń.", "No upcoming jobs.")}
                 </p>
               )}
             </div>
@@ -143,12 +155,12 @@ export default function TeamBoard({ team, jobs }: { team: M[]; jobs: Record<stri
       <div className="st-card" style={{ maxWidth: 720, marginTop: 14 }}>
         {edit === "new" ? (
           <>
-            <h2>Nowa osoba w ekipie</h2>
+            <h2>{t("Nowa osoba w ekipie", "New crew member")}</h2>
             <MemberForm onDone={() => setEdit(null)} />
           </>
         ) : (
           <button type="button" className="st-btn ghost" onClick={() => setEdit("new")}>
-            + Dodaj osobę do ekipy
+            {t("+ Dodaj osobę do ekipy", "+ Add a crew member")}
           </button>
         )}
       </div>

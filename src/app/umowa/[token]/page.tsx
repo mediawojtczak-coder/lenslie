@@ -175,14 +175,26 @@ export default async function Umowa({ params }: { params: Promise<{ token: strin
                   <dd>{payout.holder}</dd>
                 </div>
                 <div>
-                  <dt>{t("Numer konta", "Account number")}</dt>
+                  <dt>{t("Numer konta", "Account number / IBAN")}</dt>
                   <dd className="um-mono">{payout.account}</dd>
                 </div>
+                {en && payout.swift && (
+                  <div>
+                    <dt>SWIFT / BIC</dt>
+                    <dd className="um-mono">{payout.swift}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>{t("Tytuł", "Reference")}</dt>
                   <dd>{title}</dd>
                 </div>
               </>
+            )}
+            {en && payout.paypal && (
+              <div>
+                <dt>PayPal</dt>
+                <dd className="um-mono">{payout.paypal}</dd>
+              </div>
             )}
             {payout.blik && !en && (
               <div>

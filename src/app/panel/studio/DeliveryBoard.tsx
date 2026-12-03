@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStudioLang } from "@/components/StudioLangProvider";
 
 export type DeliveryItem = {
   id: string;
@@ -16,11 +17,13 @@ export type DeliveryItem = {
   deliveredAt?: string;
 };
 
-const dni = (n: number) => (n === 1 ? "1 dzień" : `${n} dni`);
 
 // Zlecenia do wydania: ile czekają, ile zostało do terminu i na którym dysku leżą
 export default function DeliveryBoard({ items, done, disks }: { items: DeliveryItem[]; done: DeliveryItem[]; disks: { id: string; name: string; free: string }[] }) {
   const router = useRouter();
+  const en = useStudioLang() === "en";
+  const t = (pl: string, e: string) => (en ? e : pl);
+  const dni = (n: number) => (en ? (n === 1 ? "1 day" : `${n} days`) : n === 1 ? "1 dzień" : `${n} dni`);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
 
@@ -30,7 +33,7 @@ export default function DeliveryBoard({ items, done, disks }: { items: DeliveryI
     const res = await fetch("/api/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delivery", id, ...extra }) }).catch(() => null);
     const d = (await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
     setBusy("");
-    if (!d?.ok) return setErr(d?.error ?? "Nie udało się zapisać.");
+    if (!d?.ok) return setErr(d?.error ?? t("Nie udało się zapisać.", "Couldn't save."));
     router.refresh();
   }
 
@@ -42,35 +45,40 @@ export default function DeliveryBoard({ items, done, disks }: { items: DeliveryI
       <div className="st-tiles">
         <div className="st-tile">
           <b>{items.length}</b>
-          <span>czeka na wydanie</span>
+          <span>{t("czeka na wydanie", "waiting for delivery")}</span>
         </div>
         <div className="st-tile">
           <b className={late ? "st-late-num" : ""}>{late}</b>
-          <span>po terminie</span>
+          <span>{t("po terminie", "overdue")}</span>
         </div>
         <div className="st-tile">
           <b>{soon}</b>
-          <span>termin w ciągu 7 dni</span>
+          <span>{t("termin w ciągu 7 dni", "due within 7 days")}</span>
         </div>
         <div className="st-tile">
           <b>{items.length ? Math.max(...items.map((x) => x.waiting)) : 0}</b>
-          <span>dni czeka najdłuższe</span>
+          <span>{t("dni czeka najdłuższe", "days – longest wait")}</span>
         </div>
       </div>
 
 
       {items.length === 0 ? (
         <div className="st-card st-empty">
-          <p>Wszystko wydane – nic nie czeka. 🎉</p>
-          <p className="hint-inline">Zlecenie pojawi się tu samo dzień po dacie uroczystości i zniknie, gdy oznaczysz je jako wydane albo wyślesz parze link do galerii.</p>
+          <p>{t("Wszystko wydane – nic nie czeka. 🎉", "Everything's delivered – nothing waiting. 🎉")}</p>
+          <p className="hint-inline">
+            {t(
+              "Zlecenie pojawi się tu samo dzień po dacie uroczystości i zniknie, gdy oznaczysz je jako wydane albo wyślesz parze link do galerii.",
+              "A job appears here automatically the day after the event and disappears once you mark it delivered or send your clients the gallery link.",
+            )}
+          </p>
         </div>
       ) : (
         <div className="st-list">
           <div className="st-row st-drow head">
-            <span>Zlecenie</span>
-            <span>Czeka</span>
-            <span>Termin oddania</span>
-            <span>Dysk</span>
+            <span>{t("Zlecenie", "Job")}</span>
+            <span>{t("Czeka", "Waiting")}</span>
+            <span>{t("Termin oddania", "Delivery due")}</span>
+            <span>{t("Dysk", "Disk")}</span>
             <span />
           </div>
           {items.map((x) => (
@@ -84,28 +92,28 @@ export default function DeliveryBoard({ items, done, disks }: { items: DeliveryI
                 </small>
               </span>
               <span className="st-wait-days">
-                <b>{x.waiting}</b> {x.waiting === 1 ? "dzień" : "dni"}
+                <b>{x.waiting}</b> {en ? (x.waiting === 1 ? "day" : "days") : x.waiting === 1 ? "dzień" : "dni"}
               </span>
               <span>
                 {x.left < 0 ? (
-                  <span className="st-pill st-late">Po terminie {dni(-x.left)}</span>
+                  <span className="st-pill st-late">{en ? `${dni(-x.left)} overdue` : `Po terminie ${dni(-x.left)}`}</span>
                 ) : x.left <= 7 ? (
-                  <span className="st-pill st-wait">Zostało {dni(x.left)}</span>
+                  <span className="st-pill st-wait">{en ? `${dni(x.left)} left` : `Zostało ${dni(x.left)}`}</span>
                 ) : (
-                  <span className="st-pill st-mute">Zostało {dni(x.left)}</span>
+                  <span className="st-pill st-mute">{en ? `${dni(x.left)} left` : `Zostało ${dni(x.left)}`}</span>
                 )}
               </span>
               <span>
                 {disks.length === 0 ? (
                   <Link href="/panel/studio?tab=dyski" className="st-text">
-                    Dodaj dyski
+                    {t("Dodaj dyski", "Add disks")}
                   </Link>
                 ) : (
-                  <select className="st-disk" value={disks.some((d) => d.id === x.disk) ? x.disk : ""} disabled={busy === x.id} onChange={(e) => call(x.id, { disk: e.target.value })} aria-label={`Dysk: ${x.name}`}>
-                    <option value="">– wybierz dysk –</option>
+                  <select className="st-disk" value={disks.some((d) => d.id === x.disk) ? x.disk : ""} disabled={busy === x.id} onChange={(e) => call(x.id, { disk: e.target.value })} aria-label={`${t("Dysk", "Disk")}: ${x.name}`}>
+                    <option value="">{t("– wybierz dysk –", "– choose a disk –")}</option>
                     {disks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} ({d.free} wolne)
+                        {d.name} ({d.free} {t("wolne", "free")})
                       </option>
                     ))}
                   </select>
@@ -113,7 +121,7 @@ export default function DeliveryBoard({ items, done, disks }: { items: DeliveryI
               </span>
               <span>
                 <button type="button" className="st-btn st-btn-sm" disabled={busy === x.id} onClick={() => call(x.id, { delivered: true })}>
-                  {busy === x.id ? "…" : "Wydane ✓"}
+                  {busy === x.id ? "…" : t("Wydane ✓", "Delivered ✓")}
                 </button>
               </span>
             </div>
@@ -124,7 +132,9 @@ export default function DeliveryBoard({ items, done, disks }: { items: DeliveryI
 
       {done.length > 0 && (
         <details className="st-done">
-          <summary>Ostatnio wydane ({done.length})</summary>
+          <summary>
+            {t("Ostatnio wydane", "Recently delivered")} ({done.length})
+          </summary>
           <div className="st-list">
             {done.map((x) => (
               <div className="st-row st-drow past" key={x.id}>
@@ -136,12 +146,12 @@ export default function DeliveryBoard({ items, done, disks }: { items: DeliveryI
                     {x.kind} · {x.dateLabel}
                   </small>
                 </span>
-                <span>po {dni(x.waiting)}</span>
-                <span>{x.deliveredAt ? `wydane ${new Date(x.deliveredAt).toLocaleDateString("pl-PL", { day: "numeric", month: "short", timeZone: "Europe/Warsaw" })}` : ""}</span>
+                <span>{en ? `after ${dni(x.waiting)}` : `po ${dni(x.waiting)}`}</span>
+                <span>{x.deliveredAt ? `${t("wydane", "delivered")} ${new Date(x.deliveredAt).toLocaleDateString(en ? "en-GB" : "pl-PL", { day: "numeric", month: "short", timeZone: "Europe/Warsaw" })}` : ""}</span>
                 <span>{disks.find((d) => d.id === x.disk)?.name ?? "–"}</span>
                 <span>
                   <button type="button" className="st-text" disabled={busy === x.id} onClick={() => call(x.id, { delivered: false })}>
-                    Cofnij
+                    {t("Cofnij", "Undo")}
                   </button>
                 </span>
               </div>

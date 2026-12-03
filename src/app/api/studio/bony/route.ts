@@ -7,6 +7,7 @@ import { studioAllowed, getSettings, zl } from "@/lib/studio";
 import { getShop, saveShop, getVoucher, saveVoucher, deleteVoucher, newToken, type VoucherProduct } from "@/lib/vouchers";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { getUserBrand } from "@/lib/profiles";
+import { studioLangFor } from "@/lib/studio-lang";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
     const name = str(p.name, 80);
     if (!name) return NextResponse.json({ error: E("Podaj nazwę bonu.") }, { status: 400 });
     if (!(amount >= 10 && amount <= 50000)) return NextResponse.json({ error: E("Podaj kwotę bonu (od 10 zł).") }, { status: 400 });
+
     const theme = p.theme === "blush" || p.theme === "ink" ? p.theme : "gold";
     const prod: VoucherProduct = {
       id: str(p.id, 30) || newToken(6),
@@ -39,6 +41,10 @@ export async function POST(req: Request) {
       active: p.active !== false,
     };
     const i = shop.products.findIndex((x) => x.id === prod.id);
+    // język i waluta strony z bonami = język panelu Studio i waluta z ustawień (w chwili zapisu bonu)
+    const L = await studioLangFor(user.email);
+    shop.lang = L;
+    shop.cur = (await getSettings(user.id))?.cur ?? (L === "en" ? "EUR" : "PLN");
     if (i >= 0) shop.products[i] = prod;
     else {
       if (shop.products.length >= 20) return NextResponse.json({ error: E("Za dużo rodzajów bonów.") }, { status: 400 });
@@ -88,7 +94,27 @@ export async function POST(req: Request) {
     if (becamePaid || (action === "resend" && v.status === "paid")) {
       const settings = await getSettings(user.id);
       const brand = await getUserBrand(user.id).catch(() => null);
-      const from = brand?.studioName || settings?.seller?.name || "Twój fotograf";
+      const en = v.lang === "en";
+      const from = brand?.studioName || settings?.seller?.name || (en ? "Your photographer" : "Twój fotograf");
+      if (en) {
+        await sendEmail({
+          to: v.buyer.email,
+          subject: `Your gift voucher – ${from}`,
+          fromName: `${from} via Lenslie`,
+          replyTo: settings?.seller?.email || user.email || undefined,
+          html: emailLayout(
+            "Your gift voucher is ready 🎁",
+            [
+              `Thank you! Your payment has arrived and the “${v.name}” voucher worth ${zl(v.amount, v.cur)}${v.recipient ? ` for ${v.recipient}` : ""} is ready.`,
+              `Voucher code: ${v.code}. Valid until ${new Date(v.validUntil!).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`,
+              "Open the link to print it or save it as a PDF to give as a gift.",
+            ],
+            { label: "View and print the voucher", url: `${siteUrl()}/bon/${v.token}` },
+            "en",
+          ),
+        }).catch(() => undefined);
+        return NextResponse.json({ ok: true });
+      }
       await sendEmail({
         to: v.buyer.email,
         subject: `Twój bon podarunkowy – ${from}`,
@@ -97,7 +123,7 @@ export async function POST(req: Request) {
         html: emailLayout(
           "Bon podarunkowy gotowy 🎁",
           [
-            `Dziękujemy! Wpłata dotarła, a bon „${v.name}” o wartości ${zl(v.amount)}${v.recipient ? ` dla: ${v.recipient}` : ""} jest gotowy.`,
+            `Dziękujemy! Wpłata dotarła, a bon „${v.name}” o wartości ${zl(v.amount, v.cur)}${v.recipient ? ` dla: ${v.recipient}` : ""} jest gotowy.`,
             `Kod bonu: ${v.code}. Ważny do ${new Date(v.validUntil!).toLocaleDateString("pl-PL")}.`,
             "Pod linkiem możesz go wydrukować albo zapisać jako PDF i podarować.",
           ],

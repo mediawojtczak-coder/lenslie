@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useStudioLang } from "@/components/StudioLangProvider";
 
 // Ręczne zablokowanie Studio (np. przed odejściem od komputera)
 export default function LockButton() {
   const router = useRouter();
+  const en = useStudioLang() === "en";
   return (
     <button
       type="button"
@@ -14,7 +16,7 @@ export default function LockButton() {
         router.refresh();
       }}
     >
-      🔒 Zablokuj Studio
+      🔒 {en ? "Lock Studio" : "Zablokuj Studio"}
     </button>
   );
 }

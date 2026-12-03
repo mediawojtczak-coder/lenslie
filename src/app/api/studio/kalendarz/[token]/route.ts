@@ -25,7 +25,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   if (!uid) return new Response("Nie znaleziono kalendarza.", { status: 404 });
   const clients = await listClients(uid);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lenslie//Studio//PL", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Lenslie Studio – zlecenia", "X-WR-TIMEZONE:Europe/Warsaw"];
+  // kalendarz po angielsku, gdy większość zleceń jest angielska (fotograf z wersji EN)
+  const en = clients.filter((c) => c.lang === "en").length > clients.length / 2;
+  const lines = en
+    ? ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lenslie//Studio//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Lenslie Studio – jobs"]
+    : ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lenslie//Studio//PL", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Lenslie Studio – zlecenia", "X-WR-TIMEZONE:Europe/Warsaw"];
   for (const c of clients) {
     if (!c.date) continue;
     const d = c.date.replace(/-/g, "");
@@ -33,14 +37,25 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     if (c.time && /^\d{1,2}:\d{2}$/.test(c.time)) {
       const [h, m] = c.time.split(":");
       const hh = h.padStart(2, "0");
-      lines.push(`DTSTART;TZID=Europe/Warsaw:${d}T${hh}${m}00`, `DTEND;TZID=Europe/Warsaw:${d}T${String(Math.min(23, Number(hh) + 8)).padStart(2, "0")}${m}00`);
+      const end = `${d}T${String(Math.min(23, Number(hh) + 8)).padStart(2, "0")}${m}00`;
+      // zlecenia angielskie: czas lokalny telefonu (fotograf może być w innej strefie niż Polska)
+      if (c.lang === "en") lines.push(`DTSTART:${d}T${hh}${m}00`, `DTEND:${end}`);
+      else lines.push(`DTSTART;TZID=Europe/Warsaw:${d}T${hh}${m}00`, `DTEND;TZID=Europe/Warsaw:${end}`);
     } else {
       const next = new Date(Date.parse(c.date) + 86400000).toISOString().slice(0, 10).replace(/-/g, "");
       lines.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next}`);
     }
-    lines.push(fold(`SUMMARY:${esc(`${coupleName(c)} – ${c.kind}`)}`));
+    lines.push(fold(`SUMMARY:${esc(`${coupleName(c, c.lang === "en" ? "en" : "pl")} – ${c.kind}`)}`));
     if (c.place) lines.push(fold(`LOCATION:${esc(c.place)}`));
-    const desc = [c.hours && `Zakres: ${c.hours}`, c.phone && `Tel.: ${c.phone}`, c.email && `E-mail: ${c.email}`, c.status === "signed" ? "Umowa podpisana" : c.status === "sent" ? "Umowa wysłana – czeka na podpis" : "Umowa – szkic"].filter(Boolean).join("\n");
+    const ce = c.lang === "en";
+    const desc = [
+      c.hours && `${ce ? "Coverage" : "Zakres"}: ${c.hours}`,
+      c.phone && `${ce ? "Phone" : "Tel."}: ${c.phone}`,
+      c.email && `E-mail: ${c.email}`,
+      c.status === "signed" ? (ce ? "Contract signed" : "Umowa podpisana") : c.status === "sent" ? (ce ? "Contract sent – awaiting signature" : "Umowa wysłana – czeka na podpis") : ce ? "Contract – draft" : "Umowa – szkic",
+    ]
+      .filter(Boolean)
+      .join("\n");
     lines.push(fold(`DESCRIPTION:${esc(desc)}`), "END:VEVENT");
   }
   lines.push("END:VCALENDAR");

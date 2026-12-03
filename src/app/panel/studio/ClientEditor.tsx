@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, type Service } from "@/lib/studio-kinds";
+import { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, occasionLabel, serviceLabel, type Service, type StudioCur } from "@/lib/studio-kinds";
+import { useStudioLang } from "@/components/StudioLangProvider";
 
 export type EditorData = {
   id?: string;
@@ -52,6 +53,16 @@ export const EMPTY: EditorData = {
   extras: "",
   notes: "",
 };
+// Puste zlecenie w wersji angielskiej (te same pola, angielskie wartości domyślne)
+export const EMPTY_EN: EditorData = {
+  ...EMPTY,
+  kind: "Wedding photography",
+  hours: "from getting ready to the evening reception",
+  balanceDue: "within 7 days after the wedding",
+  delivery: "within 60 days of the wedding",
+  gallery: galleryDefault("zdjecia", "en"),
+};
+const CUR_SIGN: Record<StudioCur, string> = { PLN: "zł", EUR: "€", GBP: "£", USD: "$" };
 
 
 // Formularz klienta i umowy z podglądem na żywo (umowa układa się z szablonu)
@@ -63,7 +74,9 @@ export default function ClientEditor({
   templates,
   dayJobs,
   dayLimit,
+  cur = "PLN",
 }: {
+  cur?: StudioCur;
   initial: EditorData;
   locked?: boolean;
   templates?: { id: string; name: string; service?: Service }[]; // własne umowy fotografa (na zdjęcia / film / oba)
@@ -72,6 +85,9 @@ export default function ClientEditor({
   imported?: boolean; // dodawanie klienta z umową podpisaną wcześniej poza Lenslie
   external?: { signedOn: string; fileName?: string } | null; // zapisany klient z taką umową
 }) {
+  const lang = useStudioLang();
+  const en = lang === "en";
+  const t = (pl: string, e: string) => (en ? e : pl);
   const outside = Boolean(imported || external);
   const [signedOn, setSignedOn] = useState(
     new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }),
@@ -103,10 +119,10 @@ export default function ClientEditor({
   const setKindPart = (next: { occasion?: string; service?: Service }) => {
     const o = next.occasion ?? occasion;
     const sv = next.service ?? service;
-    const gallery = d.gallery === galleryDefault(service) || d.gallery === EMPTY_GALLERY_FILM ? galleryDefault(sv) : d.gallery;
+    const gallery = d.gallery === galleryDefault(service, lang) || d.gallery === EMPTY_GALLERY_FILM || d.gallery === galleryDefault(service) ? galleryDefault(sv, lang) : d.gallery;
     // umowa idzie za usługą: Twoja umowa na tę usługę albo szablon Lenslie
     const tpl = sv !== service ? (templates?.find((t) => t.service === sv)?.id ?? "") : d.templateId;
-    setD({ ...d, occasion: o, service: sv, kind: kindFor(o, sv), gallery, templateId: tpl });
+    setD({ ...d, occasion: o, service: sv, kind: kindFor(o, sv, lang), gallery, templateId: tpl });
   };
 
   // podgląd umowy odświeża się chwilę po zmianie pól (gdy treść nie jest edytowana ręcznie)
@@ -145,15 +161,15 @@ export default function ClientEditor({
     };
     const u = await call("file-url", { size: f.size });
     if (!u?.ok || !u.url)
-      throw new Error(u?.error ?? "Nie udało się wgrać PDF.");
+      throw new Error(u?.error ?? t("Nie udało się wgrać PDF.", "Couldn't upload the PDF."));
     const put = await fetch(u.url, {
       method: "PUT",
       headers: { "Content-Type": "application/pdf" },
       body: f,
     }).catch(() => null);
-    if (!put?.ok) throw new Error("Nie udało się wgrać PDF.");
+    if (!put?.ok) throw new Error(t("Nie udało się wgrać PDF.", "Couldn't upload the PDF."));
     const done = await call("file-done", { name: f.name });
-    if (!done?.ok) throw new Error(done?.error ?? "Nie udało się wgrać PDF.");
+    if (!done?.ok) throw new Error(done?.error ?? t("Nie udało się wgrać PDF.", "Couldn't upload the PDF."));
   }
 
   async function save(then?: "send") {
@@ -178,7 +194,7 @@ export default function ClientEditor({
     } | null;
     if (!j?.ok || !j.id) {
       setBusy(false);
-      return setErr(j?.error ?? "Nie udało się zapisać.");
+      return setErr(j?.error ?? t("Nie udało się zapisać.", "Couldn't save."));
     }
     if (file && outside) {
       try {
@@ -186,7 +202,9 @@ export default function ClientEditor({
       } catch (e) {
         setBusy(false);
         setErr(
-          `Klient zapisany, ale ${e instanceof Error ? e.message.toLowerCase() : "PDF się nie wgrał."}`,
+          en
+            ? `Client saved, but ${e instanceof Error ? e.message.charAt(0).toLowerCase() + e.message.slice(1) : "the PDF didn't upload."}`
+            : `Klient zapisany, ale ${e instanceof Error ? e.message.toLowerCase() : "PDF się nie wgrał."}`,
         );
         if (!d.id) router.replace(`/panel/studio/${j.id}`);
         return;
@@ -205,13 +223,13 @@ export default function ClientEditor({
       } | null;
       if (!k?.ok) {
         setBusy(false);
-        setErr(k?.error ?? "Zapisano, ale nie udało się wysłać.");
+        setErr(k?.error ?? t("Zapisano, ale nie udało się wysłać.", "Saved, but sending failed."));
         if (!d.id) router.replace(`/panel/studio/${j.id}`);
         return;
       }
     }
     setBusy(false);
-    setMsg(then === "send" ? "Umowa wysłana do pary." : "Zapisano.");
+    setMsg(then === "send" ? t("Umowa wysłana do pary.", "Contract sent to your clients.") : t("Zapisano.", "Saved."));
     if (!d.id) router.replace(`/panel/studio/${j.id}`);
     else router.refresh();
   }
@@ -219,32 +237,32 @@ export default function ClientEditor({
   return (
     <div className="st-grid">
       <div className="st-card st-form">
-        <h2>Para i wydarzenie</h2>
+        <h2>{t("Para i wydarzenie", "Clients & event")}</h2>
         <div className="st-two">
           <div>
-            <label htmlFor="c-a">Panna młoda</label>
+            <label htmlFor="c-a">{t("Panna młoda", "Client 1 (e.g. bride)")}</label>
             <input
               id="c-a"
               value={d.nameA}
               onChange={set("nameA")}
               disabled={locked}
-              placeholder="Imię i nazwisko"
+              placeholder={t("Imię i nazwisko", "Full name")}
             />
           </div>
           <div>
-            <label htmlFor="c-b">Pan młody</label>
+            <label htmlFor="c-b">{t("Pan młody", "Client 2 (e.g. groom)")}</label>
             <input
               id="c-b"
               value={d.nameB}
               onChange={set("nameB")}
               disabled={locked}
-              placeholder="Imię i nazwisko"
+              placeholder={t("Imię i nazwisko", "Full name")}
             />
           </div>
         </div>
         <div className="st-two">
           <div>
-            <label htmlFor="c-e">E-mail pary</label>
+            <label htmlFor="c-e">{t("E-mail pary", "Clients' e-mail")}</label>
             <input
               id="c-e"
               type="email"
@@ -254,7 +272,7 @@ export default function ClientEditor({
             />
           </div>
           <div>
-            <label htmlFor="c-p">Telefon</label>
+            <label htmlFor="c-p">{t("Telefon", "Phone")}</label>
             <input
               id="c-p"
               value={d.phone}
@@ -266,19 +284,21 @@ export default function ClientEditor({
         </div>
         <div className="st-two">
           <div>
-            <label htmlFor="c-k">Rodzaj uroczystości</label>
+            <label htmlFor="c-k">{t("Rodzaj uroczystości", "Occasion")}</label>
             <select id="c-k" value={occasion} onChange={(e) => setKindPart({ occasion: e.target.value })} disabled={locked}>
               {OCCASIONS.map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>
+                  {occasionLabel(k, lang)}
+                </option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="c-s">Usługa</label>
+            <label htmlFor="c-s">{t("Usługa", "Service")}</label>
             <select id="c-s" value={service} onChange={(e) => setKindPart({ service: e.target.value as Service })} disabled={locked}>
               {SERVICES.map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.label}
+                  {serviceLabel(x.id, lang)}
                 </option>
               ))}
             </select>
@@ -286,22 +306,22 @@ export default function ClientEditor({
         </div>
         <div className="st-three">
           <div>
-            <label htmlFor="c-d">Data</label>
+            <label htmlFor="c-d">{t("Data", "Date")}</label>
             <input id="c-d" type="date" value={d.date} onChange={set("date")} disabled={locked} />
           </div>
           <div>
-            <label htmlFor="c-t">Godzina</label>
+            <label htmlFor="c-t">{t("Godzina", "Start time")}</label>
             <input id="c-t" type="time" value={d.time ?? ""} onChange={set("time")} disabled={locked} />
           </div>
           <div>
-            <label htmlFor="c-pl">Miejscowość</label>
+            <label htmlFor="c-pl">{t("Miejscowość", "Town / venue")}</label>
             <input id="c-pl" value={d.place} onChange={set("place")} disabled={locked} />
           </div>
         </div>
         {sameDay.length > 0 && (
           <p className={sameDay.length >= (dayLimit ?? 1) ? "st-day-warn hot" : "st-day-warn"}>
-            {sameDay.length >= (dayLimit ?? 1) ? "Uwaga: " : ""}
-            tego dnia masz już {sameDay.length === 1 ? "zlecenie" : `${sameDay.length} zlecenia`}:{" "}
+            {sameDay.length >= (dayLimit ?? 1) ? t("Uwaga: ", "Heads up: ") : ""}
+            {en ? `you already have ${sameDay.length === 1 ? "a job" : `${sameDay.length} jobs`} on this day:` : `tego dnia masz już ${sameDay.length === 1 ? "zlecenie" : `${sameDay.length} zlecenia`}:`}{" "}
             {sameDay.map((j, i) => (
               <span key={j.id}>
                 {i > 0 && ", "}
@@ -311,11 +331,16 @@ export default function ClientEditor({
                 {j.time ? ` (${j.time})` : ""}
               </span>
             ))}
-            . {sameDay.length >= (dayLimit ?? 1) ? `To będzie ${sameDay.length + 1}. zlecenie tego dnia – upewnij się, że zdążysz.` : "Możesz dodać kolejne."}
+            .{" "}
+            {sameDay.length >= (dayLimit ?? 1)
+              ? en
+                ? `This will be job no. ${sameDay.length + 1} that day – make sure you have time.`
+                : `To będzie ${sameDay.length + 1}. zlecenie tego dnia – upewnij się, że zdążysz.`
+              : t("Możesz dodać kolejne.", "You can add another one.")}
           </p>
         )}
         <label htmlFor="c-h">
-          {service === "film" ? "Zakres nagrania" : service === "oba" ? "Zakres realizacji" : "Zakres zdjęć"}
+          {service === "film" ? t("Zakres nagrania", "Video coverage") : service === "oba" ? t("Zakres realizacji", "Coverage") : t("Zakres zdjęć", "Photo coverage")}
         </label>
         <input
           id="c-h"
@@ -324,10 +349,10 @@ export default function ClientEditor({
           disabled={locked}
         />
 
-        <h2 style={{ marginTop: 22 }}>Cena i płatności</h2>
+        <h2 style={{ marginTop: 22 }}>{t("Cena i płatności", "Price & payments")}</h2>
         <div className="st-two">
           <div>
-            <label htmlFor="c-pr">Cena (zł)</label>
+            <label htmlFor="c-pr">{t("Cena", "Price")} ({CUR_SIGN[cur]})</label>
             <input
               id="c-pr"
               value={d.price}
@@ -337,7 +362,7 @@ export default function ClientEditor({
             />
           </div>
           <div>
-            <label htmlFor="c-dep">Zadatek (zł)</label>
+            <label htmlFor="c-dep">{t("Zadatek", "Deposit")} ({CUR_SIGN[cur]})</label>
             <input
               id="c-dep"
               value={d.deposit}
@@ -347,7 +372,7 @@ export default function ClientEditor({
             />
           </div>
         </div>
-        <label htmlFor="c-bd">Termin dopłaty</label>
+        <label htmlFor="c-bd">{t("Termin dopłaty", "Balance due")}</label>
         <input
           id="c-bd"
           value={d.balanceDue}
@@ -355,15 +380,15 @@ export default function ClientEditor({
           disabled={locked}
         />
 
-        <h2 style={{ marginTop: 22 }}>Zdjęcia</h2>
-        <label htmlFor="c-dl">Termin oddania</label>
+        <h2 style={{ marginTop: 22 }}>{t("Zdjęcia", "Delivery")}</h2>
+        <label htmlFor="c-dl">{t("Termin oddania", "Delivery time")}</label>
         <input
           id="c-dl"
           value={d.delivery}
           onChange={set("delivery")}
           disabled={locked}
         />
-        <label htmlFor="c-g">Forma przekazania</label>
+        <label htmlFor="c-g">{t("Forma przekazania", "How you deliver")}</label>
         <textarea
           id="c-g"
           value={d.gallery}
@@ -371,18 +396,16 @@ export default function ClientEditor({
           disabled={locked}
         />
         <label htmlFor="c-x">
-          {outside
-            ? "Dodatkowe ustalenia"
-            : "Dodatkowe ustalenia (trafią do umowy)"}
+          {outside ? t("Dodatkowe ustalenia", "Additional terms") : t("Dodatkowe ustalenia (trafią do umowy)", "Additional terms (added to the contract)")}
         </label>
         <textarea
           id="c-x"
           value={d.extras}
           onChange={set("extras")}
           disabled={locked}
-          placeholder="np. album 30×30 cm, 60 zdjęć; dojazd w cenie do 50 km"
+          placeholder={t("np. album 30×30 cm, 60 zdjęć; dojazd w cenie do 50 km", "e.g. 30×30 cm album, 60 photos; travel included up to 30 miles")}
         />
-        <label htmlFor="c-n">Notatki tylko dla Ciebie</label>
+        <label htmlFor="c-n">{t("Notatki tylko dla Ciebie", "Private notes (only for you)")}</label>
         <textarea
           id="c-n"
           value={d.notes}
@@ -399,7 +422,7 @@ export default function ClientEditor({
                 disabled={busy}
                 onClick={() => save()}
               >
-                {busy ? "Chwila…" : imported ? "Dodaj klienta" : "Zapisz"}
+                {busy ? t("Chwila…", "One moment…") : imported ? t("Dodaj klienta", "Add client") : t("Zapisz", "Save")}
               </button>
             ) : (
               <>
@@ -409,7 +432,7 @@ export default function ClientEditor({
                   disabled={busy}
                   onClick={() => save()}
                 >
-                  Zapisz
+                  {t("Zapisz", "Save")}
                 </button>
                 <button
                   type="button"
@@ -417,7 +440,7 @@ export default function ClientEditor({
                   disabled={busy}
                   onClick={() => save("send")}
                 >
-                  {busy ? "Chwila…" : "Wyślij do podpisu"}
+                  {busy ? t("Chwila…", "One moment…") : t("Wyślij do podpisu", "Send for signature")}
                 </button>
               </>
             )}
@@ -429,18 +452,19 @@ export default function ClientEditor({
 
       {outside ? (
         <div className="st-card st-form st-outside">
-          <h2>Umowa podpisana poza Lenslie</h2>
+          <h2>{t("Umowa podpisana poza Lenslie", "Contract signed outside Lenslie")}</h2>
           <p
             className="hint-inline"
             style={{ marginTop: 0, whiteSpace: "normal" }}
           >
-            Para podpisała już umowę wcześniej, np. na papierze. Lenslie nie
-            wysyła jej do podpisu – możesz tylko dołączyć skan albo PDF, żeby
-            mieć wszystko w jednym miejscu.
+            {t(
+              "Para podpisała już umowę wcześniej, np. na papierze. Lenslie nie wysyła jej do podpisu – możesz tylko dołączyć skan albo PDF, żeby mieć wszystko w jednym miejscu.",
+              "Your clients have already signed a contract, e.g. on paper. Lenslie won't send it for signature – you can attach a scan or PDF to keep everything in one place.",
+            )}
           </p>
           {imported ? (
             <>
-              <label htmlFor="c-so">Data podpisania umowy</label>
+              <label htmlFor="c-so">{t("Data podpisania umowy", "Date signed")}</label>
               <input
                 id="c-so"
                 type="date"
@@ -450,9 +474,9 @@ export default function ClientEditor({
             </>
           ) : (
             <p style={{ margin: "0 0 12px" }}>
-              Podpisana{" "}
+              {t("Podpisana", "Signed")}{" "}
               {external?.signedOn
-                ? new Date(external.signedOn).toLocaleDateString("pl-PL", {
+                ? new Date(external.signedOn).toLocaleDateString(en ? "en-GB" : "pl-PL", {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
@@ -468,14 +492,12 @@ export default function ClientEditor({
                 rel="noreferrer"
                 className="st-btn ghost"
               >
-                Zobacz umowę (PDF)
+                {t("Zobacz umowę (PDF)", "View contract (PDF)")}
               </a>
             </p>
           )}
           <label htmlFor="c-pdf">
-            {external?.fileName
-              ? "Podmień PDF umowy"
-              : "PDF albo skan umowy (nieobowiązkowo)"}
+            {external?.fileName ? t("Podmień PDF umowy", "Replace contract PDF") : t("PDF albo skan umowy (nieobowiązkowo)", "PDF or scan of the contract (optional)")}
           </label>
           <input
             id="c-pdf"
@@ -485,7 +507,7 @@ export default function ClientEditor({
           />
           {file && !imported && (
             <p className="hint-inline" style={{ margin: "6px 0 0" }}>
-              Kliknij „Zapisz”, żeby wgrać plik.
+              {t("Kliknij „Zapisz”, żeby wgrać plik.", "Click “Save” to upload the file.")}
             </p>
           )}
           {imported && (
@@ -504,7 +526,7 @@ export default function ClientEditor({
                 onChange={(e) => setDepositPaid(e.target.checked)}
                 style={{ width: "auto", margin: 0 }}
               />{" "}
-              Zadatek już wpłacony (wpiszę go jako wpłatę)
+              {t("Zadatek już wpłacony (wpiszę go jako wpłatę)", "Deposit already paid (record it as a payment)")}
             </label>
           )}
         </div>
@@ -517,12 +539,12 @@ export default function ClientEditor({
             >
               {templates && templates.length > 0 && !edit && (
                 <span className="st-tpl-pick">
-                  <label htmlFor="c-tpl">Umowa:</label>{" "}
+                  <label htmlFor="c-tpl">{t("Umowa:", "Contract:")}</label>{" "}
                   <select id="c-tpl" value={d.templateId ?? ""} onChange={set("templateId")}>
-                    <option value="">Szablon Lenslie</option>
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        Twoja umowa: {SERVICES.find((x) => x.id === t.service)?.label.toLowerCase() ?? t.name}
+                    <option value="">{t("Szablon Lenslie", "Lenslie template")}</option>
+                    {templates.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {t("Twoja umowa:", "Your contract:")} {x.service ? serviceLabel(x.service, lang).toLowerCase() : x.name}
                       </option>
                     ))}
                   </select>
@@ -530,26 +552,24 @@ export default function ClientEditor({
               )}
               {edit ? (
                 <>
-                  Edytujesz treść ręcznie – zmiany pól po lewej nie zmienią już
-                  umowy.{" "}
+                  {t("Edytujesz treść ręcznie – zmiany pól po lewej nie zmienią już umowy.", "You're editing the text by hand – changes to the fields on the left won't update the contract any more.")}{" "}
                   <button
                     type="button"
                     className="st-text"
                     onClick={() => setEdit(false)}
                   >
-                    Wróć do szablonu
+                    {t("Wróć do szablonu", "Back to the template")}
                   </button>
                 </>
               ) : (
                 <>
-                  Umowa układa się sama z szablonu. To wzór – sprawdź go przed
-                  wysłaniem.{" "}
+                  {t("Umowa układa się sama z szablonu. To wzór – sprawdź go przed wysłaniem.", "The contract builds itself from the template. It's a sample – check it before sending.")}{" "}
                   <button
                     type="button"
                     className="st-text"
                     onClick={() => setEdit(true)}
                   >
-                    Edytuj treść
+                    {t("Edytuj treść", "Edit the text")}
                   </button>
                 </>
               )}
@@ -559,7 +579,7 @@ export default function ClientEditor({
             <textarea
               value={preview}
               onChange={(e) => setPreview(e.target.value)}
-              aria-label="Treść umowy"
+              aria-label={t("Treść umowy", "Contract text")}
             />
           ) : (
             preview || "…"

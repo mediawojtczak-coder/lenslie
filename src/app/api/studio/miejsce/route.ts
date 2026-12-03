@@ -6,6 +6,7 @@ import { claimSeat, getSeats, usedSeats, STUDIO_SEATS } from "@/lib/studio-seats
 import { notifyAdmins } from "@/lib/email";
 import { inbox } from "@/lib/inbox";
 import { promoEvent } from "@/lib/studio-promo";
+import { studioLangFor } from "@/lib/studio-lang";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,13 @@ export async function POST() {
     const r = await claimSeat(user.id, user.email);
     if (r === "ok") {
       // powitanie w dzwoneczku (i na telefonie, jeśli fotograf włączył powiadomienia)
-      await inbox(user.id, {
+      const en = (await studioLangFor(user.email)) === "en";
+      await inbox(user.id, en ? {
+        kind: "info",
+        title: "Welcome to Lenslie Studio! What's missing?",
+        text: "We're building Studio together with photographers. Tell us what's missing or awkward – every message goes straight to the team. Help us during the beta and you'll get a free year, and the most active users get lifetime access.",
+        url: "/panel/studio?opinia=1",
+      } : {
         kind: "info",
         title: "Witaj w Lenslie Studio! Czego Ci brakuje?",
         text: "Studio tworzymy razem z fotografami. Napisz nam, czego brakuje albo co jest niewygodne – każda wiadomość trafia prosto do zespołu. Za pomoc w becie dostaniesz rok abonamentu za darmo, a najbardziej aktywni – dostęp dożywotnio.",

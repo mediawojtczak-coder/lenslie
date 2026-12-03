@@ -1,3 +1,4 @@
+import { STUDIO_EN_READY } from "@/lib/studio-kinds";
 import Link from "next/link";
 import ModeSwitch from "./ModeSwitch";
 import InboxBell from "./InboxBell";
@@ -67,7 +68,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <img src="/icon-192.png" alt="" width={28} height={28} className="wordmark-ico" />
           Lenslie
         </Link>
-        <ModeSwitch />
+        <ModeSwitch show={lang !== "en" || STUDIO_EN_READY || isAdminEmail(user.email)} />
 
         <form className="app-search" action="/panel" role="search">
           <label htmlFor="q" className="sr-only">{t("Szukaj galerii", "Search galleries")}</label>
