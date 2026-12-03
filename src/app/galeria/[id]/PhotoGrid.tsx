@@ -173,6 +173,11 @@ export default function PhotoGrid({
   }, [favs]);
   const [who, setWho] = useState<string | null>(favorites?.name ?? null);
   const [onlyFavs, setOnlyFavs] = useState(false);
+  // Gotowe zdjęcia klienta (udostępnione + gratisy) – osobna zakładka, żeby nie szukać ich w całej sesji
+  const ready = useMemo(() => new Set([...(sale?.done ?? []), ...(sale?.bonus ?? [])]), [sale?.done, sale?.bonus]);
+  const [view, setView] = useState<"ready" | "all">(ready.size > 0 ? "ready" : "all");
+  const readyView = view === "ready" && ready.size > 0 && !adding;
+  const totalPhotos = useMemo(() => groups.reduce((n, g) => n + g.photos.length, 0), [groups]);
   // Pasek ulubionych pokazujemy dopiero przy zdjęciach, nie na okładce
   // Pasek ulubionych chowamy na okładce samą klasą na <html> – bez przerysowywania całej siatki w trakcie przewijania
   const pastCover = true;
@@ -209,9 +214,9 @@ export default function PhotoGrid({
     () =>
       groups.map((g) => ({
         ...g,
-        photos: g.photos.filter((p) => (!onlyFavs || favs.has(p.name)) && (!faceSet || faceSet.has(p.name))),
+        photos: g.photos.filter((p) => (!onlyFavs || favs.has(p.name)) && (!readyView || ready.has(p.name)) && (!faceSet || faceSet.has(p.name))),
       })),
-    [groups, onlyFavs, favs, faceSet],
+    [groups, onlyFavs, favs, faceSet, readyView, ready],
   );
   const all = useMemo(() => shownGroups.flatMap((g) => g.photos), [shownGroups]);
   const [open, setOpen] = useState<number | null>(null);
@@ -545,15 +550,13 @@ export default function PhotoGrid({
                 <p>{t.readyLead(sale.delivered.length)}</p>
               </div>
               <div className="sale-card-actions">
-                <button type="button" className="as-link" onClick={() => setOnlyFavs((v) => !v)}>
-                  {onlyFavs ? t.showAll : t.showMine}
-                </button>
                 <DownloadAll items={sale.delivered} zipName={`${zipBase}-moje-zdjecia.zip`} label={t.downloadMine} lang={lang} />
                 <button
                   type="button"
                   className="btn btn-ghost"
                   onClick={() => {
                     setOnlyFavs(false);
+                    setView("all");
                     setAdding(true);
                   }}
                 >
@@ -604,6 +607,35 @@ export default function PhotoGrid({
             </div>
           )}
         </section>
+      )}
+
+      {sale && ready.size > 0 && !adding && !printMode && (
+        <div className="ready-tabs" role="tablist" aria-label={lang === "en" ? "Photos" : "Zdjęcia"}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={readyView}
+            className={readyView ? "on" : undefined}
+            onClick={() => {
+              setOnlyFavs(false);
+              setView("ready");
+            }}
+          >
+            {t.readyTab} <span>{ready.size}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!readyView}
+            className={!readyView ? "on" : undefined}
+            onClick={() => {
+              setOnlyFavs(false);
+              setView("all");
+            }}
+          >
+            {t.allTab} <span>{totalPhotos}</span>
+          </button>
+        </div>
       )}
 
       {onlyFavs && all.length === 0 && <p className="notice">{L.none}</p>}

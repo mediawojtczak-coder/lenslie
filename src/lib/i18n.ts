@@ -134,6 +134,8 @@ export const T = {
     readyLead: (n: number) => `${photosPl(n)} w pełnej rozdzielczości, bez znaku wodnego.`,
     downloadMine: "Pobierz moje zdjęcia",
     showMine: "Pokaż moje",
+    readyTab: "Twoje gotowe zdjęcia",
+    allTab: "Cała sesja",
     addMore: "Domów zdjęcia",
     addTitle: "Domów kolejne zdjęcia",
     addLead: (price: string, free: boolean) =>
@@ -268,6 +270,8 @@ export const T = {
     readyLead: (n: number) => `${n === 1 ? "1 photo" : `${n} photos`} in full resolution, without the watermark.`,
     downloadMine: "Download my photos",
     showMine: "Show mine",
+    readyTab: "Your finished photos",
+    allTab: "Full session",
     addMore: "Order more photos",
     addTitle: "Order more photos",
     addLead: (price: string, free: boolean) =>

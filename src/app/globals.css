@@ -4693,3 +4693,14 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .bonus-disk > span { flex: 1; min-width: 200px; opacity: .85; }
 .bonus-disk .rep-mini { flex-basis: 100%; }
 .bonus-disk .btn, .bonus-more .btn { margin: 0; }
+
+/* Galeria klienta: zakładki „Twoje gotowe zdjęcia” / „Cała sesja” – kolory z motywu galerii (bez białego tła) */
+.ready-tabs { display: flex; justify-content: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); margin: -14px auto 30px; padding: 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+.ready-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .9rem; letter-spacing: .02em; cursor: pointer; opacity: .62; transition: background .2s, opacity .2s; white-space: nowrap; }
+.ready-tabs button span { font-size: .78rem; opacity: .75; }
+.ready-tabs button.on { opacity: 1; background: color-mix(in srgb, currentColor 9%, transparent); }
+.ready-tabs button:not(.on):hover { opacity: .9; }
+@media (max-width: 520px) {
+  .ready-tabs { margin-top: -10px; }
+  .ready-tabs button { padding: 9px 14px; font-size: .84rem; }
+}
