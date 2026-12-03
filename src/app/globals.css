@@ -3658,9 +3658,9 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   .lux-note { display: none; }
   /* pierwszy ekran wypełniony w całości, a wolne miejsce rozłożone równo między napisami i grafiką.
      Wysokość z 100svh (widoczna część ekranu z paskami przeglądarki) – innerHeight w Chrome na iPhonie bywał za duży */
-  .lux-hero { padding-bottom: 26px; min-height: calc(100svh - 70px); display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px; }
+  .lux-hero { padding-bottom: 26px; min-height: calc(var(--vh0, 100svh) - 70px); display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px; }
   .lux-hero > * { flex: none; }
-  .lux-visual { margin: 0 auto; padding-top: 6px; width: clamp(280px, calc((100svh - 450px) * 1.2), calc(100% - 16px)); max-width: none; }
+  .lux-visual { margin: 0 auto; padding-top: 6px; width: clamp(280px, calc((var(--vh0, 100svh) - 450px) * 1.2), calc(100% - 16px)); max-width: none; }
 }
 /* telefon: pasek na całą szerokość bez 100vw (nic nie wystaje, więc nie trzeba przycinać strony przez :has – w WebKit
    potrafiło to wstrzymać rysowanie grafiki do pierwszego przewinięcia) */
