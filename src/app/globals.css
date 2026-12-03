@@ -3663,7 +3663,14 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
   /* na wyższych ekranach grafika rośnie i wypełnia miejsce do dołu */
   .lux-visual { margin: auto; padding-top: 16px; width: clamp(300px, calc((var(--vh0, 100svh) - 410px) * 1.12), calc(100% - 20px)); max-width: none; }
 }
-html:has(.lux-hero), body:has(.lux-hero) { overflow-x: clip; }
+/* telefon: pasek na całą szerokość bez 100vw (nic nie wystaje, więc nie trzeba przycinać strony przez :has – w WebKit
+   potrafiło to wstrzymać rysowanie grafiki do pierwszego przewinięcia) */
+@media (max-width: 760px) {
+  .lux-hero { width: auto; margin-left: -16px; margin-right: -16px; }
+}
+@media (min-width: 761px) {
+  html:has(.lux-hero), body:has(.lux-hero) { overflow-x: clip; }
+}
 /* iPhone: ramki laptopa i telefonu z wysokością liczoną od szerokości kontenera (cqw), bez aspect-ratio –
    WebKit potrafił narysować je dopiero po przewinięciu strony */
 .lux-visual { container-type: inline-size; }
