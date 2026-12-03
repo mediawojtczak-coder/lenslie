@@ -162,3 +162,19 @@ export async function recycleSeats(dry = false) {
   ]).catch(() => undefined);
   return log;
 }
+
+// Ostatnie wejście do Studio (zapis najwyżej raz na godzinę) – do tabeli aktywności w panelu administratora
+const seenKey = (uid: string) => `studio/${uid}/seen.json`;
+export async function lastSeen(uid: string): Promise<string> {
+  try {
+    const r = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: seenKey(uid) }));
+    return (JSON.parse((await r.Body?.transformToString()) ?? "{}") as { at?: string }).at ?? "";
+  } catch {
+    return "";
+  }
+}
+export async function markSeen(uid: string) {
+  const prev = await lastSeen(uid);
+  if (prev && Date.now() - new Date(prev).getTime() < 3600000) return;
+  await r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: seenKey(uid), Body: JSON.stringify({ at: new Date().toISOString() }), ContentType: "application/json" }));
+}

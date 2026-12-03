@@ -42,7 +42,7 @@ import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
-import { getSeats, usedSeats, STUDIO_SEATS } from "@/lib/studio-seats";
+import { getSeats, usedSeats, STUDIO_SEATS, lastSeen } from "@/lib/studio-seats";
 import { listFeedback } from "@/lib/studio-feedback";
 import { promoStats } from "@/lib/studio-promo";
 import { listClientSummaries } from "@/lib/studio";
@@ -513,7 +513,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             [...st.seats].reverse().map(async (x) => {
               const list = await listClientSummaries(x.uid).catch(() => []);
               const last = list.reduce((m, c) => (c.updatedAt > m ? c.updatedAt : m), "");
-              return { ...x, clients: list.length, signed: list.filter((c) => c.status === "signed").length, msgs: fbAll.filter((f) => f.uid === x.uid).length, last };
+              return { ...x, clients: list.length, signed: list.filter((c) => c.status === "signed").length, msgs: fbAll.filter((f) => f.uid === x.uid).length, last, seen: await lastSeen(x.uid).catch(() => "") };
             }),
           )
         ).sort((a, b) => b.msgs * 3 + b.clients - (a.msgs * 3 + a.clients));
@@ -544,7 +544,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <th>Klienci</th>
                     <th>Podpisane umowy</th>
                     <th>Wiadomości „czego brakuje”</th>
-                    <th>Ostatnia zmiana</th>
+                    <th>Ostatnie wejście</th>
+                    <th>Ostatnia zmiana u klienta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -558,6 +559,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                       <td>{r.clients}</td>
                       <td>{r.signed}</td>
                       <td>{r.msgs}</td>
+                      <td>{r.seen ? fmtDate(r.seen) : "–"}</td>
                       <td>{r.last ? fmtDate(r.last) : "–"}</td>
                     </tr>
                   ))}

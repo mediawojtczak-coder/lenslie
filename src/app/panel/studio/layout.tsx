@@ -3,7 +3,7 @@ import { studioAllowed } from "@/lib/studio";
 import { getLock, isUnlocked } from "@/lib/studio-lock";
 import StudioLock from "./StudioLock";
 import StudioJoin from "./StudioJoin";
-import { getSeats, usedSeats, STUDIO_SEATS } from "@/lib/studio-seats";
+import { getSeats, usedSeats, STUDIO_SEATS, markSeen } from "@/lib/studio-seats";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,7 @@ export default async function StudioLayout({ children }: { children: React.React
     const s = await getSeats();
     return <StudioJoin left={Math.max(0, STUDIO_SEATS - usedSeats(s))} total={STUDIO_SEATS} waiting={s.waitlist.some((x) => x.uid === user.id)} />;
   }
+  await markSeen(user.id).catch(() => undefined);
   const lock = await getLock(user.id);
   if (!lock.type) return <StudioLock mode="setup" />;
   if (!(await isUnlocked(user.id))) return <StudioLock mode="unlock" type={lock.type} />;
