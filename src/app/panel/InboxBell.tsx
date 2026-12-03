@@ -34,9 +34,11 @@ export default function InboxBell() {
     const iv = setInterval(() => document.visibilityState === "visible" && load(), 60000);
     const vis = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", vis);
+    window.addEventListener("lenslie:inbox", load);
     return () => {
       clearInterval(iv);
       document.removeEventListener("visibilitychange", vis);
+      window.removeEventListener("lenslie:inbox", load);
     };
   }, []);
 

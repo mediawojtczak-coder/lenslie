@@ -31,7 +31,7 @@ export default function GlobalUploads() {
   return (
     <UploadPanel
       items={s.queue}
-      collapsedWhen={!here}
+      collapsedWhen={!here && s.active}
       galleryLink={
         here ? undefined : (
           <Link href={`/panel/galeria/${s.gallery}`} className="up-gal">
@@ -39,7 +39,13 @@ export default function GlobalUploads() {
           </Link>
         )
       }
-      note={s.active && !here ? t("Możesz dalej pracować w panelu – nie zamykaj tylko karty.", "Keep working in the panel – just don't close the tab.") : undefined}
+      note={
+        s.active && !here
+          ? t("Możesz dalej pracować w panelu – nie zamykaj tylko karty.", "Keep working in the panel – just don't close the tab.")
+          : !s.active && s.done > 0
+            ? t(`Gotowe! Zdjęcia są już w galerii „${s.title}”.`, `Done! The photos are in “${s.title}”.`)
+            : undefined
+      }
       onCancel={(i) => cancelUpload(i)}
       onCancelAll={() => {
         if (window.confirm(t("Przerwać przesyłanie? Zdjęcia już przesłane zostaną w galerii.", "Stop uploading? Photos already uploaded stay in the gallery."))) cancelUpload();

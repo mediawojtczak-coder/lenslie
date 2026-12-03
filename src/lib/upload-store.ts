@@ -67,8 +67,32 @@ export async function startGalleryUpload(gallery: string, title: string, files: 
         queue: state.queue.map((it) => (["queued", "preparing", "uploading"].includes(it.state.status) ? { ...it, state: { status: "canceled", progress: 0 } } : it)),
       });
     ping(gallery, true);
+    if (state && finished > 0) notifyDone(state.title, finished, state.queue.filter((q) => q.state.status === "error").length, gallery);
   }
   return true;
+}
+
+// Informacja o końcu wgrywania: okienko się rozwija (GlobalUploads), dzwoneczek + telefon, a gdy karta jest w tle – powiadomienie systemowe
+function notifyDone(title: string, done: number, failed: number, gallery: string) {
+  const en = document.documentElement.lang === "en";
+  fetch("/api/inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uploaded: { gallery, done, failed } }) })
+    .then(() => window.dispatchEvent(new Event("lenslie:inbox")))
+    .catch(() => undefined);
+  if (document.visibilityState === "visible") return;
+  const head = en ? "Upload finished" : "Wgrywanie zakończone";
+  const body = en ? `${title}: ${done} photos uploaded` : `${title}: przesłano ${done} zdjęć`;
+  try {
+    if ("Notification" in window && Notification.permission === "granted") new Notification(head, { body, icon: "/icon-192.png" });
+  } catch {
+    /* np. Safari w trybie aplikacji – zostaje dzwoneczek */
+  }
+  const old = document.title;
+  document.title = `✓ ${head}`;
+  const back = () => {
+    document.title = old;
+    document.removeEventListener("visibilitychange", back);
+  };
+  document.addEventListener("visibilitychange", back);
 }
 
 export const cancelUpload = (index?: number) => job?.cancel(index);
