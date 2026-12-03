@@ -96,12 +96,12 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([...ORG_LD, lang === "en" ? JSON_LD_EN : JSON_LD]) }} />
-      {/* Wysokość ekranu zapisana raz przy wejściu – w Chrome na iPhonie pasek adresu chowa się przy przewijaniu i grafika „pływała” */}
+      {/* iPhone: wymuszone przerysowanie grafiki po wczytaniu (wysokość pierwszego ekranu liczy CSS: 100svh) */}
       <script
         dangerouslySetInnerHTML={{
           // + iPhone (Chrome/Safari): wymuszone przerysowanie grafiki po wczytaniu – WebKit czasem rysował ją dopiero po przewinięciu
           __html:
-            "(function(){var d=document.documentElement,w=innerWidth;function s(){d.style.setProperty('--vh0',innerHeight+'px')}s();addEventListener('resize',function(){if(innerWidth!==w){w=innerWidth;s()}});function p(){var v=document.querySelector('.lux-visual');if(!v)return;v.style.transform='translateZ(0)';requestAnimationFrame(function(){requestAnimationFrame(function(){v.style.transform='';if(scrollY===0&&/iP(hone|ad|od)/.test(navigator.userAgent)){scrollTo(0,1);scrollTo(0,0)}})})}if(document.readyState==='complete')p();else addEventListener('load',p);setTimeout(p,700)})()",
+            "(function(){function p(){var v=document.querySelector('.lux-visual');if(!v)return;v.style.transform='translateZ(0)';requestAnimationFrame(function(){requestAnimationFrame(function(){v.style.transform='';if(scrollY===0&&/iP(hone|ad|od)/.test(navigator.userAgent)){scrollTo(0,1);scrollTo(0,0)}})})}if(document.readyState==='complete')p();else addEventListener('load',p);setTimeout(p,700)})()",
         }}
       />
       <section className="lux-hero">
