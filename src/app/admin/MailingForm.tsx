@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { STUDIO_EN_READY } from "@/lib/studio-kinds";
 
 type N = { pl: number; en: number; all: number };
 type Item = { id: string; subject: string; sendAt: string; status: string; audience: string; everyone: boolean; result: { recipients: number; sent: number; failed: number } | null };
@@ -24,6 +25,15 @@ const PRESETS: Record<string, { subject: string; title: string; body: string; im
       "Uruchomiliśmy Lenslie Studio – miejsce na całą obsługę klienta, w tym samym panelu, w którym oddajesz galerie.\n\nUmowę para podpisuje palcem na telefonie, zadatek wpłaca prosto na Twoje konto, a przed ślubem wypełnia ankietę z harmonogramem dnia i adresami. Ty masz wszystkie zlecenia w kalendarzu, przypisujesz ekipę, pilnujesz zadań i wiesz, na którym dysku są zdjęcia.\n\nW wersji beta Studio jest za darmo dla pierwszych 100 fotografów. Każdy, kto pomoże nam je rozwijać – korzysta i pisze, czego brakuje – po becie dostanie rok abonamentu za darmo, a najbardziej aktywni dostęp dożywotnio.\n\nDane Twoich klientów widzisz tylko Ty – nie ma do nich dostępu nikt inny, także zespół Lenslie.",
     image: "",
     buttonLabel: "Zajmij darmowe miejsce",
+    buttonUrl: "https://www.lenslie.com/panel/studio",
+  },
+  studioEn: {
+    subject: "Lenslie Studio is free for the first 100 photographers",
+    title: "Contracts, questionnaires and your calendar – right next to your galleries",
+    body:
+      "We've launched Lenslie Studio – one place for everything you do with your clients, in the same dashboard where you deliver your galleries.\n\nYour clients sign the contract with a finger on their phone, pay the deposit straight to your account and fill in a questionnaire with the day's timeline and addresses. You see every job in your calendar, assign your crew, keep on top of tasks and know which disk the photos are on.\n\nDuring the beta, Studio is free for the first 100 photographers. Everyone who helps us develop it – uses it and tells us what's missing – gets a free year after the beta, and the most active users get lifetime access.\n\nOnly you can see your clients' data – nobody else, including the Lenslie team.",
+    image: "",
+    buttonLabel: "Claim your free seat",
     buttonUrl: "https://www.lenslie.com/panel/studio",
   },
 };
@@ -107,6 +117,11 @@ export default function MailingForm() {
         <button type="button" className="chip" onClick={() => setF({ ...f, audience: "pl", scope: "consent", ...PRESETS.studio })}>
           Wstaw: Lenslie Studio (beta)
         </button>
+        {STUDIO_EN_READY && (
+          <button type="button" className="chip" onClick={() => setF({ ...f, audience: "en", scope: "consent", ...PRESETS.studioEn })}>
+            Wstaw: Lenslie Studio (EN)
+          </button>
+        )}
       </div>
       <div className="invoice-grid">
         <label>

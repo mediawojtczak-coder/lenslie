@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { FEATURES, PL_ONLY_FEATURES } from "@/lib/features";
 import { GUIDES } from "@/lib/guides";
 import { toEn } from "@/lib/en-paths";
+import { STUDIO_EN_READY } from "@/lib/studio-kinds";
 
 const SITE = "https://www.lenslie.com";
 
@@ -12,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pl: MetadataRoute.Sitemap = [
     { url: `${SITE}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE}/cennik`, changeFrequency: "monthly", priority: 0.9 },
+    ...(STUDIO_EN_READY ? [{ url: `${SITE}/studio`, changeFrequency: "weekly" as const, priority: 0.8 }] : []),
     { url: `${SITE}/alternatywa-pixieset`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/poradnik`, changeFrequency: "weekly", priority: 0.7 },
     ...GUIDES.map((g) => ({ url: `${SITE}/poradnik/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
@@ -30,7 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const plOnly: MetadataRoute.Sitemap = [
     { url: `${SITE}/galeria-online-dla-fotografa`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/odbitki`, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE}/studio`, changeFrequency: "weekly", priority: 0.8 },
+    ...(STUDIO_EN_READY ? [] : [{ url: `${SITE}/studio`, changeFrequency: "weekly" as const, priority: 0.8 }]),
     ...PL_ONLY_FEATURES.map((slug) => ({ url: `${SITE}/funkcje/${slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
   ];
   return [

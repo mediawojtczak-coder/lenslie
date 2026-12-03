@@ -1,3 +1,4 @@
+import { STUDIO_EN_READY } from "@/lib/studio-kinds";
 // Angielskie adresy stron (lenslie.com/en/pricing → strona /cennik w wersji angielskiej).
 // Bez zależności serwerowych – używane w middleware, w metadanych i w przełączniku języka.
 
@@ -37,7 +38,8 @@ const SEGMENTS: Record<string, string> = {
 const BACK: Record<string, string> = Object.fromEntries(Object.entries(SEGMENTS).map(([pl, en]) => [en, pl]));
 
 // Strony serwisu, na które anglojęzyczny gość jest przenoszony pod adres /en/… (pierwszy człon adresu)
-const SITE_ROOTS = new Set(["", "cennik", "funkcje", "rejestracja", "logowanie", "regulamin", "polityka-prywatnosci", "alternatywa-pixieset", "znajdz-siebie", "poradnik"]);
+// „studio” – dopiero gdy angielska wersja Studio jest włączona (STUDIO_EN_READY)
+const SITE_ROOTS = new Set(["", "cennik", "funkcje", "rejestracja", "logowanie", "regulamin", "polityka-prywatnosci", "alternatywa-pixieset", "znajdz-siebie", "poradnik", ...(STUDIO_EN_READY ? ["studio"] : [])]);
 
 const split = (path: string) => path.replace(/\/+$/, "").split("/").filter(Boolean);
 

@@ -1,3 +1,4 @@
+import { STUDIO_EN_READY } from "@/lib/studio-kinds";
 import Link from "@/components/SiteLink";
 import { langAlternates } from "@/lib/en-paths";
 import { unstable_cache } from "next/cache";
@@ -86,7 +87,8 @@ const showcase = unstable_cache(
 export default async function Home() {
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
-  const studioLeft = lang === "pl" ? await seatsLeft().catch(() => STUDIO_SEATS) : STUDIO_SEATS;
+  const studioOn = lang === "pl" || STUDIO_EN_READY;
+  const studioLeft = studioOn ? await seatsLeft().catch(() => STUDIO_SEATS) : STUDIO_SEATS;
   const { urls, title: metaTitle } = await showcase();
   const showcaseTitle = lang === "en" ? "Emma & James" : metaTitle && metaTitle.toLowerCase() !== "pokaz" ? metaTitle : "Anna & Marek";
 
@@ -147,21 +149,42 @@ export default async function Home() {
         </div>
       </section>
 
-      {lang === "pl" && (
+      {studioOn && (
         <section className="home-studio">
           <div>
-            <p className="sj-kicker">Nowość · za darmo w becie</p>
+            <p className="sj-kicker">{t("Nowość · za darmo w becie", "New · free beta")}</p>
             <h2>Lenslie Studio</h2>
-            <p>Umowy online, kalendarz, ankiety dla par, faktury z KSeF i bony – cała obsługa klienta w tym samym panelu co galerie.</p>
+            <p>
+              {t(
+                "Umowy online, kalendarz, ankiety dla par, faktury z KSeF i bony – cała obsługa klienta w tym samym panelu co galerie.",
+                "Online contracts, a calendar, client questionnaires and gift vouchers – everything for your clients in the same dashboard as your galleries.",
+              )}
+            </p>
             <div className="sj-seats home-studio-seats">
               <div className="sj-bar">
                 <span style={{ width: `${Math.min(100, Math.max(4, Math.round(((STUDIO_SEATS - studioLeft) / STUDIO_SEATS) * 100)))}%` }} />
               </div>
-              <p>{studioLeft > 0 ? <>Zostało <b>{studioLeft}</b> z {STUDIO_SEATS} darmowych miejsc</> : <>Wszystkie darmowe miejsca zajęte</>}</p>
+              <p>
+                {lang === "en" ? (
+                  studioLeft > 0 ? (
+                    <>
+                      <b>{studioLeft}</b> of {STUDIO_SEATS} free seats left
+                    </>
+                  ) : (
+                    <>All free seats are taken</>
+                  )
+                ) : studioLeft > 0 ? (
+                  <>
+                    Zostało <b>{studioLeft}</b> z {STUDIO_SEATS} darmowych miejsc
+                  </>
+                ) : (
+                  <>Wszystkie darmowe miejsca zajęte</>
+                )}
+              </p>
             </div>
           </div>
           <Link href="/studio" className="lux-btn">
-            Zobacz Studio
+            {t("Zobacz Studio", "See Studio")}
           </Link>
         </section>
       )}
