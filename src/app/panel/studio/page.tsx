@@ -10,7 +10,6 @@ import TemplatesManager from "./TemplatesManager";
 import VouchersBoard from "./VouchersBoard";
 import InvoicesBoard from "./InvoicesBoard";
 import StudioFeedback from "./StudioFeedback";
-import { feedbackFlag } from "@/lib/studio-feedback";
 import LockButton from "./LockButton";
 import TeamBoard from "./TeamBoard";
 import CrewPicker from "./CrewPicker";
@@ -43,8 +42,6 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const { user } = await getUser();
   if (!user || !studioAllowed(user)) notFound();
   const { tab, m, klient, opinia } = await searchParams;
-  const fbFlag = await feedbackFlag(user.id).catch(() => ({ hidden: true }) as { hidden?: boolean; sent?: number });
-  const showFeedback = Boolean(opinia) || !fbFlag.hidden;
   const [clients, settings] = await Promise.all([listClientSummaries(user.id), getSettings(user.id)]);
   const year = String(new Date().getFullYear());
   const signed = clients.filter((c) => c.status === "signed").length;
@@ -152,9 +149,6 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
             Ekipa
           </Link>
         </nav>
-        <Link href="/panel/studio?opinia=1" className="st-side-add sfb-link">
-          Czego brakuje w Studio? Napisz
-        </Link>
         <LockButton />
         <SideLogout />
       </aside>
@@ -162,7 +156,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         <div className="app-head">
           <h1>{settingsTab ? "Twoje dane i umowy" : calTab ? "Kalendarz zleceń" : vouchersTab ? "Bony podarunkowe" : invoicesTab ? "Faktury" : tasksTab ? "Zadania" : teamTab ? "Ekipa" : deliveryTab ? "Do wydania" : disksTab ? "Dyski" : "Lenslie Studio"}</h1>
         </div>
-        {showFeedback && <StudioFeedback key={opinia ? "o" : "w"} welcome={!opinia && !fbFlag.sent} />}
+        <StudioFeedback key={opinia ? "o" : "z"} open={Boolean(opinia)} />
 
         {settingsTab ? (
           <>
