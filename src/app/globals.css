@@ -4687,3 +4687,5 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .bonus-grid button:not(.on):hover img { opacity: .85; }
 .bonus-more { text-align: center; margin: 10px 0 0; }
 .bonus-notify { margin: 16px 0 6px; }
+.bonus-bar .link-quiet { background: none; border: 0; padding: 0; font: inherit; font-size: .86rem; color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bonus-bar .link-quiet:disabled { opacity: .35; cursor: default; }
