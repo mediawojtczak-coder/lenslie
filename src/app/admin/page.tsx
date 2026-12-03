@@ -42,7 +42,7 @@ import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
-import { getSeats, STUDIO_SEATS } from "@/lib/studio-seats";
+import { getSeats, usedSeats, STUDIO_SEATS } from "@/lib/studio-seats";
 import { listFeedback } from "@/lib/studio-feedback";
 import { listClientSummaries } from "@/lib/studio";
 import { groupInvoices, orderAmount, nextInvoiceDay } from "@/lib/invoice-groups";
@@ -514,11 +514,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <details className="settings-card admin-sec" id="studio-beta" open>
             <summary>
               <h2>
-                Lenslie Studio – darmowe miejsca ({st.seats.length}/{STUDIO_SEATS})
+                Lenslie Studio – darmowe miejsca ({usedSeats(st)}/{STUDIO_SEATS})
               </h2>
             </summary>
             <p className="hint-inline">
-              Zajęte: {st.seats.length} z {STUDIO_SEATS} · korzysta (min. 1 klient): {active} · lista oczekujących: {st.waitlist.length}. Testerzy z listy (Mateusz, Patrycja) i Ty nie zajmują miejsc.
+              Zajęte: {usedSeats(st)} z {STUDIO_SEATS} (w tym {usedSeats(st) - st.seats.length} z urzędu: administrator i testerzy) · korzysta (min. 1 klient): {active} · lista oczekujących: {st.waitlist.length}.
             </p>
             {rows.length > 0 && (
               <table className="admin-table">

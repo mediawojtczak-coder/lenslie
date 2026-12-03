@@ -1,6 +1,7 @@
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { r2, BUCKET } from "@/lib/r2";
 import { adminClient } from "@/lib/supabase/admin";
+import { STUDIO_BETA } from "@/lib/studio";
 
 // Darmowe Lenslie Studio w wersji beta – ograniczona liczba miejsc.
 // Lista miejsc i oczekujących: R2 studio/beta-seats.json; dostęp zapisany też w app_metadata konta (studio = "beta").
@@ -20,9 +21,18 @@ export async function getSeats(): Promise<Store> {
 }
 const save = (s: Store) => r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: KEY, Body: JSON.stringify(s), ContentType: "application/json" }));
 
+// Konta z dostępem „z urzędu” (administrator i testerzy) też zajmują miejsca z puli
+export function reservedEmails() {
+  const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return [...new Set([...admins, ...STUDIO_BETA.map((e) => e.toLowerCase())])];
+}
+export function usedSeats(s: Store) {
+  const claimed = new Set(s.seats.map((x) => x.email.toLowerCase()));
+  return s.seats.length + reservedEmails().filter((e) => !claimed.has(e)).length;
+}
+
 export async function seatsLeft() {
-  const s = await getSeats();
-  return Math.max(0, STUDIO_SEATS - s.seats.length);
+  return Math.max(0, STUDIO_SEATS - usedSeats(await getSeats()));
 }
 
 // Zajęcie miejsca: „ok” | „full” (zapis na listę oczekujących) | „already”
@@ -30,7 +40,7 @@ export async function claimSeat(uid: string, email: string): Promise<"ok" | "ful
   const s = await getSeats();
   if (s.seats.some((x) => x.uid === uid)) return "already";
   const at = new Date().toISOString();
-  if (s.seats.length >= STUDIO_SEATS) {
+  if (usedSeats(s) >= STUDIO_SEATS) {
     if (!s.waitlist.some((x) => x.uid === uid)) s.waitlist.push({ uid, email, at });
     await save(s);
     return "full";

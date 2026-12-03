@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
-import { claimSeat, getSeats, STUDIO_SEATS } from "@/lib/studio-seats";
+import { claimSeat, getSeats, usedSeats, STUDIO_SEATS } from "@/lib/studio-seats";
 import { notifyAdmins } from "@/lib/email";
 import { inbox } from "@/lib/inbox";
 
@@ -22,9 +22,9 @@ export async function POST() {
         url: "/panel/studio?opinia=1",
       });
       const s = await getSeats();
-      await notifyAdmins(`Nowy fotograf w Studio (${s.seats.length}/${STUDIO_SEATS})`, "Ktoś włączył darmowe Lenslie Studio", [
+      await notifyAdmins(`Nowy fotograf w Studio (${usedSeats(s)}/${STUDIO_SEATS})`, "Ktoś włączył darmowe Lenslie Studio", [
         `Konto: ${user.email}`,
-        `Zajęte miejsca: ${s.seats.length} z ${STUDIO_SEATS}`,
+        `Zajęte miejsca: ${usedSeats(s)} z ${STUDIO_SEATS}`,
       ]).catch(() => undefined);
     }
     return NextResponse.json({ result: r });

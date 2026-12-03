@@ -8,7 +8,7 @@ import { isAdminEmail } from "@/lib/supabase/admin";
 // Lenslie Studio – klienci fotografa, umowy z podpisem online i zadatki.
 // Na razie tylko dla administratora (test na koncie Adama), potem dla wszystkich.
 // Studio: konto administratora + testerzy (beta)
-const STUDIO_BETA = ["mateuszrachwalski@interia.eu", "fotografiapatrycja.k@gmail.com"];
+export const STUDIO_BETA = ["mateuszrachwalski@interia.eu", "fotografiapatrycja.k@gmail.com"];
 // Dostęp do Studio: administrator, testerzy z listy albo fotograf z darmowym miejscem w becie (app_metadata.studio)
 type StudioUser = { email?: string | null; app_metadata?: Record<string, unknown> | null } | null | undefined;
 export function studioAllowed(u: StudioUser) {
