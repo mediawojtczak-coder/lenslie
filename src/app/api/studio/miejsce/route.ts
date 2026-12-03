@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { claimSeat, getSeats, STUDIO_SEATS } from "@/lib/studio-seats";
 import { notifyAdmins } from "@/lib/email";
+import { inbox } from "@/lib/inbox";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,13 @@ export async function POST() {
   try {
     const r = await claimSeat(user.id, user.email);
     if (r === "ok") {
+      // powitanie w dzwoneczku (i na telefonie, jeśli fotograf włączył powiadomienia)
+      await inbox(user.id, {
+        kind: "info",
+        title: "Witaj w Lenslie Studio! Czego Ci brakuje?",
+        text: "Studio tworzymy razem z fotografami. Napisz nam, czego brakuje albo co jest niewygodne – każda wiadomość trafia prosto do zespołu.",
+        url: "/panel/studio?opinia=1",
+      });
       const s = await getSeats();
       await notifyAdmins(`Nowy fotograf w Studio (${s.seats.length}/${STUDIO_SEATS})`, "Ktoś włączył darmowe Lenslie Studio", [
         `Konto: ${user.email}`,

@@ -4440,3 +4440,18 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .home-studio p { margin: 0; color: var(--taupe); max-width: 560px; line-height: 1.55; }
 .home-studio .sj-kicker { margin: 0; }
 @media (max-width: 640px) { .home-studio { margin: 0 16px 40px; padding: 24px 20px; } }
+
+/* Studio: „Czego brakuje?” */
+.sfb { position: relative; margin-bottom: 18px; border: 1px solid rgba(201, 168, 124, .45); background: linear-gradient(135deg, rgba(201, 168, 124, .12), rgba(201, 168, 124, .02)), var(--card, #fff); }
+.sfb h2 { margin: 2px 0 6px; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.45rem; }
+.sfb p { margin: 0 0 12px; font-size: .88rem; line-height: 1.55; color: var(--taupe); max-width: 680px; }
+.sfb textarea { width: 100%; max-width: 680px; font: inherit; font-size: .9rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--paper, #fff); color: var(--ink); resize: vertical; }
+.sfb-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.sfb-actions > * { margin: 0 !important; }
+.sfb-x { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: var(--taupe); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.sfb-link { color: #a8865a !important; }
+.sfb-admin { margin-top: 18px; }
+.sfb-admin h3 { margin: 0 0 10px; font-weight: 500; font-size: 1rem; }
+.sfb-admin blockquote { margin: 0 0 10px; padding: 10px 14px; border-left: 3px solid #c9a87c; background: rgba(201, 168, 124, .08); border-radius: 0 8px 8px 0; }
+.sfb-admin blockquote p { margin: 0 0 4px; white-space: pre-wrap; font-size: .88rem; }
+.sfb-admin cite { font-style: normal; font-size: .76rem; color: var(--taupe); }

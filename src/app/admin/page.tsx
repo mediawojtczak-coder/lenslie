@@ -43,6 +43,7 @@ import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
 import { getSeats, STUDIO_SEATS } from "@/lib/studio-seats";
+import { listFeedback } from "@/lib/studio-feedback";
 import { listClientSummaries } from "@/lib/studio";
 import { groupInvoices, orderAmount, nextInvoiceDay } from "@/lib/invoice-groups";
 
@@ -540,6 +541,23 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </table>
             )}
             {st.waitlist.length > 0 && <p className="hint-inline">Oczekujący: {st.waitlist.map((w) => w.email).join(", ")}</p>}
+            {await listFeedback()
+              .catch(() => [])
+              .then((fb) =>
+                fb.length ? (
+                  <div className="sfb-admin">
+                    <h3>Czego brakuje w Studio – wiadomości ({fb.length})</h3>
+                    {fb.slice(0, 50).map((f) => (
+                      <blockquote key={f.at + f.uid}>
+                        <p>{f.text}</p>
+                        <cite>
+                          {f.email} · {fmtDate(f.at)}
+                        </cite>
+                      </blockquote>
+                    ))}
+                  </div>
+                ) : null,
+              )}
           </details>
         );
       })()}

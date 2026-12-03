@@ -260,3 +260,5 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .ib-push { border-top-color: rgba(255, 255, 255, .08); }
 .ui-dark .pc-kinds { border-top-color: rgba(255, 255, 255, .08); }
 .ui-dark .p-cover-badge { background: linear-gradient(180deg, #d4b588, #bb9764); color: #17130f; }
+.ui-dark .sfb { background: linear-gradient(135deg, rgba(201, 168, 124, .12), rgba(201, 168, 124, .03)), var(--card); }
+.ui-dark .sfb textarea { background: #151311; border-color: rgba(255, 255, 255, .12); }
