@@ -4,6 +4,7 @@ import { getMeta, saveMeta } from "@/lib/galleries";
 import { requireOwner } from "@/lib/owner";
 import { cleanSale, getSaleOrder, saveSaleOrder, deleteSaleOrder } from "@/lib/sales";
 import { mailDelivered, mailPaymentNoted, mailBonus } from "@/lib/sales-mail";
+import { baseName, safeFileName } from "@/lib/r2";
 import { getUser } from "@/lib/supabase/server";
 import { stripeAllowed } from "@/lib/stripe";
 import { getConnect } from "@/lib/stripe-connect";
@@ -15,7 +16,7 @@ type Body =
   | { action: "limit"; max?: unknown; label?: unknown }
   | { action: "paid" | "deliver" | "reopen"; selection?: string }
   | { action: "paid-amount"; selection?: string; amount?: unknown }
-  | { action: "bonus"; selection?: string; photos?: unknown; notify?: boolean };
+  | { action: "bonus"; selection?: string; photos?: unknown; add?: unknown; notify?: boolean };
 
 // Sprzedaż zdjęć: ustawienia pakietu i obsługa zamówień przez fotografa
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -73,7 +74,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   // Zdjęcia gratis od fotografa: bez dopłaty, poza pakietem; klient pobiera je razem z zamówieniem
   if (body.action === "bonus") {
-    const raw = Array.isArray(body.photos) ? (body.photos as unknown[]).map((x) => String(x).slice(0, 200)).slice(0, 2000) : [];
+    // photos – pełna lista gratisów z okna wyboru; add – pliki świeżo wgrane z komputera (dopisywane do obecnych)
+    const base = Array.isArray(body.photos) ? (body.photos as unknown[]).map((x) => String(x).slice(0, 200)) : (order.bonus ?? []);
+    const fresh = Array.isArray(body.add) ? (body.add as unknown[]).slice(0, 500).map((f) => baseName(safeFileName(String(f).slice(0, 200)))) : [];
+    const raw = [...base, ...fresh].slice(0, 2000);
     const inOrder = new Set([...order.photos, ...(order.deliveredPhotos ?? [])]);
     // nazwy pochodzą z panelu fotografa; nieistniejące nazwy nic nie odblokowują (pobieranie idzie po plikach galerii)
     const bonus = [...new Set(raw)].filter((n) => n && !inOrder.has(n));

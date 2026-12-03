@@ -4689,3 +4689,7 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .bonus-notify { margin: 16px 0 6px; }
 .bonus-bar .link-quiet { background: none; border: 0; padding: 0; font: inherit; font-size: .86rem; color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .bonus-bar .link-quiet:disabled { opacity: .35; cursor: default; }
+.bonus-disk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(176, 138, 88, .45); background: rgba(176, 138, 88, .06); font-size: .84rem; }
+.bonus-disk > span { flex: 1; min-width: 200px; opacity: .85; }
+.bonus-disk .rep-mini { flex-basis: 100%; }
+.bonus-disk .btn, .bonus-more .btn { margin: 0; }
