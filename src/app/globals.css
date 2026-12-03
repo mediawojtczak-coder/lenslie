@@ -4756,3 +4756,4 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .home-studio-seats { width: 100%; margin-left: auto; margin-right: auto; }
 .home-studio .lux-btn { align-self: center; }
 .cv-cover img { object-position: 50% 30%; }
+.settings-card.sj-hero .sj-note { margin: 22px 0 0; font-size: .8rem; line-height: 1.65; color: var(--taupe); max-width: 600px; }
