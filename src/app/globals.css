@@ -908,8 +908,7 @@ html:not(.past-cover) .fav-bar { opacity: 0; pointer-events: none; visibility: h
 @media (max-width: 760px) {
   .hero-visual { margin: 0; }
   .hero-collage { display: none; }
-  .hero-collage-mobile { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .hero-collage-mobile img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+  .hero-collage-mobile { display: block; }
 }
 
 /* Wyśrodkowany nagłówek strony głównej */
@@ -4721,3 +4720,31 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
   .home-pricing { margin-top: 36px; padding-top: 44px; }
   .home-pricing > p { margin-bottom: 24px; }
 }
+
+/* Strona główna: pasek miejsc w kafelku Studio */
+.home-studio-seats { margin: 16px 0 0; max-width: 380px; }
+.home-studio-seats p { margin: 8px 0 0 !important; font-size: .84rem; color: var(--taupe); }
+
+/* „Tak zobaczy to Twój klient” – makieta galerii na telefonie (okładka + siatka) */
+.cv { display: flex; justify-content: center; align-items: flex-start; gap: 4%; padding: 10px 0 26px; background: radial-gradient(60% 60% at 50% 45%, var(--blush) 0%, rgba(244, 232, 227, 0) 72%); }
+.cv-phone { width: 46%; max-width: 250px; aspect-ratio: 9 / 19; padding: 6px; border-radius: 30px; background: #221e1c; box-shadow: 0 30px 50px -24px rgba(34, 30, 28, .6); }
+.cv-grid { margin-top: 34px; }
+.cv-screen { position: relative; height: 100%; border-radius: 24px; overflow: hidden; background: #fdfcfa; }
+.cv-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cv-cover .cv-screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, .55) 100%); }
+.cv-studio { position: absolute; z-index: 1; top: 26px; left: 0; right: 0; text-align: center; color: #fff; font-size: 8.5px; letter-spacing: .22em; text-transform: uppercase; }
+.cv-title { position: absolute; z-index: 1; left: 0; right: 0; bottom: 12%; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center; }
+.cv-title b { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 21px; line-height: 1.1; }
+.cv-title i { font-style: normal; font-size: 8.5px; letter-spacing: .2em; opacity: .9; }
+.cv-title em { font-style: normal; margin-top: 8px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .85); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; }
+.cv-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 24px 10px 8px; border-bottom: 1px solid #efe9e4; background: #fdfcfa; }
+.cv-bar b { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 13px; white-space: nowrap; }
+.cv-bar span { font-size: 7.5px; color: var(--taupe); white-space: nowrap; }
+.cv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; }
+.cv-cols > div { display: flex; flex-direction: column; gap: 3px; }
+.cv-ph { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; }
+.cv-ph.tall { aspect-ratio: 2 / 3; }
+.cv-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cv-heart { position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #c2786a; font-style: normal; font-size: 9px; display: grid; place-items: center; }
+.cv-pick { position: absolute; left: 8px; right: 8px; bottom: 10px; display: flex; justify-content: space-between; align-items: center; padding: 7px 8px 7px 12px; border-radius: 99px; background: rgba(34, 30, 28, .92); color: #fff; font-size: 8px; }
+.cv-pick b { font-weight: 500; padding: 4px 9px; border-radius: 99px; background: #fff; color: #221e1c; }

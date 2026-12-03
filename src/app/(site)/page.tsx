@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { siteCur } from "@/lib/viewer-cur";
 import PricingPlans from "@/components/PricingPlans";
 import DeviceShowcase from "@/components/DeviceShowcase";
+import ClientViewMock from "@/components/ClientViewMock";
 import FeatureCards from "@/components/FeatureCards";
 import { getGalleryPhotos } from "@/lib/photos";
 import { getMeta } from "@/lib/galleries";
@@ -151,10 +152,13 @@ export default async function Home() {
           <div>
             <p className="sj-kicker">Nowość · za darmo w becie</p>
             <h2>Lenslie Studio</h2>
-            <p>
-              Umowy online, kalendarz, ankiety dla par, faktury z KSeF i bony – cała obsługa klienta w tym samym panelu co galerie.{" "}
-              {studioLeft > 0 ? `Zostało ${studioLeft} z ${STUDIO_SEATS} darmowych miejsc.` : "Wszystkie darmowe miejsca zajęte."}
-            </p>
+            <p>Umowy online, kalendarz, ankiety dla par, faktury z KSeF i bony – cała obsługa klienta w tym samym panelu co galerie.</p>
+            <div className="sj-seats home-studio-seats">
+              <div className="sj-bar">
+                <span style={{ width: `${Math.min(100, Math.max(4, Math.round(((STUDIO_SEATS - studioLeft) / STUDIO_SEATS) * 100)))}%` }} />
+              </div>
+              <p>{studioLeft > 0 ? <>Zostało <b>{studioLeft}</b> z {STUDIO_SEATS} darmowych miejsc</> : <>Wszystkie darmowe miejsca zajęte</>}</p>
+            </div>
           </div>
           <Link href="/studio" className="lux-btn">
             Zobacz Studio
@@ -176,10 +180,7 @@ export default async function Home() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={lang === "en" ? "/home/kolaz-en.jpg" : "/home/kolaz.jpg"} alt="" className="hero-collage" width={1672} height={570} loading="lazy" />
           <div className="hero-collage-mobile">
-            {["foto-1", "foto-2", "foto-4", "foto-7"].map((f) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f} src={`/home/${f}.jpg`} alt="" loading="lazy" />
-            ))}
+            <ClientViewMock lang={lang === "en" ? "en" : "pl"} />
           </div>
         </div>
       </section>
