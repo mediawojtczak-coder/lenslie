@@ -363,6 +363,43 @@ export default function PhotoGrid({
     return () => window.removeEventListener("resize", calc);
   }, []);
 
+  // Proporcje zdjęć – zdjęcie trafia do najkrótszej kolumny, więc kolumny kończą się równo
+  const [dims, setDims] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    if (layout === "siatka" || !galleryId) return;
+    let stop = false;
+    const load = (n = 0) =>
+      fetch(`/api/galleries/${galleryId}/dims`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (stop || !d?.dims) return;
+          setDims(d.dims);
+          if (d.more && n < 4) load(n + 1);
+        })
+        .catch(() => undefined);
+    load();
+    return () => {
+      stop = true;
+    };
+  }, [galleryId, layout]);
+  const columnsOf = <P extends { name: string }>(photos: P[], n: number): P[][] => {
+    const out: P[][] = Array.from({ length: n }, () => []);
+    if (!dims) {
+      photos.forEach((p, i) => out[i % n].push(p));
+      return out;
+    }
+    const known = Object.values(dims);
+    const typical = known.length ? known.sort((a, b) => a - b)[Math.floor(known.length / 2)] : 1.5;
+    const h = new Array(n).fill(0);
+    for (const p of photos) {
+      let c = 0;
+      for (let k = 1; k < n; k++) if (h[k] < h[c] - 0.01) c = k;
+      out[c].push(p);
+      h[c] += 1 / (dims[p.name] || typical) + 0.03;
+    }
+    return out;
+  };
+
   const renderPhoto = (p: (typeof shownGroups)[number]["photos"][number]) => (
     <figure key={p.name} className="photo">
       <button type="button" className="photo-open" onClick={() => openAt(p)} aria-label={`${t.openPhoto} ${p.fileName}`}>
@@ -593,9 +630,9 @@ export default function PhotoGrid({
             {layout !== "siatka" && cols ? (
               // mozaika: zdjęcia rozkładane wierszami (1 lewa, 2 prawa…) – kolejność jak w panelu
               <div className="client-grid cols">
-                {Array.from({ length: cols }, (_, c) => (
+                {columnsOf(g.photos, cols).map((col, c) => (
                   <div key={c} className="grid-col">
-                    {g.photos.filter((_, i) => i % cols === c).map(renderPhoto)}
+                    {col.map(renderPhoto)}
                   </div>
                 ))}
               </div>
