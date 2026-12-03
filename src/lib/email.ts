@@ -1,3 +1,27 @@
+// Wersja tekstowa maila (bez niej poczty typu Interia/WP/Onet częściej wrzucają wiadomość do „Ofert”)
+export function htmlToText(html: string) {
+  return html
+    .replace(/<(style|script|head)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, label: string) => {
+      const l = label.replace(/<[^>]+>/g, "").trim();
+      return l && !href.startsWith("mailto:") && l !== href ? `${l}: ${href}` : l || href;
+    })
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|tr|li|table)>/gi, "\n")
+    .replace(/<td[^>]*>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 // Wysyłka e-maili przez Resend (https://resend.com). Bez klucza RESEND_API_KEY nic nie wysyła i zwraca false.
 export async function sendEmail({
   to,
@@ -26,7 +50,7 @@ export async function sendEmail({
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, html, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}), ...(attachments?.length ? { attachments } : {}) }),
+      body: JSON.stringify({ from, to, subject, html, text: htmlToText(html), ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}), ...(attachments?.length ? { attachments } : {}) }),
     });
     if (!res.ok) console.error("Resend:", res.status, await res.text().catch(() => ""));
     return res.ok;
