@@ -515,6 +515,15 @@ export async function GET(req: Request) {
     log.push(`ankiety studio: błąd ${e instanceof Error ? e.message : ""}`);
   }
 
+  // Studio beta: nieużywane miejsca (brak klientów po 30 dniach) wracają do puli i trafiają do listy oczekujących
+  try {
+    const { recycleSeats } = await import("@/lib/studio-seats");
+    const r = await recycleSeats(dry);
+    log.push(`miejsca studio: ostrzeżenia ${r.warned}, zwolnione ${r.freed}, przyznane ${r.granted}`);
+  } catch (e) {
+    log.push(`miejsca studio: błąd ${e instanceof Error ? e.message : ""}`);
+  }
+
   // 20. dnia miesiąca: przypomnienie o fakturach (zbiorcze dla fotografów z kilkoma płatnościami)
   if (Number(new Date().toLocaleString("en-US", { timeZone: "Europe/Warsaw", day: "numeric" })) === 20) {
     try {

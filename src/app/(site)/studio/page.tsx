@@ -59,7 +59,11 @@ export default async function StudioPage() {
       </section>
       <section className="fs-cta">
         <h2>Darmowe w okresie beta</h2>
-        <p>Jeśli Studio kiedyś będzie płatne, uprzedzimy z wyprzedzeniem. Dane Twoich klientów są chronione PIN-em lub Google Authenticator i zawsze zostają Twoje.</p>
+        <p>
+          Każdy, kto w becie pomoże nam rozwijać Studio – korzysta z niego i pisze, czego brakuje – po zakończeniu bety dostanie <b>roczny abonament za darmo</b>.
+          Najbardziej aktywnych nagrodzimy <b>darmowym dostępem dożywotnio</b>.
+        </p>
+        <p>Dane Twoich klientów widzisz tylko Ty – nie ma do nich dostępu nikt inny, także zespół Lenslie. Są chronione PIN-em lub Google Authenticator i zawsze zostają Twoje.</p>
         <div className="fs-ctas center">
           <Link href="/rejestracja" className="btn btn-dark">
             Zajmij darmowe miejsce

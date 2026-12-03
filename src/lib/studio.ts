@@ -11,6 +11,9 @@ import { isAdminEmail } from "@/lib/supabase/admin";
 export const STUDIO_BETA = ["mateuszrachwalski@interia.eu", "fotografiapatrycja.k@gmail.com"];
 // Dostęp do Studio: administrator, testerzy z listy albo fotograf z darmowym miejscem w becie (app_metadata.studio)
 type StudioUser = { email?: string | null; app_metadata?: Record<string, unknown> | null } | null | undefined;
+// Angielska wersja Studio gotowa do pokazywania (pasek „Nowość” i strona /en/studio dla kont EN)
+export const STUDIO_EN_READY = false;
+
 export function studioAllowed(u: StudioUser) {
   const email = u?.email ?? null;
   return isAdminEmail(email) || Boolean(email && STUDIO_BETA.includes(email.toLowerCase())) || u?.app_metadata?.studio === "beta";
@@ -32,6 +35,7 @@ export type StudioSettings = {
   calToken?: string; // tajny link do kalendarza w telefonie
   team?: TeamMember[]; // ekipa: drugi fotograf, operator, asystent…
   invoices?: import("./studio-invoices").InvoiceSettings; // faktury i KSeF
+  cur?: StudioCur; // waluta kwot w Studio (domyślnie PLN)
 };
 
 export type ContractStatus = "draft" | "sent" | "signed";
@@ -86,12 +90,14 @@ export type StudioClient = {
   deliveredAt?: string; // kiedy zlecenie zostało wydane parze
   // klient dodany z umową podpisaną wcześniej poza Lenslie (np. na papierze)
   external?: { signedOn: string; file?: string; fileName?: string };
+  lang?: StudioLang; // język umowy, portalu i maili do pary (domyślnie polski)
+  cur?: StudioCur; // waluta kwot tego zlecenia (domyślnie PLN)
 };
 
 const clientKey = (uid: string, id: string) => `studio/${uid}/clients/${id}.json`;
 const tokenKey = (token: string) => `studio/tokens/${token}.json`;
-export { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, emptySurvey, surveyProgress, type Service, type Survey, type SurveyAnswers } from "./studio-kinds";
-import { mediaOf, emptySurvey, type Service, type Survey } from "./studio-kinds";
+export { SERVICES, OCCASIONS, kindFor, mediaOf, galleryDefault, occasionFromKind, emptySurvey, surveyProgress, money, dateLabel, type Service, type Survey, type SurveyAnswers, type StudioLang, type StudioCur } from "./studio-kinds";
+import { mediaOf, emptySurvey, money, dateLabel, type Service, type Survey, type StudioLang, type StudioCur } from "./studio-kinds";
 
 export const fileKey = (uid: string, id: string) => `studio/${uid}/files/${id}.pdf`;
 const settingsKey = (uid: string) => `profiles/${uid}/studio.json`;
@@ -182,12 +188,13 @@ export const saveSettings = (uid: string, s: StudioSettings) => putJson(settings
 export const newClientId = () => `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
 export const contractHash = (body: string) => createHash("sha256").update(body, "utf8").digest("hex");
 export const paidTotal = (c: Pick<StudioClient, "payments">) => Math.round(c.payments.reduce((s, p) => s + p.amount, 0) * 100) / 100;
-export const coupleName = (c: Pick<StudioClient, "nameA" | "nameB">) => {
+export const coupleName = (c: Pick<StudioClient, "nameA" | "nameB">, lang: StudioLang = "pl") => {
   const first = (n: string) => n.trim().split(/\s+/)[0] ?? "";
-  return [first(c.nameA), first(c.nameB)].filter(Boolean).join(" & ") || "Nowy klient";
+  return [first(c.nameA), first(c.nameB)].filter(Boolean).join(" & ") || (lang === "en" ? "New client" : "Nowy klient");
 };
 
-export const zl = (n: number) => `${n.toLocaleString("pl-PL", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} zł`;
+// Kwota w walucie Studio (bez podanej waluty – złotówki, jak dotąd)
+export const zl = (n: number, cur?: StudioCur) => money(n, cur ?? "PLN");
 export function plDate(iso: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "…";
   const [y, m, d] = iso.split("-");
@@ -200,8 +207,9 @@ export type ContractFields = Pick<
 >;
 
 // Szablon umowy. To wzór – fotograf powinien go sprawdzić (najlepiej z prawnikiem) i może poprawić przed wysyłką.
-export function renderContract(c: ContractFields & { email?: string; phone?: string }, seller: Seller, today = new Date(), template?: ContractTemplate | null) {
+export function renderContract(c: ContractFields & { email?: string; phone?: string; lang?: StudioLang; cur?: StudioCur }, seller: Seller, today = new Date(), template?: ContractTemplate | null) {
   if (template?.body?.trim()) return fillTemplate(template.body, c, seller, today);
+  if (c.lang === "en") return renderContractEn(c, seller, today);
   const s = (v: string, fallback = "…") => (v && v.trim() ? v.trim() : fallback);
   const left = Math.max(0, Math.round((c.price - c.deposit) * 100) / 100);
   const signedOn = today.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
@@ -230,40 +238,78 @@ export function renderContract(c: ContractFields & { email?: string; phone?: str
   return parts.join("\n\n");
 }
 
+// Angielski wzór umowy (ogólny, bez odwołań do polskiego prawa – fotograf może go zastąpić własnym)
+function renderContractEn(c: ContractFields & { cur?: StudioCur }, seller: Seller, today: Date) {
+  const s = (v: string, fallback = "…") => (v && v.trim() ? v.trim() : fallback);
+  const m$ = (n: number) => money(n, c.cur ?? "PLN");
+  const left = Math.max(0, Math.round((c.price - c.deposit) * 100) / 100);
+  const signedOn = today.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
+  const sellerLine = [s(seller.name), seller.address?.trim(), seller.nip?.trim() && `Tax ID ${seller.nip.trim()}`].filter(Boolean).join(", ");
+  const kind = s(c.kind, "Wedding photography");
+  const extras = c.extras?.trim();
+  const m = mediaOf(c);
+  const W = {
+    zdjecia: { what: "the photos", work: "cull and edit the photos", scope: "Photo coverage", port: "selected photos" },
+    film: { what: "the video", work: "edit the video", scope: "Video coverage", port: "excerpts from the video" },
+    oba: { what: "the photos and video", work: "cull and edit the photos and edit the video", scope: "Coverage", port: "selected photos and video excerpts" },
+  }[m];
+  const n = (k: number) => `${k}.`;
+  const parts = [
+    `CONTRACT FOR SERVICES: ${kind.toUpperCase()}`,
+    `made on ${signedOn} between:`,
+    `${sellerLine} – the “Photographer”,\nand\n${s(c.nameA)} and ${s(c.nameB)} – the “Clients”.`,
+    `${n(1)} Services\n1. The Photographer will provide the following service: ${kind.charAt(0).toLowerCase() + kind.slice(1)} on ${dateLabel(c.date, "en")} in ${s(c.place)}.\n2. ${W.scope}: ${s(c.hours, "from the preparations until the end of the agreed part of the reception")}.`,
+    `${n(2)} Fee and deposit\n1. The total fee is ${m$(c.price)}.\n2. On signing, the Clients pay a non-refundable booking deposit of ${m$(c.deposit)}, which counts towards the total fee.\n3. The remaining balance of ${m$(left)} is due ${s(c.balanceDue, "within 7 days after the event")}.\n4. The date is reserved for the Clients once the deposit has been received.`,
+    `${n(3)} Delivery\n1. The Photographer will ${W.work} in their own style and deliver ${W.what} to the Clients ${s(c.delivery, "within 60 days of the event")}.\n2. Delivery method: ${s(c.gallery, galleryDefaultEn(m))}.\n3. The Clients should download and back up ${W.what} while the gallery is available.`,
+    `${n(4)} Copyright and use of images\n1. The Photographer retains copyright in ${W.what}.\n2. The Clients may use ${W.what} for personal, non-commercial purposes, including sharing them on social media, crediting the Photographer where possible. Commercial use requires separate written permission.\n3. The Photographer may show ${W.port} in their portfolio and on social media only if the Clients give their consent when signing this contract.`,
+    `${n(5)} Cancellation and inability to perform\n1. If illness or another serious reason prevents the Photographer from performing this contract, the Photographer will notify the Clients without delay and, where possible, propose a replacement photographer of a similar style. If the Clients do not accept the replacement, the Photographer will refund all amounts received.\n2. If the Clients cancel this contract, the deposit is not refunded.`,
+    ...(extras ? [`${n(6)} Additional terms\n${extras}`] : []),
+    `${n(extras ? 7 : 6)} Final provisions\n1. The Photographer processes the Clients' personal data only to perform this contract.\n2. This contract is made electronically: the Photographer accepts its terms by sending it to the Clients, and the Clients by signing it on Lenslie. Each party receives a copy.`,
+  ];
+  // numeracja jak w angielskich umowach: „2. Fee and deposit” → punkty 2.1, 2.2…
+  return parts.map((part) => {
+    const h = /^(\d+)\. /.exec(part);
+    return h ? part.replace(/\n(\d+)\. /g, (_x, k: string) => `\n${h[1]}.${k} `) : part;
+  }).join("\n\n");
+}
+const galleryDefaultEn = (m: Service) => `a private Lenslie online gallery for 12 months, with the ${m === "film" ? "video" : m === "oba" ? "photos and video" : "photos"} available to download in full resolution`;
+
 // termin oddania z pola „delivery” (np. „w terminie do 60 dni od ślubu”) – liczba dni od wydarzenia
 export function deliveryDays(c: Pick<StudioClient, "delivery">) {
-  const m = /(\d{1,3})\s*dni/i.exec(c.delivery || "");
-  const w = /(\d{1,2})\s*tygodni/i.exec(c.delivery || "");
-  const mo = /(\d{1,2})\s*miesi/i.exec(c.delivery || "");
+  const m = /(\d{1,3})\s*(dni|days?)/i.exec(c.delivery || "");
+  const w = /(\d{1,2})\s*(tygodni|weeks?)/i.exec(c.delivery || "");
+  const mo = /(\d{1,2})\s*(miesi|months?)/i.exec(c.delivery || "");
   return m ? Number(m[1]) : w ? Number(w[1]) * 7 : mo ? Number(mo[1]) * 30 : 60;
 }
 
 // Własna umowa fotografa: podstawienie pól {{...}} danymi klienta
-export function fillTemplate(body: string, c: ContractFields & { email?: string; phone?: string }, seller: Seller, today = new Date()) {
+export function fillTemplate(body: string, c: ContractFields & { email?: string; phone?: string; lang?: StudioLang; cur?: StudioCur }, seller: Seller, today = new Date()) {
   const s = (v: string | undefined, fallback = "…") => (v && v.trim() ? v.trim() : fallback);
+  const en = c.lang === "en";
+  const m$ = (n: number) => money(n, c.cur ?? "PLN");
   const left = Math.max(0, Math.round((c.price - c.deposit) * 100) / 100);
   const v: Record<string, string> = {
     osoba_1: s(c.nameA),
     osoba_2: s(c.nameB),
     usluga: s(c.kind),
-    data: plDate(c.date),
+    data: dateLabel(c.date, en ? "en" : "pl"),
     godzina: s(c.time),
     miejsce: s(c.place),
     zakres: s(c.hours),
-    cena: zl(c.price),
-    zadatek: zl(c.deposit),
-    doplata: zl(left),
+    cena: m$(c.price),
+    zadatek: m$(c.deposit),
+    doplata: m$(left),
     termin_doplaty: s(c.balanceDue),
     termin_oddania: s(c.delivery),
     forma_przekazania: s(c.gallery),
-    dodatkowe: s(c.extras, "brak"),
-    fotograf: [s(seller.name), seller.address?.trim(), seller.nip?.trim() && `NIP ${seller.nip.trim()}`].filter(Boolean).join(", "),
-    data_zawarcia: today.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" }),
+    dodatkowe: s(c.extras, en ? "none" : "brak"),
+    fotograf: [s(seller.name), seller.address?.trim(), seller.nip?.trim() && `${en ? "Tax ID" : "NIP"} ${seller.nip.trim()}`].filter(Boolean).join(", "),
+    data_zawarcia: today.toLocaleDateString(en ? "en-GB" : "pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" }),
     email_pary: s(c.email),
     telefon_pary: s(c.phone),
   };
   const filled = body.replace(/\{\{\s*([a-z_0-9]+)\s*\}\}/gi, (all, k: string) => v[k.toLowerCase()] ?? all).trim();
-  return `${filled}\n\n—\nUmowa zawarta w formie dokumentowej: Fotograf akceptuje jej treść, wysyłając ją Parze, a Para – podpisując ją w serwisie Lenslie. Każda ze stron otrzymuje jej kopię.`;
+  return `${filled}\n\n—\n${en ? "This contract is made electronically: the Photographer accepts its terms by sending it to the Clients, and the Clients by signing it on Lenslie. Each party receives a copy." : "Umowa zawarta w formie dokumentowej: Fotograf akceptuje jej treść, wysyłając ją Parze, a Para – podpisując ją w serwisie Lenslie. Każda ze stron otrzymuje jej kopię."}`;
 }
 
 // Wyciąga tekst z pliku .docx (to archiwum ZIP z word/document.xml) – bez dodatkowych bibliotek
@@ -323,7 +369,25 @@ export async function mailSurvey(c: StudioClient, token: string, uid: string, fa
   const { getUserBrand } = await import("@/lib/profiles");
   const settings = await getSettings(uid);
   const brand = await getUserBrand(uid).catch(() => null);
-  const from = brand?.studioName || settings?.seller?.name || "Twój fotograf";
+  const en = c.lang === "en";
+  const from = brand?.studioName || settings?.seller?.name || (en ? "Your photographer" : "Twój fotograf");
+  if (en)
+    return sendEmail({
+      to: c.email,
+      subject: reminder ? `Reminder: questionnaire before ${dateLabel(c.date, "en")} – ${from}` : `A few questions before your day – ${from}`,
+      fromName: `${from} via Lenslie`,
+      replyTo: settings?.seller?.email || fallbackEmail,
+      html: emailLayout(
+        reminder ? "Your day is coming up" : "A few questions before your day",
+        [
+          `Hi ${coupleName(c, "en")},`,
+          `${from} would like you to fill in a short questionnaire: the timeline for the day, addresses, contacts on the day and a list of group photos. That way nothing gets missed.`,
+          "The questionnaire saves as you go – you can come back to it any time. The same link also has your contract and payments.",
+        ],
+        { label: "Fill in the questionnaire", url: `${siteUrl()}/umowa/${token}#ankieta` },
+        "en",
+      ),
+    }).catch(() => false);
   return sendEmail({
     to: c.email,
     subject: reminder ? `Przypomnienie: ankieta przed ${plDate(c.date)} – ${from}` : `Ankieta przed Waszym dniem – ${from}`,
@@ -356,7 +420,7 @@ export async function studioReminders(dry = false) {
     if (!dry) {
       const ok = await mailSurvey(c, c.token, c.uid, undefined, true);
       if (ok) {
-        c.survey = { answers: c.survey?.answers ?? emptySurvey(c.occasion), updatedAt: c.survey?.updatedAt ?? new Date().toISOString(), remindedAt: new Date().toISOString() };
+        c.survey = { answers: c.survey?.answers ?? emptySurvey(c.occasion, c.lang), updatedAt: c.survey?.updatedAt ?? new Date().toISOString(), remindedAt: new Date().toISOString() };
         await saveClient(c);
       }
     }

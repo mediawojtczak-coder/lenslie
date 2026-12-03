@@ -17,6 +17,15 @@ const PRESETS: Record<string, { subject: string; title: string; body: string; im
     buttonLabel: "Zobacz, jak to działa",
     buttonUrl: "https://www.lenslie.com/odbitki",
   },
+  studio: {
+    subject: "Lenslie Studio za darmo dla pierwszych 100 fotografów",
+    title: "Umowy, ankiety i kalendarz – obok Twoich galerii",
+    body:
+      "Uruchomiliśmy Lenslie Studio – miejsce na całą obsługę klienta, w tym samym panelu, w którym oddajesz galerie.\n\nUmowę para podpisuje palcem na telefonie, zadatek wpłaca prosto na Twoje konto, a przed ślubem wypełnia ankietę z harmonogramem dnia i adresami. Ty masz wszystkie zlecenia w kalendarzu, przypisujesz ekipę, pilnujesz zadań i wiesz, na którym dysku są zdjęcia.\n\nW wersji beta Studio jest za darmo dla pierwszych 100 fotografów. Każdy, kto pomoże nam je rozwijać – korzysta i pisze, czego brakuje – po becie dostanie rok abonamentu za darmo, a najbardziej aktywni dostęp dożywotnio.\n\nDane Twoich klientów widzisz tylko Ty – nie ma do nich dostępu nikt inny, także zespół Lenslie.",
+    image: "",
+    buttonLabel: "Zajmij darmowe miejsce",
+    buttonUrl: "https://www.lenslie.com/panel/studio",
+  },
 };
 
 // Panel administratora: mail z nowościami do fotografów, którzy zgodzili się na takie wiadomości
@@ -94,6 +103,9 @@ export default function MailingForm() {
       <div className="pp-quick">
         <button type="button" className="chip" onClick={() => setF({ ...f, audience: "pl", ...PRESETS.odbitki })}>
           Wstaw: Odbitki 10×15
+        </button>
+        <button type="button" className="chip" onClick={() => setF({ ...f, audience: "pl", scope: "consent", ...PRESETS.studio })}>
+          Wstaw: Lenslie Studio (beta)
         </button>
       </div>
       <div className="invoice-grid">

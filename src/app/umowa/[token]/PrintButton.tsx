@@ -1,9 +1,9 @@
 "use client";
 
-export default function PrintButton() {
+export default function PrintButton({ label = "Wydrukuj albo zapisz jako PDF" }: { label?: string }) {
   return (
     <button type="button" className="um-ghost" onClick={() => window.print()}>
-      Wydrukuj albo zapisz jako PDF
+      {label}
     </button>
   );
 }

@@ -4,6 +4,10 @@ import GalleryNudge from "./GalleryNudge";
 import NewsAsk from "./NewsAsk";
 import GiftNotice from "./GiftNotice";
 import PushNudge from "./PushNudge";
+import StudioPromo from "./StudioPromo";
+import { studioAllowed, STUDIO_EN_READY } from "@/lib/studio";
+import { seatsLeft } from "@/lib/studio-seats";
+import { getPromo } from "@/lib/studio-promo";
 import { getUserPush } from "@/lib/user-push";
 import { readPanelNotices } from "@/lib/panel-notice";
 import { listSaleOrders, type SaleOrder } from "@/lib/sales";
@@ -135,6 +139,14 @@ export default async function Panel({
   };
 
   const query = q.trim().toLowerCase();
+  // pasek „Nowość: Lenslie Studio” – dla kont bez Studio, póki są wolne miejsca i fotograf go nie zamknął
+  // (wersja angielska dopiero, gdy angielskie Studio będzie gotowe – STUDIO_EN_READY)
+  const studioPromoLeft =
+    !query && me && !studioAllowed(me) && (lang !== "en" || STUDIO_EN_READY)
+      ? await getPromo(me.id)
+          .then(async (p) => (p.closed ? 0 : await seatsLeft()))
+          .catch(() => 0)
+      : 0;
   const visible = cards.filter((c) => {
     if (filtr === "haslo" && !c.protected) return false;
     if (filtr === "otwarte" && c.protected) return false;
@@ -211,7 +223,8 @@ export default async function Panel({
         {!query && me && readPanelNotices(me.user_metadata).map((n) => (
           <GiftNotice key={n.at} id={n.at} title={n.title} text={n.text} lang={lang === "en" ? "en" : "pl"} />
         ))}
-        {!query && me && (await getUserPush(me.id).then((p) => !p.nudged && p.subs.length === 0).catch(() => false)) && <PushNudge lang={lang === "en" ? "en" : "pl"} />}
+        {studioPromoLeft > 0 && <StudioPromo left={studioPromoLeft} lang={lang === "en" ? "en" : "pl"} />}
+        {!query && me && !studioPromoLeft && (await getUserPush(me.id).then((p) => !p.nudged && p.subs.length === 0).catch(() => false)) && <PushNudge lang={lang === "en" ? "en" : "pl"} />}
         {!query && me && (me.user_metadata as { marketing?: unknown } | undefined)?.marketing === undefined && <NewsAsk lang={lang === "en" ? "en" : "pl"} />}
         {query && (
           <div className="app-head">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ADS_ID, ADS_STUDIO_LABEL } from "@/lib/ads";
 
 const FEATURES: [string, string][] = [
   ["Umowy online", "Para podpisuje umowę w przeglądarce – bez drukowania i skanów. Własne wzory umów."],
@@ -22,6 +23,11 @@ export default function StudioJoin({ left, total, waiting }: { left: number; tot
     try {
       const r = await fetch("/api/studio/miejsce", { method: "POST" });
       const d = await r.json();
+      if (d.result === "ok" && ADS_STUDIO_LABEL) {
+        // konwersja Google Ads „Miejsce w Lenslie Studio” (tag działa tylko po zgodzie na cookie)
+        const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+        w.gtag?.("event", "conversion", { send_to: `${ADS_ID}/${ADS_STUDIO_LABEL}` });
+      }
       if (d.result === "ok" || d.result === "already") router.refresh();
       else if (d.result === "full") setState("full");
       else setState("error");
@@ -53,7 +59,9 @@ export default function StudioJoin({ left, total, waiting }: { left: number; tot
           </button>
         )}
         {state === "error" && <p className="st-err">Nie udało się. Spróbuj jeszcze raz za chwilę.</p>}
-        <p className="sj-note">Darmowe w okresie beta. Jeśli kiedyś Studio będzie płatne, uprzedzimy Cię z wyprzedzeniem – dane klientów zawsze zostają Twoje.</p>
+        <p className="sj-note">
+          Darmowe w okresie beta. Kto pomoże nam rozwijać Studio – korzysta z niego i pisze, czego brakuje – po becie dostanie <b>rok abonamentu za darmo</b>, a najbardziej aktywni <b>dostęp dożywotnio</b>. Dane klientów widzisz tylko Ty i zawsze zostają Twoje. Miejsce, w którym przez 30 dni nie pojawi się żaden klient, przechodzi na kolejną osobę z listy oczekujących (uprzedzimy Cię tydzień wcześniej).
+        </p>
       </section>
       <section className="sj-grid">
         {FEATURES.map(([h, p]) => (

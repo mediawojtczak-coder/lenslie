@@ -44,6 +44,7 @@ import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
 import { getSeats, usedSeats, STUDIO_SEATS } from "@/lib/studio-seats";
 import { listFeedback } from "@/lib/studio-feedback";
+import { promoStats } from "@/lib/studio-promo";
 import { listClientSummaries } from "@/lib/studio";
 import { groupInvoices, orderAmount, nextInvoiceDay } from "@/lib/invoice-groups";
 
@@ -506,10 +507,18 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       {await (async () => {
         const st = await getSeats().catch(() => ({ seats: [], waitlist: [] }));
-        const rows = await Promise.all(
-          [...st.seats].reverse().map(async (x) => ({ ...x, clients: (await listClientSummaries(x.uid).catch(() => [])).length })),
-        );
+        const fbAll = await listFeedback().catch(() => []);
+        const rows = (
+          await Promise.all(
+            [...st.seats].reverse().map(async (x) => {
+              const list = await listClientSummaries(x.uid).catch(() => []);
+              const last = list.reduce((m, c) => (c.updatedAt > m ? c.updatedAt : m), "");
+              return { ...x, clients: list.length, signed: list.filter((c) => c.status === "signed").length, msgs: fbAll.filter((f) => f.uid === x.uid).length, last };
+            }),
+          )
+        ).sort((a, b) => b.msgs * 3 + b.clients - (a.msgs * 3 + a.clients));
         const active = rows.filter((r) => r.clients > 0).length;
+        const ps = await promoStats().catch(() => null);
         return (
           <details className="settings-card admin-sec" id="studio-beta" open>
             <summary>
@@ -520,29 +529,43 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <p className="hint-inline">
               Zajęte: {usedSeats(st)} z {STUDIO_SEATS} (w tym {usedSeats(st) - st.seats.length} z urzędu: administrator i testerzy) · korzysta (min. 1 klient): {active} · lista oczekujących: {st.waitlist.length}.
             </p>
+            {ps && (
+              <p className="hint-inline">
+                Pasek „Nowość” w panelu (od {fmtDate(ps.since)}): zobaczyło <b>{ps.views}</b> · kliknęło <b>{ps.clicks}</b>
+                {ps.views ? ` (${Math.round((ps.clicks / ps.views) * 100)}%)` : ""} · zamknęło {ps.closes} · zajęło miejsce z paska <b>{ps.claimsBanner}</b>, inną drogą {ps.claimsOther}.
+              </p>
+            )}
             {rows.length > 0 && (
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Fotograf</th>
+                    <th>Fotograf (najbardziej aktywni na górze)</th>
                     <th>Od</th>
-                    <th>Klienci w Studio</th>
+                    <th>Klienci</th>
+                    <th>Podpisane umowy</th>
+                    <th>Wiadomości „czego brakuje”</th>
+                    <th>Ostatnia zmiana</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.uid}>
-                      <td>{r.email}</td>
+                      <td>
+                        {r.email}
+                        {r.warnedAt && !r.clients ? " · ostrzeżony (miejsce wróci do puli)" : ""}
+                      </td>
                       <td>{fmtDate(r.at)}</td>
                       <td>{r.clients}</td>
+                      <td>{r.signed}</td>
+                      <td>{r.msgs}</td>
+                      <td>{r.last ? fmtDate(r.last) : "–"}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
             {st.waitlist.length > 0 && <p className="hint-inline">Oczekujący: {st.waitlist.map((w) => w.email).join(", ")}</p>}
-            {await listFeedback()
-              .catch(() => [])
+            {await Promise.resolve(fbAll)
               .then((fb) =>
                 fb.length ? (
                   <div className="sfb-admin" id="studio-opinie">

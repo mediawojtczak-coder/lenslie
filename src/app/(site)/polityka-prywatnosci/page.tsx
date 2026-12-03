@@ -21,7 +21,7 @@ function PolitykaPl() {
         <p className="legal-draft">Wersja robocza. Dokument zostanie sprawdzony przez prawnika przed uruchomieniem płatności.</p>
       )}
       <h1>Polityka prywatności</h1>
-      <p className="legal-meta">Obowiązuje od: {COMPANY.effective} · ostatnia zmiana: 30 listopada 2026 (zgoda na nowości, zamówienia odbitek)</p>
+      <p className="legal-meta">Obowiązuje od: {COMPANY.effective} · ostatnia zmiana: 3 grudnia 2026 (Lenslie Studio)</p>
 
       <h2>1. Administrator danych</h2>
       <p>
@@ -107,6 +107,37 @@ function PolitykaPl() {
         odpowie na Twoje pytanie.
       </p>
 
+      <h2>4c. Lenslie Studio (umowy, ankiety, wpłaty)</h2>
+      <p>
+        W Lenslie Studio Fotograf albo studio fotograficzne zapisuje dane swoich klientów: imiona i nazwiska, e-mail, telefon,
+        termin i miejsce uroczystości, treść umowy, podpis złożony palcem lub myszką, odpowiedzi z ankiety, wpłaty oraz notatki.
+        Administratorem tych danych jest Fotograf, a Lenslie przetwarza je wyłącznie w jego imieniu i na jego polecenie.
+      </p>
+      <ul>
+        <li>
+          <strong>Dostęp do danych ma tylko Fotograf (studio fotograficzne).</strong> Nikt inny ich nie widzi – ani inni
+          użytkownicy Lenslie, ani zespół Lenslie: panel administratora nie pokazuje danych klientów ze Studio. Studio można
+          dodatkowo zabezpieczyć kodem PIN.
+        </li>
+        <li>
+          Para widzi tylko swoją umowę, ankietę i wpłaty – pod indywidualnym linkiem, który dostaje od Fotografa.
+        </li>
+        <li>
+          Osoby z ekipy (np. drugi fotograf, operator) dostają informacje o zleceniu tylko wtedy, gdy Fotograf sam im je wyśle.
+        </li>
+        <li>
+          Danych nie sprzedajemy, nie wykorzystujemy do reklamy ani do trenowania modeli AI. Lenslie nie wysyła klientom
+          Fotografa żadnych wiadomości marketingowych.
+        </li>
+        <li>
+          Do danych sięgamy wyłącznie technicznie, gdy jest to konieczne do usunięcia awarii na prośbę Fotografa, albo gdy
+          wymaga tego prawo.
+        </li>
+        <li>
+          Dane są przechowywane w Unii Europejskiej (Cloudflare R2) do czasu ich usunięcia przez Fotografa albo usunięcia Konta.
+        </li>
+      </ul>
+
       <h2>5. Pliki cookie</h2>
       <p>Używamy niezbędnych plików cookie i pamięci przeglądarki:</p>
       <ul>
@@ -160,7 +191,7 @@ function PrivacyEn() {
         English translation for information. In case of any discrepancy, the <strong>Polish version</strong> prevails.
       </p>
       <h1>Privacy policy</h1>
-      <p className="legal-meta">Effective from: 27 October 2026 · last updated: 30 November 2026 (news consent)</p>
+      <p className="legal-meta">Effective from: 27 October 2026 · last updated: 3 December 2026 (Lenslie Studio)</p>
 
       <h2>1. Data controller</h2>
       <p>
@@ -220,6 +251,31 @@ function PrivacyEn() {
         a daily limit. If you click “Talk to a human” and enter your e-mail, the conversation and your address are e-mailed
         to the administrator, who will reply.
       </p>
+
+      <h2>4c. Lenslie Studio (contracts, questionnaires, payments)</h2>
+      <p>
+        In Lenslie Studio the photographer or photography studio stores their clients' data: names, e-mail, phone number,
+        event date and venue, the contract, the signature drawn with a finger or mouse, questionnaire answers, payments and
+        notes. The photographer is the controller of this data; Lenslie processes it only on the photographer's behalf and
+        instructions.
+      </p>
+      <ul>
+        <li>
+          <strong>Only the photographer (photography studio) has access to this data.</strong> Nobody else can see it – not
+          other Lenslie users and not the Lenslie team: the admin panel does not show Studio client data. Studio can also be
+          protected with a PIN.
+        </li>
+        <li>Clients see only their own contract, questionnaire and payments, via a private link from the photographer.</li>
+        <li>Crew members (e.g. a second shooter or videographer) receive job details only when the photographer sends them.</li>
+        <li>
+          We do not sell the data or use it for advertising or AI training. Lenslie never sends marketing messages to the
+          photographer's clients.
+        </li>
+        <li>
+          We access the data only technically, when needed to fix a fault at the photographer's request, or when required by law.
+        </li>
+        <li>The data is stored in the European Union (Cloudflare R2) until the photographer deletes it or closes the account.</li>
+      </ul>
 
       <h2>5. Cookies</h2>
       <p>We use strictly necessary cookies and browser storage:</p>

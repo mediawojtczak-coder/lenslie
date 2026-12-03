@@ -1,10 +1,34 @@
 // Rodzaj uroczystości i usługa – z nich składa się nazwa usługi w umowie
+// Klucze (np. „Ślub”, „zdjecia”) są zapisywane w danych – po angielsku zmieniają się tylko napisy.
+export type StudioLang = "pl" | "en";
 export type Service = "zdjecia" | "film" | "oba";
-export const SERVICES: { id: Service; label: string }[] = [
-  { id: "zdjecia", label: "Zdjęcia" },
-  { id: "film", label: "Film" },
-  { id: "oba", label: "Film i zdjęcia" },
+export const SERVICES: { id: Service; label: string; en: string }[] = [
+  { id: "zdjecia", label: "Zdjęcia", en: "Photos" },
+  { id: "film", label: "Film", en: "Video" },
+  { id: "oba", label: "Film i zdjęcia", en: "Photos and video" },
 ];
+export const serviceLabel = (id: Service | undefined, lang: StudioLang = "pl") => {
+  const x = SERVICES.find((s) => s.id === id);
+  return x ? (lang === "en" ? x.en : x.label) : "";
+};
+
+// Waluta Studio (kwoty w umowach, płatnościach i bonach). Polska wersja: złotówki.
+export type StudioCur = "PLN" | "EUR" | "GBP" | "USD";
+export const STUDIO_CURS: StudioCur[] = ["PLN", "EUR", "GBP", "USD"];
+export const isStudioCur = (v: unknown): v is StudioCur => STUDIO_CURS.includes(v as StudioCur);
+export function money(n: number, cur: StudioCur = "PLN") {
+  const frac = { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 };
+  if (cur === "PLN") return `${n.toLocaleString("pl-PL", frac)} zł`;
+  const sym = cur === "EUR" ? "€" : cur === "GBP" ? "£" : "$";
+  return `${sym}${n.toLocaleString("en-GB", frac)}`;
+}
+// Data uroczystości: 14.09.2026 (PL) / 14 September 2026 (EN)
+export function dateLabel(iso: string, lang: StudioLang = "pl") {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "…";
+  const [y, m, d] = iso.split("-");
+  if (lang === "pl") return `${d}.${m}.${y}`;
+  return new Date(Date.UTC(+y, +m - 1, +d)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
 const OCC: Record<string, { photo: string; from: string }> = {
   "Ślub": { photo: "Reportaż ślubny", from: "ze ślubu" },
   "Ślub + sesja plenerowa": { photo: "Reportaż ślubny + sesja plenerowa", from: "ze ślubu i sesji plenerowej" },
@@ -15,8 +39,25 @@ const OCC: Record<string, { photo: string; from: string }> = {
   "Osiemnastka": { photo: "Reportaż z osiemnastki", from: "z osiemnastki" },
   "Inne wydarzenie": { photo: "Reportaż z wydarzenia", from: "z wydarzenia" },
 };
+const OCC_EN: Record<string, { label: string; photo: string; of: string }> = {
+  "Ślub": { label: "Wedding", photo: "Wedding photography", of: "wedding" },
+  "Ślub + sesja plenerowa": { label: "Wedding + couple shoot", photo: "Wedding photography + couple shoot", of: "wedding and couple shoot" },
+  "Sesja plenerowa": { label: "Couple shoot", photo: "Couple photo shoot", of: "couple shoot" },
+  "Sesja narzeczeńska": { label: "Engagement shoot", photo: "Engagement photo shoot", of: "engagement shoot" },
+  "Chrzciny": { label: "Christening", photo: "Christening photography", of: "christening" },
+  "Komunia": { label: "First Communion", photo: "First Communion photography", of: "First Communion" },
+  "Osiemnastka": { label: "18th birthday", photo: "18th birthday photography", of: "18th birthday" },
+  "Inne wydarzenie": { label: "Other event", photo: "Event photography", of: "event" },
+};
 export const OCCASIONS = Object.keys(OCC);
-export function kindFor(occasion: string, service: Service) {
+export const occasionLabel = (occ: string, lang: StudioLang = "pl") => (lang === "en" ? (OCC_EN[occ]?.label ?? occ) : occ);
+export function kindFor(occasion: string, service: Service, lang: StudioLang = "pl") {
+  if (lang === "en") {
+    const e = OCC_EN[occasion] ?? OCC_EN["Inne wydarzenie"];
+    if (service === "film") return `${e.of.charAt(0).toUpperCase()}${e.of.slice(1)} video`;
+    if (service === "oba") return `${e.of.charAt(0).toUpperCase()}${e.of.slice(1)} photos and video`;
+    return e.photo;
+  }
   const o = OCC[occasion] ?? OCC["Inne wydarzenie"];
   if (service === "film") return occasion === "Ślub" ? "Film ślubny" : `Film ${o.from}`;
   if (service === "oba") return `Film i zdjęcia ${o.from}`;
@@ -24,8 +65,10 @@ export function kindFor(occasion: string, service: Service) {
 }
 export const mediaOf = (c: { kind: string; service?: Service }): Service =>
   c.service ?? (/film/i.test(c.kind) ? (/zdj|reporta/i.test(c.kind) ? "oba" : "film") : "zdjecia");
-export const galleryDefault = (m: Service) =>
-  `prywatna galeria online Lenslie na 12 miesięcy, z możliwością pobrania ${m === "film" ? "filmu" : m === "oba" ? "zdjęć i filmu" : "zdjęć"} w pełnej rozdzielczości`;
+export const galleryDefault = (m: Service, lang: StudioLang = "pl") =>
+  lang === "en"
+    ? `a private Lenslie online gallery for 12 months, with the ${m === "film" ? "video" : m === "oba" ? "photos and video" : "photos"} available to download in full resolution`
+    : `prywatna galeria online Lenslie na 12 miesięcy, z możliwością pobrania ${m === "film" ? "filmu" : m === "oba" ? "zdjęć i filmu" : "zdjęć"} w pełnej rozdzielczości`;
 
 // starsi klienci mieli tylko „kind” – zgadujemy uroczystość z nazwy
 export function occasionFromKind(kind: string) {
@@ -41,28 +84,32 @@ export function occasionFromKind(kind: string) {
 }
 
 // 1 TB = 1000 GB, tak jak liczą producenci dysków
-export const fmtGb = (gb: number) => (gb >= 1000 ? `${(gb / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} TB` : `${gb.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} GB`);
+export const fmtGb = (gb: number, lang: StudioLang = "pl") => {
+  const loc = lang === "en" ? "en-GB" : "pl-PL";
+  return gb >= 1000 ? `${(gb / 1000).toLocaleString(loc, { maximumFractionDigits: 2 })} TB` : `${gb.toLocaleString(loc, { maximumFractionDigits: 1 })} GB`;
+};
 
 // Pola, które fotograf może wstawić do własnej umowy – Lenslie podstawia za nie dane klienta
-export const PLACEHOLDERS: { key: string; label: string }[] = [
-  { key: "osoba_1", label: "Panna młoda / osoba 1" },
-  { key: "osoba_2", label: "Pan młody / osoba 2" },
-  { key: "usluga", label: "Usługa (np. reportaż ślubny)" },
-  { key: "data", label: "Data uroczystości" },
-  { key: "godzina", label: "Godzina rozpoczęcia" },
-  { key: "miejsce", label: "Miejscowość" },
-  { key: "zakres", label: "Zakres zdjęć / nagrania" },
-  { key: "cena", label: "Cena" },
-  { key: "zadatek", label: "Zadatek" },
-  { key: "doplata", label: "Pozostała kwota" },
-  { key: "termin_doplaty", label: "Termin dopłaty" },
-  { key: "termin_oddania", label: "Termin oddania" },
-  { key: "forma_przekazania", label: "Forma przekazania" },
-  { key: "dodatkowe", label: "Dodatkowe ustalenia" },
-  { key: "fotograf", label: "Twoje dane (firma, adres, NIP)" },
-  { key: "data_zawarcia", label: "Data zawarcia umowy" },
-  { key: "email_pary", label: "E-mail pary" },
-  { key: "telefon_pary", label: "Telefon pary" },
+// Pola mają polskie klucze w obu wersjach językowych (np. {{osoba_1}}) – zmienia się tylko opis
+export const PLACEHOLDERS: { key: string; label: string; en: string }[] = [
+  { key: "osoba_1", label: "Panna młoda / osoba 1", en: "Bride / person 1" },
+  { key: "osoba_2", label: "Pan młody / osoba 2", en: "Groom / person 2" },
+  { key: "usluga", label: "Usługa (np. reportaż ślubny)", en: "Service (e.g. wedding photography)" },
+  { key: "data", label: "Data uroczystości", en: "Event date" },
+  { key: "godzina", label: "Godzina rozpoczęcia", en: "Start time" },
+  { key: "miejsce", label: "Miejscowość", en: "Location" },
+  { key: "zakres", label: "Zakres zdjęć / nagrania", en: "Coverage (photos / video)" },
+  { key: "cena", label: "Cena", en: "Price" },
+  { key: "zadatek", label: "Zadatek", en: "Deposit" },
+  { key: "doplata", label: "Pozostała kwota", en: "Balance" },
+  { key: "termin_doplaty", label: "Termin dopłaty", en: "Balance due" },
+  { key: "termin_oddania", label: "Termin oddania", en: "Delivery time" },
+  { key: "forma_przekazania", label: "Forma przekazania", en: "Delivery method" },
+  { key: "dodatkowe", label: "Dodatkowe ustalenia", en: "Additional terms" },
+  { key: "fotograf", label: "Twoje dane (firma, adres, NIP)", en: "Your details (business, address, tax ID)" },
+  { key: "data_zawarcia", label: "Data zawarcia umowy", en: "Contract date" },
+  { key: "email_pary", label: "E-mail pary", en: "Couple's e-mail" },
+  { key: "telefon_pary", label: "Telefon pary", en: "Couple's phone" },
 ];
 
 // Ankieta dla pary przed uroczystością (wypełniana w portalu pary)
@@ -76,28 +123,29 @@ export type SurveyAnswers = {
 };
 export type Survey = { answers: SurveyAnswers; updatedAt: string; doneAt?: string; remindedAt?: string };
 
-export function emptySurvey(occasion?: string): SurveyAnswers {
+export function emptySurvey(occasion?: string, lang: StudioLang = "pl"): SurveyAnswers {
   const wedding = !occasion || occasion.startsWith("Ślub");
+  const en = lang === "en";
   return {
     schedule: [{ time: "", what: "" }],
     places: wedding
       ? [
-          { label: "Przygotowania Panny Młodej", address: "" },
-          { label: "Przygotowania Pana Młodego", address: "" },
-          { label: "Ceremonia", address: "" },
-          { label: "Przyjęcie", address: "" },
+          { label: en ? "Bride getting ready" : "Przygotowania Panny Młodej", address: "" },
+          { label: en ? "Groom getting ready" : "Przygotowania Pana Młodego", address: "" },
+          { label: en ? "Ceremony" : "Ceremonia", address: "" },
+          { label: en ? "Reception" : "Przyjęcie", address: "" },
         ]
       : [
-          { label: "Uroczystość", address: "" },
-          { label: "Przyjęcie", address: "" },
+          { label: en ? "Ceremony / event" : "Uroczystość", address: "" },
+          { label: en ? "Reception" : "Przyjęcie", address: "" },
         ],
     contacts: wedding
       ? [
-          { role: "Świadkowa", name: "", phone: "" },
-          { role: "Świadek", name: "", phone: "" },
-          { role: "Koordynator / sala", name: "", phone: "" },
+          { role: en ? "Maid of honour" : "Świadkowa", name: "", phone: "" },
+          { role: en ? "Best man" : "Świadek", name: "", phone: "" },
+          { role: en ? "Coordinator / venue" : "Koordynator / sala", name: "", phone: "" },
         ]
-      : [{ role: "Osoba do kontaktu w dniu uroczystości", name: "", phone: "" }],
+      : [{ role: en ? "Contact person on the day" : "Osoba do kontaktu w dniu uroczystości", name: "", phone: "" }],
     groups: "",
     special: "",
     notes: "",
@@ -111,9 +159,21 @@ export function surveyProgress(a: SurveyAnswers) {
 }
 
 // Typowe zadania przy zleceniu (fotograf może je dodać jednym kliknięciem i zmienić)
-export function defaultTasks(service: Service, wedding: boolean): string[] {
+export function defaultTasks(service: Service, wedding: boolean, lang: StudioLang = "pl"): string[] {
   const film = service !== "zdjecia";
   const photo = service !== "film";
+  if (lang === "en")
+    return [
+      ...(wedding ? ["Send the couple the questionnaire", "Confirm the timeline for the day"] : ["Confirm the details with the client"]),
+      "Charge batteries, format cards",
+      "Copy footage to a disk (+ backup)",
+      ...(photo ? ["Cull photos", "Edit photos"] : []),
+      ...(wedding && photo ? ["Send a sneak peek (a few photos)"] : []),
+      ...(film ? ["Edit the video", ...(wedding ? ["Teaser / short film"] : [])] : []),
+      "Deliver the gallery",
+      ...(wedding ? ["Offer an album"] : []),
+      "Ask for a review",
+    ];
   return [
     ...(wedding ? ["Wysłać parze ankietę", "Potwierdzić harmonogram dnia"] : ["Potwierdzić szczegóły z klientem"]),
     "Naładować baterie, sformatować karty",

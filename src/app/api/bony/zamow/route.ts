@@ -1,3 +1,5 @@
+import { errFor } from "@/lib/studio-err";
+import { getLang } from "@/lib/lang-server";
 import { NextResponse } from "next/server";
 import { inbox } from "@/lib/inbox";
 import { uidByShop, getShop, createVoucher, newToken, newCode, listVouchers } from "@/lib/vouchers";
@@ -12,21 +14,22 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 
 // Zamówienie bonu podarunkowego (strona /bony/<sklep>) – płatność prosto do fotografa
 export async function POST(req: Request) {
+  const E = errFor(await getLang());
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const uid = await uidByShop(str(b.shop, 40));
-  if (!uid) return NextResponse.json({ error: "Nie znaleziono strony z bonami." }, { status: 404 });
+  if (!uid) return NextResponse.json({ error: E("Nie znaleziono strony z bonami.") }, { status: 404 });
   const shop = await getShop(uid);
   const prod = shop.products.find((p) => p.id === str(b.productId, 30) && p.active);
-  if (!prod) return NextResponse.json({ error: "Ten bon nie jest już dostępny." }, { status: 400 });
+  if (!prod) return NextResponse.json({ error: E("Ten bon nie jest już dostępny.") }, { status: 400 });
   const payout = await getPayout(uid).catch(() => null);
-  if (!payout?.account && !payout?.blik) return NextResponse.json({ error: "Fotograf nie podał jeszcze danych do wpłaty. Napisz do niego bezpośrednio." }, { status: 400 });
+  if (!payout?.account && !payout?.blik) return NextResponse.json({ error: E("Fotograf nie podał jeszcze danych do wpłaty. Napisz do niego bezpośrednio.") }, { status: 400 });
   const name = str(b.name, 100);
   const email = str(b.email, 120).toLowerCase();
-  if (name.length < 3) return NextResponse.json({ error: "Podaj swoje imię i nazwisko." }, { status: 400 });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return NextResponse.json({ error: "Podaj poprawny e-mail – na niego wyślemy bon." }, { status: 400 });
+  if (name.length < 3) return NextResponse.json({ error: E("Podaj swoje imię i nazwisko.") }, { status: 400 });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return NextResponse.json({ error: E("Podaj poprawny e-mail – na niego wyślemy bon.") }, { status: 400 });
   // prosty bezpiecznik: najwyżej 5 nieopłaconych zamówień z jednego adresu
   const mine = (await listVouchers(uid)).filter((v) => v.buyer.email === email && v.status === "awaiting");
-  if (mine.length >= 5) return NextResponse.json({ error: "Masz już kilka nieopłaconych zamówień. Opłać je albo napisz do fotografa." }, { status: 429 });
+  if (mine.length >= 5) return NextResponse.json({ error: E("Masz już kilka nieopłaconych zamówień. Opłać je albo napisz do fotografa.") }, { status: 429 });
 
   const now = new Date().toISOString();
   const v = {

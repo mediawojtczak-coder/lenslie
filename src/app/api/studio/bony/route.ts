@@ -1,3 +1,5 @@
+import { errFor } from "@/lib/studio-err";
+import { getLang } from "@/lib/lang-server";
 import { isUnlocked } from "@/lib/studio-lock";
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
@@ -12,9 +14,10 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 
 // Bony podarunkowe – panel fotografa: oferta bonów i zamówienia
 export async function POST(req: Request) {
+  const E = errFor(await getLang());
   const { user } = await getUser();
-  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
-  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: E("Brak dostępu.") }, { status: 403 });
+  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: E("Studio jest zablokowane – odśwież stronę i podaj PIN albo kod.") }, { status: 423 });
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = str(b.action, 30);
   const shop = await getShop(user.id);
@@ -23,8 +26,8 @@ export async function POST(req: Request) {
     const p = (b.product ?? {}) as Record<string, unknown>;
     const amount = Math.round(Number(String(p.amount ?? "").replace(",", ".")) * 100) / 100;
     const name = str(p.name, 80);
-    if (!name) return NextResponse.json({ error: "Podaj nazwę bonu." }, { status: 400 });
-    if (!(amount >= 10 && amount <= 50000)) return NextResponse.json({ error: "Podaj kwotę bonu (od 10 zł)." }, { status: 400 });
+    if (!name) return NextResponse.json({ error: E("Podaj nazwę bonu.") }, { status: 400 });
+    if (!(amount >= 10 && amount <= 50000)) return NextResponse.json({ error: E("Podaj kwotę bonu (od 10 zł).") }, { status: 400 });
     const theme = p.theme === "blush" || p.theme === "ink" ? p.theme : "gold";
     const prod: VoucherProduct = {
       id: str(p.id, 30) || newToken(6),
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
     const i = shop.products.findIndex((x) => x.id === prod.id);
     if (i >= 0) shop.products[i] = prod;
     else {
-      if (shop.products.length >= 20) return NextResponse.json({ error: "Za dużo rodzajów bonów." }, { status: 400 });
+      if (shop.products.length >= 20) return NextResponse.json({ error: E("Za dużo rodzajów bonów.") }, { status: 400 });
       shop.products.push(prod);
     }
     await saveShop(user.id, shop);
@@ -58,17 +61,17 @@ export async function POST(req: Request) {
   }
 
   const v = await getVoucher(user.id, str(b.voucherId, 40));
-  if (!v) return NextResponse.json({ error: "Nie znaleziono bonu." }, { status: 404 });
+  if (!v) return NextResponse.json({ error: E("Nie znaleziono bonu.") }, { status: 404 });
 
   if (action === "delete") {
-    if (v.status !== "awaiting" && v.status !== "cancelled") return NextResponse.json({ error: "Opłaconego bonu nie można usunąć – możesz go anulować." }, { status: 400 });
+    if (v.status !== "awaiting" && v.status !== "cancelled") return NextResponse.json({ error: E("Opłaconego bonu nie można usunąć – możesz go anulować.") }, { status: 400 });
     await deleteVoucher(v);
     return NextResponse.json({ ok: true });
   }
 
   if (action === "status" || action === "resend") {
     const next = action === "resend" ? v.status : str(b.status, 12);
-    if (!["awaiting", "paid", "used", "cancelled"].includes(next)) return NextResponse.json({ error: "Zły status." }, { status: 400 });
+    if (!["awaiting", "paid", "used", "cancelled"].includes(next)) return NextResponse.json({ error: E("Zły status.") }, { status: 400 });
     const now = new Date();
     const becamePaid = next === "paid" && v.status === "awaiting";
     v.status = next as typeof v.status;
@@ -105,5 +108,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  return NextResponse.json({ error: "Nieznana akcja." }, { status: 400 });
+  return NextResponse.json({ error: E("Nieznana akcja.") }, { status: 400 });
 }

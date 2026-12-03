@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { SurveyAnswers } from "@/lib/studio-kinds";
 
 // Ankieta pary w portalu: zapisuje się sama, na końcu „Wyślij fotografowi”
-export default function SurveyForm({ token, initial, done }: { token: string; initial: SurveyAnswers; done: boolean }) {
+export default function SurveyForm({ token, initial, done, lang = "pl" }: { token: string; initial: SurveyAnswers; done: boolean; lang?: "pl" | "en" }) {
+  void lang; // tłumaczenie formularza – następny krok
   const [a, setA] = useState<SurveyAnswers>(initial);
   const [state, setState] = useState<"" | "saving" | "saved" | "error">("");
   const [sent, setSent] = useState(done);

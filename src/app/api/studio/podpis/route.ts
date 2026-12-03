@@ -1,3 +1,5 @@
+import { errFor } from "@/lib/studio-err";
+import { getLang } from "@/lib/lang-server";
 import { NextResponse } from "next/server";
 import { inbox } from "@/lib/inbox";
 import { headers } from "next/headers";
@@ -9,22 +11,23 @@ export const runtime = "nodejs";
 
 // Para podpisuje umowę (strona /umowa/<token>): imię i nazwisko, podpis palcem, zgoda na portfolio
 export async function POST(req: Request) {
+  const E = errFor(await getLang());
   const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const c = await clientByToken(String(body.token ?? ""));
-  if (!c) return NextResponse.json({ error: "Nie znaleziono umowy. Sprawdź link." }, { status: 404 });
+  if (!c) return NextResponse.json({ error: E("Nie znaleziono umowy. Sprawdź link.") }, { status: 404 });
   if (c.status === "signed") return NextResponse.json({ ok: true, already: true });
-  if (c.status !== "sent") return NextResponse.json({ error: "Ta umowa nie jest jeszcze gotowa do podpisu." }, { status: 400 });
+  if (c.status !== "sent") return NextResponse.json({ error: E("Ta umowa nie jest jeszcze gotowa do podpisu.") }, { status: 400 });
 
   const name = String(body.name ?? "").trim().slice(0, 120);
   const signature = String(body.signature ?? "");
-  if (name.length < 3) return NextResponse.json({ error: "Wpisz swoje imię i nazwisko." }, { status: 400 });
-  if (body.accept !== true) return NextResponse.json({ error: "Zaznacz, że akceptujesz treść umowy." }, { status: 400 });
+  if (name.length < 3) return NextResponse.json({ error: E("Wpisz swoje imię i nazwisko.") }, { status: 400 });
+  if (body.accept !== true) return NextResponse.json({ error: E("Zaznacz, że akceptujesz treść umowy.") }, { status: 400 });
   if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signature) || signature.length < 800 || signature.length > 400_000) {
-    return NextResponse.json({ error: "Złóż podpis w ramce (palcem albo myszką)." }, { status: 400 });
+    return NextResponse.json({ error: E("Złóż podpis w ramce (palcem albo myszką).") }, { status: 400 });
   }
   // treść, którą para widziała, musi być tą samą, która jest zapisana (fotograf mógł ją w międzyczasie zmienić)
   if (String(body.hash ?? "") !== contractHash(c.body)) {
-    return NextResponse.json({ error: "Fotograf właśnie zmienił treść umowy. Odśwież stronę i przeczytaj nową wersję." }, { status: 409 });
+    return NextResponse.json({ error: E("Fotograf właśnie zmienił treść umowy. Odśwież stronę i przeczytaj nową wersję.") }, { status: 409 });
   }
 
   const h = await headers();

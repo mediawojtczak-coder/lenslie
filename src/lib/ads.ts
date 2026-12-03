@@ -6,3 +6,5 @@ export const CONSENT_KEY = "lenslie-consent";
 
 // Microsoft Clarity – mapy kliknięć i nagrania sesji na stronie Lenslie (tylko strony informacyjne, po zgodzie)
 export const CLARITY_ID = "z746cqm2u5";
+// etykieta konwersji „Miejsce w Lenslie Studio” (zajęcie darmowego miejsca w becie); pusta = konwersja nie jest wysyłana
+export const ADS_STUDIO_LABEL = "";

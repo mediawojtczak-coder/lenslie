@@ -1,3 +1,5 @@
+import { errFor } from "@/lib/studio-err";
+import { getLang } from "@/lib/lang-server";
 import { NextResponse } from "next/server";
 import { inbox } from "@/lib/inbox";
 import { clientByToken, saveClient, getSettings, coupleName, plDate, emptySurvey, type SurveyAnswers } from "@/lib/studio";
@@ -25,9 +27,10 @@ function clean(raw: unknown, occasion?: string): SurveyAnswers {
 
 // Para zapisuje ankietę w portalu (zapis automatyczny) albo wysyła ją fotografowi
 export async function POST(req: Request) {
+  const E = errFor(await getLang());
   const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const c = await clientByToken(String(body.token ?? ""));
-  if (!c || c.status === "draft") return NextResponse.json({ error: "Nie znaleziono strony. Sprawdź link." }, { status: 404 });
+  if (!c || c.status === "draft") return NextResponse.json({ error: E("Nie znaleziono strony. Sprawdź link.") }, { status: 404 });
   const now = new Date().toISOString();
   const finish = body.done === true;
   const firstDone = finish && !c.survey?.doneAt;

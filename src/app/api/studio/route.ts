@@ -1,3 +1,6 @@
+import { errFor } from "@/lib/studio-err";
+import { dateLabel, isStudioCur, type StudioCur, type StudioLang } from "@/lib/studio-kinds";
+import { getLang } from "@/lib/lang-server";
 import { isUnlocked } from "@/lib/studio-lock";
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
@@ -12,6 +15,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET } from "@/lib/r2";
 import {
   studioAllowed,
+  STUDIO_EN_READY,
   getClient,
   saveClient,
   deleteClient,
@@ -51,17 +55,22 @@ function cleanSeller(raw: unknown, email: string): Seller {
 
 // Lenslie Studio: klienci, umowy, wpłaty (tylko dla kont z dostępem do Studio)
 export async function POST(req: Request) {
+  const uiLang = await getLang();
+  const E = errFor(uiLang);
+  // angielskie umowy i maile do par dopiero, gdy angielskie Studio jest gotowe
+  const lang: StudioLang = STUDIO_EN_READY ? uiLang : "pl";
   const { user } = await getUser();
-  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
-  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: E("Brak dostępu.") }, { status: 403 });
+  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: E("Studio jest zablokowane – odśwież stronę i podaj PIN albo kod.") }, { status: 423 });
   const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = str(body.action, 30);
 
   if (action === "settings") {
     const seller = cleanSeller(body.seller, user.email ?? "");
-    if (!seller.name) return NextResponse.json({ error: "Podaj nazwę firmy albo imię i nazwisko." }, { status: 400 });
+    if (!seller.name) return NextResponse.json({ error: E("Podaj nazwę firmy albo imię i nazwisko.") }, { status: 400 });
     const prev = await getSettings(user.id);
-    await saveSettings(user.id, { ...prev, seller });
+    const cur = isStudioCur(body.cur) ? body.cur : prev?.cur;
+    await saveSettings(user.id, { ...prev, seller, ...(cur ? { cur } : {}) });
     return NextResponse.json({ ok: true });
   }
 
@@ -74,15 +83,15 @@ export async function POST(req: Request) {
       disks = disks.filter((d) => d.id !== did);
     } else {
       const name = str(body.name, 60);
-      if (!name) return NextResponse.json({ error: "Podaj nazwę dysku." }, { status: 400 });
+      if (!name) return NextResponse.json({ error: E("Podaj nazwę dysku.") }, { status: 400 });
       const totalGb = money(body.totalGb);
       const freeGb = money(body.freeGb);
-      if (totalGb > 0 && freeGb > totalGb) return NextResponse.json({ error: "Wolne miejsce nie może być większe niż pojemność dysku." }, { status: 400 });
+      if (totalGb > 0 && freeGb > totalGb) return NextResponse.json({ error: E("Wolne miejsce nie może być większe niż pojemność dysku.") }, { status: 400 });
       const now = new Date().toISOString();
       const found = disks.find((d) => d.id === did);
       if (found) disks = disks.map((d) => (d.id === did ? { ...d, name, totalGb, freeGb, updatedAt: now } : d));
       else {
-        if (disks.length >= 60) return NextResponse.json({ error: "Za dużo dysków." }, { status: 400 });
+        if (disks.length >= 60) return NextResponse.json({ error: E("Za dużo dysków.") }, { status: 400 });
         disks = [...disks, { id: newClientId(), name, totalGb, freeGb, updatedAt: now }];
       }
     }
@@ -99,7 +108,7 @@ export async function POST(req: Request) {
     if (action === "template-save") {
       const name = str(body.name, 80) || "Moja umowa";
       const text = String(body.body ?? "").trim().slice(0, 60000);
-      if (text.length < 100) return NextResponse.json({ error: "Treść umowy jest za krótka – wklej całą umowę." }, { status: 400 });
+      if (text.length < 100) return NextResponse.json({ error: E("Treść umowy jest za krótka – wklej całą umowę.") }, { status: 400 });
       const now = new Date().toISOString();
       const sv = str(body.service, 10);
       const service: Service | undefined = sv === "zdjecia" || sv === "film" || sv === "oba" ? sv : undefined;
@@ -107,7 +116,7 @@ export async function POST(req: Request) {
       const same = service ? templates.find((t) => t.service === service) : templates.find((t) => t.id === tid);
       if (same) templates = templates.map((t) => (t.id === same.id ? { ...t, name, body: text, updatedAt: now, service } : t));
       else {
-        if (templates.length >= 20) return NextResponse.json({ error: "Za dużo szablonów." }, { status: 400 });
+        if (templates.length >= 20) return NextResponse.json({ error: E("Za dużo szablonów.") }, { status: 400 });
         templates = [...templates, { id: newClientId(), name, body: text, updatedAt: now, service }];
       }
     }
@@ -128,13 +137,13 @@ export async function POST(req: Request) {
     else {
       const m = (body.member ?? {}) as Record<string, unknown>;
       const name = str(m.name, 80);
-      if (!name) return NextResponse.json({ error: "Podaj imię i nazwisko." }, { status: 400 });
+      if (!name) return NextResponse.json({ error: E("Podaj imię i nazwisko.") }, { status: 400 });
       const email = str(m.email, 120).toLowerCase();
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return NextResponse.json({ error: "Niepoprawny e-mail." }, { status: 400 });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return NextResponse.json({ error: E("Niepoprawny e-mail.") }, { status: 400 });
       const member = { id: mid || newClientId(), name, role: str(m.role, 60) || "Drugi fotograf", phone: str(m.phone, 30) || undefined, email: email || undefined, rate: str(m.rate, 60) || undefined };
       if (team.some((x) => x.id === member.id)) team = team.map((x) => (x.id === member.id ? member : x));
       else {
-        if (team.length >= 40) return NextResponse.json({ error: "Za dużo osób w ekipie." }, { status: 400 });
+        if (team.length >= 40) return NextResponse.json({ error: E("Za dużo osób w ekipie.") }, { status: 400 });
         team = [...team, member];
       }
     }
@@ -146,18 +155,22 @@ export async function POST(req: Request) {
     const settings = await getSettings(user.id);
     const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
     const tpl = (settings?.templates ?? []).find((t) => t.id === str(body.templateId, 40));
-    return NextResponse.json({ body: renderContract({ ...fieldsFrom(body), email: str(body.email, 120), phone: str(body.phone, 30) }, seller, new Date(), tpl) });
+    const existing = str(body.id, 40) ? await getClient(user.id, str(body.id, 40)) : null;
+    const lc = { lang: existing?.lang ?? lang, cur: existing?.cur ?? studioCur(settings, lang) };
+    return NextResponse.json({ body: renderContract({ ...fieldsFrom(body, lc.lang), email: str(body.email, 120), phone: str(body.phone, 30), ...lc }, seller, new Date(), tpl) });
   }
 
   if (action === "save") {
     const id = str(body.id, 40);
     const existing = id ? await getClient(user.id, id) : null;
-    if (id && !existing) return NextResponse.json({ error: "Nie znaleziono klienta." }, { status: 404 });
-    if (existing?.status === "signed" && !existing.external) return NextResponse.json({ error: "Umowa jest już podpisana – nie można jej zmienić." }, { status: 400 });
-    const f = fieldsFrom(body);
-    if (!f.nameA && !f.nameB) return NextResponse.json({ error: "Podaj imiona i nazwiska pary." }, { status: 400 });
-    if (f.deposit > f.price && f.price > 0) return NextResponse.json({ error: "Zadatek nie może być wyższy niż cena." }, { status: 400 });
-    const settings = await getSettings(user.id);
+    if (id && !existing) return NextResponse.json({ error: E("Nie znaleziono klienta.") }, { status: 404 });
+    if (existing?.status === "signed" && !existing.external) return NextResponse.json({ error: E("Umowa jest już podpisana – nie można jej zmienić.") }, { status: 400 });
+    const settings0 = await getSettings(user.id);
+    const lc = { lang: existing?.lang ?? lang, cur: existing?.cur ?? studioCur(settings0, lang) };
+    const f = fieldsFrom(body, lc.lang);
+    if (!f.nameA && !f.nameB) return NextResponse.json({ error: E("Podaj imiona i nazwiska pary.") }, { status: 400 });
+    if (f.deposit > f.price && f.price > 0) return NextResponse.json({ error: E("Zadatek nie może być wyższy niż cena.") }, { status: 400 });
+    const settings = settings0;
     const seller = settings?.seller ?? cleanSeller({}, user.email ?? "");
     const tpl = (settings?.templates ?? []).find((t) => t.id === str(body.templateId, 40));
     const edited = body.bodyEdited === true && typeof body.body === "string" && body.body.trim().length > 50;
@@ -171,7 +184,8 @@ export async function POST(req: Request) {
       email: str(body.email, 120).toLowerCase(),
       phone: str(body.phone, 30),
       notes: str(body.notes, 2000),
-      body: edited ? String(body.body).slice(0, 30000) : renderContract({ ...f, email: str(body.email, 120), phone: str(body.phone, 30) }, seller, new Date(), tpl),
+      body: edited ? String(body.body).slice(0, 30000) : renderContract({ ...f, email: str(body.email, 120), phone: str(body.phone, 30), ...lc }, seller, new Date(), tpl),
+      ...lc,
       templateId: tpl?.id,
       bodyEdited: edited,
       // zmiana treści wysłanej umowy – para zobaczy nową wersję pod tym samym linkiem
@@ -192,7 +206,7 @@ export async function POST(req: Request) {
       c.body = "";
       c.bodyEdited = false;
       c.external = { signedOn: /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : now.slice(0, 10) };
-      if (body.depositPaid === true && c.deposit > 0) c.payments = [{ amount: c.deposit, at: now, note: "zadatek (wpłacony wcześniej)" }];
+      if (body.depositPaid === true && c.deposit > 0) c.payments = [{ amount: c.deposit, at: now, note: lc.lang === "en" ? "deposit (paid earlier)" : "zadatek (wpłacony wcześniej)" }];
     }
     if (c.external) c.body = "";
     await saveClient(c);
@@ -200,13 +214,13 @@ export async function POST(req: Request) {
   }
 
   const c = await getClient(user.id, str(body.id, 40));
-  if (!c) return NextResponse.json({ error: "Nie znaleziono klienta." }, { status: 404 });
+  if (!c) return NextResponse.json({ error: E("Nie znaleziono klienta.") }, { status: 404 });
 
   if (action === "send") {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: "Dodaj poprawny e-mail pary." }, { status: 400 });
-    if (c.status === "signed") return NextResponse.json({ error: "Umowa jest już podpisana." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: E("Dodaj poprawny e-mail pary.") }, { status: 400 });
+    if (c.status === "signed") return NextResponse.json({ error: E("Umowa jest już podpisana.") }, { status: 400 });
     const settings = await getSettings(user.id);
-    if (!settings?.seller?.name) return NextResponse.json({ error: "Najpierw uzupełnij swoje dane do umowy (Studio → Ustawienia)." }, { status: 400 });
+    if (!settings?.seller?.name) return NextResponse.json({ error: E("Najpierw uzupełnij swoje dane do umowy (Studio → Ustawienia).") }, { status: 400 });
     const token = await ensureToken(c);
     c.status = "sent";
     c.sentAt = new Date().toISOString();
@@ -214,7 +228,27 @@ export async function POST(req: Request) {
     const brand = await getUserBrand(user.id).catch(() => null);
     const from = brand?.studioName || settings.seller.name;
     const link = `${siteUrl()}/umowa/${token}`;
-    const ok = await sendEmail({
+    const ok = c.lang === "en"
+      ? await sendEmail({
+          to: c.email,
+          subject: `Your contract to sign – ${from}`,
+          fromName: `${from} via Lenslie`,
+          replyTo: settings.seller.email || user.email || undefined,
+          html: emailLayout(
+            "Your contract is ready to sign",
+            [
+              "Hello,",
+              `${from} has sent you a contract: ${c.kind.toLowerCase()} on ${dateLabel(c.date, "en")}${c.place ? `, ${c.place}` : ""}.`,
+              c.deposit > 0
+                ? `Read it at your own pace, sign with your finger on a phone or with a mouse on a computer, then pay the ${zl(c.deposit, c.cur)} deposit – you'll see the payment details after signing.`
+                : "Read it at your own pace and sign with your finger on a phone or with a mouse on a computer.",
+              "After signing, you'll both receive a copy of the contract by e-mail.",
+            ],
+            { label: "View and sign the contract", url: link },
+            "en",
+          ),
+        })
+      : await sendEmail({
       to: c.email,
       subject: `Umowa do podpisu – ${from}`,
       fromName: `${from} przez Lenslie`,
@@ -225,7 +259,7 @@ export async function POST(req: Request) {
           "Dzień dobry,",
           `${from} przesyła umowę: ${c.kind.toLowerCase()} w dniu ${plDate(c.date)}${c.place ? `, ${c.place}` : ""}.`,
           c.deposit > 0
-            ? `Przeczytaj ją spokojnie, podpisz palcem na telefonie albo myszką na komputerze, a potem wpłać zadatek ${zl(c.deposit)} – dane do przelewu zobaczysz po podpisaniu.`
+            ? `Przeczytaj ją spokojnie, podpisz palcem na telefonie albo myszką na komputerze, a potem wpłać zadatek ${zl(c.deposit, c.cur)} – dane do przelewu zobaczysz po podpisaniu.`
             : "Przeczytaj ją spokojnie i podpisz palcem na telefonie albo myszką na komputerze.",
           "Po podpisaniu oboje dostaniecie kopię umowy mailem.",
         ],
@@ -236,19 +270,38 @@ export async function POST(req: Request) {
   }
 
   if (action === "gallery-mail") {
-    if (!c.galleryId) return NextResponse.json({ error: "Najpierw wybierz galerię tej pary." }, { status: 400 });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: "Dodaj poprawny e-mail pary." }, { status: 400 });
-    if (!(await ownsGallery(user.id, c.galleryId).catch(() => false))) return NextResponse.json({ error: "To nie jest Twoja galeria." }, { status: 403 });
+    if (!c.galleryId) return NextResponse.json({ error: E("Najpierw wybierz galerię tej pary.") }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: E("Dodaj poprawny e-mail pary.") }, { status: 400 });
+    if (!(await ownsGallery(user.id, c.galleryId).catch(() => false))) return NextResponse.json({ error: E("To nie jest Twoja galeria.") }, { status: 403 });
     const meta = await getMeta(c.galleryId).catch(() => null);
-    if (!meta) return NextResponse.json({ error: "Nie znaleziono galerii." }, { status: 404 });
+    if (!meta) return NextResponse.json({ error: E("Nie znaleziono galerii.") }, { status: 404 });
     const expired = Boolean(meta.expiresAt && new Date(meta.expiresAt).getTime() < Date.now());
-    if (!meta.plan || expired) return NextResponse.json({ error: "Galeria nie jest jeszcze opublikowana – opublikuj ją, a potem wyślij link." }, { status: 400 });
+    if (!meta.plan || expired) return NextResponse.json({ error: E("Galeria nie jest jeszcze opublikowana – opublikuj ją, a potem wyślij link.") }, { status: 400 });
     const dom = await getDomainByUser(user.id).catch(() => null);
     const link = domainActive(dom) && dom!.verified ? `https://${dom!.host}/${c.galleryId}` : `${siteUrl()}/galeria/${c.galleryId}`;
     const settings = await getSettings(user.id);
     const brand = await getUserBrand(user.id).catch(() => null);
-    const from = brand?.studioName || settings?.seller?.name || "Twój fotograf";
-    const ok = await sendEmail({
+    const enC = c.lang === "en";
+    const from = brand?.studioName || settings?.seller?.name || (enC ? "Your photographer" : "Twój fotograf");
+    const ok = enC
+      ? await sendEmail({
+          to: c.email,
+          subject: `Your photos are ready – ${from}`,
+          fromName: `${from} via Lenslie`,
+          replyTo: settings?.seller?.email || user.email || undefined,
+          html: emailLayout(
+            "Your photos are ready",
+            [
+              `Hi ${coupleName(c, "en")},`,
+              `Your gallery “${meta.title}” from ${from} is ready. You can view the photos, mark your favourites and download everything in full quality.`,
+              ...(meta.password ? [`Gallery password: ${meta.password}`] : []),
+              "Please download and back up your photos while the gallery is available.",
+            ],
+            { label: "Open the gallery", url: link },
+            "en",
+          ),
+        })
+      : await sendEmail({
       to: c.email,
       subject: `Wasze zdjęcia są gotowe – ${from}`,
       fromName: `${from} przez Lenslie`,
@@ -264,7 +317,7 @@ export async function POST(req: Request) {
         { label: "Otwórz galerię", url: link },
       ),
     });
-    if (!ok) return NextResponse.json({ error: "Nie udało się wysłać maila. Spróbuj za chwilę." }, { status: 502 });
+    if (!ok) return NextResponse.json({ error: E("Nie udało się wysłać maila. Spróbuj za chwilę.") }, { status: 502 });
     c.galleryMailedAt = new Date().toISOString();
     c.deliveredAt = c.deliveredAt ?? c.galleryMailedAt; // wysłanie galerii = zlecenie wydane
     await saveClient(c);
@@ -272,15 +325,15 @@ export async function POST(req: Request) {
   }
 
   if (action === "file-url") {
-    if (!c.external) return NextResponse.json({ error: "PDF dodaje się tylko do umów podpisanych poza Lenslie." }, { status: 400 });
+    if (!c.external) return NextResponse.json({ error: E("PDF dodaje się tylko do umów podpisanych poza Lenslie.") }, { status: 400 });
     const size = Number(body.size) || 0;
-    if (size <= 0 || size > 20 * 1024 * 1024) return NextResponse.json({ error: "Plik może mieć najwyżej 20 MB." }, { status: 400 });
+    if (size <= 0 || size > 20 * 1024 * 1024) return NextResponse.json({ error: E("Plik może mieć najwyżej 20 MB.") }, { status: 400 });
     const url = await getSignedUrl(r2, new PutObjectCommand({ Bucket: BUCKET, Key: fileKey(user.id, c.id), ContentType: "application/pdf" }), { expiresIn: 900 });
     return NextResponse.json({ ok: true, url });
   }
 
   if (action === "file-done") {
-    if (!c.external) return NextResponse.json({ error: "Brak umowy." }, { status: 400 });
+    if (!c.external) return NextResponse.json({ error: E("Brak umowy.") }, { status: 400 });
     c.external = { ...c.external, file: fileKey(user.id, c.id), fileName: str(body.name, 120) || "umowa.pdf" };
     await saveClient(c);
     return NextResponse.json({ ok: true });
@@ -295,13 +348,13 @@ export async function POST(req: Request) {
   }
 
   if (action === "survey-mail") {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: "Dodaj poprawny e-mail pary." }, { status: 400 });
-    if (c.status !== "signed") return NextResponse.json({ error: "Ankietę wysyłamy po podpisaniu umowy." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return NextResponse.json({ error: E("Dodaj poprawny e-mail pary.") }, { status: 400 });
+    if (c.status !== "signed") return NextResponse.json({ error: E("Ankietę wysyłamy po podpisaniu umowy.") }, { status: 400 });
     const token = await ensureToken(c);
-    c.survey = { answers: c.survey?.answers ?? emptySurvey(c.occasion), updatedAt: c.survey?.updatedAt ?? new Date().toISOString(), doneAt: c.survey?.doneAt, remindedAt: new Date().toISOString() };
+    c.survey = { answers: c.survey?.answers ?? emptySurvey(c.occasion, c.lang), updatedAt: c.survey?.updatedAt ?? new Date().toISOString(), doneAt: c.survey?.doneAt, remindedAt: new Date().toISOString() };
     await saveClient(c);
     const ok = await mailSurvey(c, token, user.id, user.email ?? undefined);
-    return NextResponse.json(ok ? { ok: true } : { error: "Nie udało się wysłać maila." }, { status: ok ? 200 : 502 });
+    return NextResponse.json(ok ? { ok: true } : { error: E("Nie udało się wysłać maila.") }, { status: ok ? 200 : 502 });
   }
 
   if (action === "tasks") {
@@ -329,14 +382,34 @@ export async function POST(req: Request) {
     const settings = await getSettings(user.id);
     const m = (settings?.team ?? []).find((x) => x.id === str(body.memberId, 30));
     const slot = (c.crew ?? []).find((x) => x.memberId === m?.id);
-    if (!m || !slot) return NextResponse.json({ error: "Ta osoba nie jest przypisana do zlecenia." }, { status: 400 });
-    if (!m.email) return NextResponse.json({ error: "Dodaj e-mail tej osoby w zakładce Ekipa." }, { status: 400 });
+    if (!m || !slot) return NextResponse.json({ error: E("Ta osoba nie jest przypisana do zlecenia.") }, { status: 400 });
+    if (!m.email) return NextResponse.json({ error: E("Dodaj e-mail tej osoby w zakładce Ekipa.") }, { status: 400 });
     const brand = await getUserBrand(user.id).catch(() => null);
-    const from = brand?.studioName || settings?.seller?.name || "Fotograf";
+    const from = brand?.studioName || settings?.seller?.name || (lang === "en" ? "Photographer" : "Fotograf");
     const a = c.survey?.answers;
     const sched = a?.schedule.filter((x) => x.time || x.what).sort((x, y) => x.time.localeCompare(y.time)).map((x) => `${x.time} ${x.what}`.trim()) ?? [];
     const places = a?.places.filter((x) => x.address.trim()).map((x) => `${x.label}: ${x.address}`) ?? [];
-    const ok = await sendEmail({
+    const ok = lang === "en"
+      ? await sendEmail({
+          to: m.email,
+          subject: `Job ${dateLabel(c.date, "en")} – ${coupleName(c, "en")} (${from})`,
+          fromName: `${from} via Lenslie`,
+          replyTo: settings?.seller?.email || user.email || undefined,
+          html: emailLayout(
+            `Job: ${coupleName(c, "en")}`,
+            [
+              `Hi ${m.name.split(" ")[0]}! ${from} would like you on this job as: ${slot.role || m.role}.`,
+              `${c.kind}, ${dateLabel(c.date, "en")}${c.time ? `, starting ${c.time}` : ""}${c.place ? `, ${c.place}` : ""}.`,
+              ...(c.hours ? [`Coverage: ${c.hours}.`] : []),
+              ...(sched.length ? [`Timeline: ${sched.join(" · ")}`] : []),
+              ...(places.length ? [`Addresses: ${places.join(" · ")}`] : []),
+              "Arrange the details directly with the photographer – just reply to this e-mail.",
+            ],
+            undefined,
+            "en",
+          ),
+        }).catch(() => false)
+      : await sendEmail({
       to: m.email,
       subject: `Zlecenie ${plDate(c.date)} – ${coupleName(c)} (${from})`,
       fromName: `${from} przez Lenslie`,
@@ -353,7 +426,7 @@ export async function POST(req: Request) {
         ],
       ),
     }).catch(() => false);
-    if (!ok) return NextResponse.json({ error: "Nie udało się wysłać maila." }, { status: 502 });
+    if (!ok) return NextResponse.json({ error: E("Nie udało się wysłać maila.") }, { status: 502 });
     c.crew = (c.crew ?? []).map((x) => (x.memberId === m.id ? { ...x, notifiedAt: new Date().toISOString() } : x));
     await saveClient(c);
     return NextResponse.json({ ok: true });
@@ -367,22 +440,42 @@ export async function POST(req: Request) {
 
   if (action === "payment") {
     const amount = money(body.amount);
-    if (amount <= 0) return NextResponse.json({ error: "Podaj kwotę wpłaty." }, { status: 400 });
+    if (amount <= 0) return NextResponse.json({ error: E("Podaj kwotę wpłaty.") }, { status: 400 });
     c.payments = [...c.payments, { amount, at: new Date().toISOString(), note: str(body.note, 80) || undefined }];
     await saveClient(c);
     if (body.notify === true && c.email) {
       const settings = await getSettings(user.id);
-      const from = settings?.seller?.name || "Fotograf";
       const left = Math.max(0, Math.round((c.price - paidTotal(c)) * 100) / 100);
+      if (c.lang === "en") {
+        const fromEn = settings?.seller?.name || "Your photographer";
+        await sendEmail({
+          to: c.email,
+          subject: `Payment received: ${zl(amount, c.cur)} – ${fromEn}`,
+          fromName: `${fromEn} via Lenslie`,
+          replyTo: settings?.seller?.email || user.email || undefined,
+          html: emailLayout(
+            "Thank you for your payment",
+            [
+              "Hello,",
+              `${fromEn} confirms receiving your payment of ${zl(amount, c.cur)} (${coupleName(c, "en")}, ${dateLabel(c.date, "en")}).`,
+              left > 0 ? `Balance remaining: ${zl(left, c.cur)} – ${c.balanceDue || "as per the contract"}.` : "The full fee has been paid. Thank you!",
+            ],
+            undefined,
+            "en",
+          ),
+        }).catch(() => undefined);
+        return NextResponse.json({ ok: true });
+      }
+      const from = settings?.seller?.name || "Fotograf";
       await sendEmail({
         to: c.email,
-        subject: `Potwierdzenie wpłaty ${zl(amount)} – ${from}`,
+        subject: `Potwierdzenie wpłaty ${zl(amount, c.cur)} – ${from}`,
         fromName: `${from} przez Lenslie`,
         replyTo: settings?.seller?.email || user.email || undefined,
         html: emailLayout("Dziękujemy za wpłatę", [
           "Dzień dobry,",
-          `${from} potwierdza otrzymanie wpłaty ${zl(amount)} (${coupleName(c)}, ${plDate(c.date)}).`,
-          left > 0 ? `Do zapłaty pozostało ${zl(left)} – ${c.balanceDue || "zgodnie z umową"}.` : "Całość wynagrodzenia jest opłacona. Dziękujemy!",
+          `${from} potwierdza otrzymanie wpłaty ${zl(amount, c.cur)} (${coupleName(c)}, ${plDate(c.date)}).`,
+          left > 0 ? `Do zapłaty pozostało ${zl(left, c.cur)} – ${c.balanceDue || "zgodnie z umową"}.` : "Całość wynagrodzenia jest opłacona. Dziękujemy!",
         ]),
       }).catch(() => undefined);
     }
@@ -398,7 +491,7 @@ export async function POST(req: Request) {
 
   if (action === "gallery") {
     const gid = str(body.galleryId, 80);
-    if (gid && !(await ownsGallery(user.id, gid).catch(() => false))) return NextResponse.json({ error: "To nie jest Twoja galeria." }, { status: 403 });
+    if (gid && !(await ownsGallery(user.id, gid).catch(() => false))) return NextResponse.json({ error: E("To nie jest Twoja galeria.") }, { status: 403 });
     c.galleryId = gid || undefined;
     await saveClient(c);
     return NextResponse.json({ ok: true });
@@ -415,23 +508,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  return NextResponse.json({ error: "Nieznana akcja." }, { status: 400 });
+  return NextResponse.json({ error: E("Nieznana akcja.") }, { status: 400 });
 }
 
-function kindFields(b: Record<string, unknown>) {
+// Waluta nowych zleceń: z ustawień Studio, a bez ustawienia – złotówki (PL) albo euro (EN)
+function studioCur(settings: { cur?: StudioCur } | null | undefined, lang: StudioLang): StudioCur {
+  return settings?.cur ?? (lang === "en" ? "EUR" : "PLN");
+}
+
+function kindFields(b: Record<string, unknown>, lang: StudioLang = "pl") {
   const occasion = str(b.occasion, 60);
   const sv = str(b.service, 10);
   const service: Service | undefined = sv === "film" || sv === "oba" || sv === "zdjecia" ? sv : undefined;
-  if (occasion && OCCASIONS.includes(occasion) && service) return { kind: kindFor(occasion, service), occasion, service };
-  return { kind: str(b.kind, 80) || "Reportaż ślubny", occasion: undefined, service };
+  if (occasion && OCCASIONS.includes(occasion) && service) return { kind: kindFor(occasion, service, lang), occasion, service };
+  return { kind: str(b.kind, 80) || (lang === "en" ? "Wedding photography" : "Reportaż ślubny"), occasion: undefined, service };
 }
 
-function fieldsFrom(b: Record<string, unknown>) {
+function fieldsFrom(b: Record<string, unknown>, lang: StudioLang = "pl") {
   const date = str(b.date, 10);
   return {
     nameA: str(b.nameA, 80),
     nameB: str(b.nameB, 80),
-    ...kindFields(b),
+    ...kindFields(b, lang),
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     time: /^\d{1,2}:\d{2}$/.test(str(b.time, 5)) ? str(b.time, 5) : undefined,
     place: str(b.place, 120),

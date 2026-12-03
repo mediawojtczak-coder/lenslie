@@ -1,3 +1,5 @@
+import { errFor } from "@/lib/studio-err";
+import { getLang } from "@/lib/lang-server";
 import { isUnlocked } from "@/lib/studio-lock";
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
@@ -34,9 +36,10 @@ async function sendToKsef(inv: StudioInvoice, set: InvoiceSettings) {
 
 // Faktury w Studio: ustawienia, KSeF, wystawianie, wysyłka do klienta
 export async function POST(req: Request) {
+  const E = errFor(await getLang());
   const { user } = await getUser();
-  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
-  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: E("Brak dostępu.") }, { status: 403 });
+  if (!(await isUnlocked(user.id))) return NextResponse.json({ error: E("Studio jest zablokowane – odśwież stronę i podaj PIN albo kod.") }, { status: 423 });
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = str(b.action, 30);
   const settings: StudioSettings = (await getSettings(user.id)) ?? { seller: { name: "", address: "", nip: "", email: user.email ?? "", phone: "" } };
@@ -61,8 +64,8 @@ export async function POST(req: Request) {
     const env: KsefEnv = b.env === "test" || b.env === "demo" ? b.env : "prod";
     const nip = str(b.nip, 15).replace(/\D/g, "");
     const token = str(b.token, 400);
-    if (!nipOk(nip)) return NextResponse.json({ error: "Podaj poprawny NIP." }, { status: 400 });
-    if (token.length < 20) return NextResponse.json({ error: "Wklej token KSeF (wygenerujesz go w Aplikacji Podatnika KSeF)." }, { status: 400 });
+    if (!nipOk(nip)) return NextResponse.json({ error: E("Podaj poprawny NIP.") }, { status: 400 });
+    if (token.length < 20) return NextResponse.json({ error: E("Wklej token KSeF (wygenerujesz go w Aplikacji Podatnika KSeF).") }, { status: 400 });
     try {
       await ksefLogin(env, nip, token);
     } catch (e) {
@@ -79,12 +82,12 @@ export async function POST(req: Request) {
 
   if (action === "create") {
     const nip = (inv0.ksef?.nip || settings.seller.nip || "").replace(/\D/g, "");
-    if (!settings.seller.name || !nipOk(nip)) return NextResponse.json({ error: "Uzupełnij nazwę firmy i NIP w „Dane i umowy”." }, { status: 400 });
-    if (!inv0.address1 || !inv0.address2) return NextResponse.json({ error: "Uzupełnij adres firmy w ustawieniach faktur." }, { status: 400 });
+    if (!settings.seller.name || !nipOk(nip)) return NextResponse.json({ error: E("Uzupełnij nazwę firmy i NIP w „Dane i umowy”.") }, { status: 400 });
+    if (!inv0.address1 || !inv0.address2) return NextResponse.json({ error: E("Uzupełnij adres firmy w ustawieniach faktur.") }, { status: 400 });
     const by = (b.buyer ?? {}) as Record<string, unknown>;
     const buyer = { name: str(by.name, 160), nip: str(by.nip, 15).replace(/\D/g, "") || undefined, address1: str(by.address1, 120) || undefined, address2: str(by.address2, 120) || undefined, email: str(by.email, 120).toLowerCase() || undefined };
-    if (buyer.name.length < 3) return NextResponse.json({ error: "Podaj nabywcę (imię i nazwisko albo firmę)." }, { status: 400 });
-    if (buyer.nip && !nipOk(buyer.nip)) return NextResponse.json({ error: "NIP nabywcy jest niepoprawny." }, { status: 400 });
+    if (buyer.name.length < 3) return NextResponse.json({ error: E("Podaj nabywcę (imię i nazwisko albo firmę).") }, { status: 400 });
+    if (buyer.nip && !nipOk(buyer.nip)) return NextResponse.json({ error: E("NIP nabywcy jest niepoprawny.") }, { status: 400 });
     const rawLines = Array.isArray(b.lines) ? (b.lines as Record<string, unknown>[]).slice(0, 30) : [];
     const lines: InvoiceLine[] = rawLines
       .map((l) => ({
@@ -95,7 +98,7 @@ export async function POST(req: Request) {
         vat: inv0.vat === "zw" ? ("zw" as const) : (["23", "8", "5", "0", "zw"].includes(String(l.vat)) ? String(l.vat) : inv0.rate) as InvoiceLine["vat"],
       }))
       .filter((l) => l.name && l.price > 0);
-    if (!lines.length) return NextResponse.json({ error: "Dodaj co najmniej jedną pozycję z ceną." }, { status: 400 });
+    if (!lines.length) return NextResponse.json({ error: E("Dodaj co najmniej jedną pozycję z ceną.") }, { status: 400 });
     const issueDate = isDate(str(b.issueDate, 10)) ? str(b.issueDate, 10) : today();
     const saleDate = isDate(str(b.saleDate, 10)) ? str(b.saleDate, 10) : issueDate;
     const paidDate = isDate(str(b.paidDate, 10)) ? str(b.paidDate, 10) : null;
@@ -135,11 +138,11 @@ export async function POST(req: Request) {
   }
 
   const inv = await getInvoice(user.id, str(b.id, 40));
-  if (!inv) return NextResponse.json({ error: "Nie znaleziono faktury." }, { status: 404 });
+  if (!inv) return NextResponse.json({ error: E("Nie znaleziono faktury.") }, { status: 404 });
 
   if (action === "ksef-send") {
-    if (!inv0.ksef?.on) return NextResponse.json({ error: "Najpierw połącz konto z KSeF." }, { status: 400 });
-    if (inv.ksef?.state === "accepted") return NextResponse.json({ error: "Ta faktura jest już w KSeF." }, { status: 400 });
+    if (!inv0.ksef?.on) return NextResponse.json({ error: E("Najpierw połącz konto z KSeF.") }, { status: 400 });
+    if (inv.ksef?.state === "accepted") return NextResponse.json({ error: E("Ta faktura jest już w KSeF.") }, { status: 400 });
     if (inv.ksef?.state === "pending" && inv.ksef.sessionRef && inv.ksef.invoiceRef) {
       try {
         const access = await ksefLogin(inv0.ksef.env, inv0.ksef.nip, openSecret(inv0.ksef.token));
@@ -155,7 +158,7 @@ export async function POST(req: Request) {
 
   if (action === "mail") {
     const to = str(b.email, 120).toLowerCase() || inv.buyer.email;
-    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return NextResponse.json({ error: "Podaj e-mail nabywcy." }, { status: 400 });
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return NextResponse.json({ error: E("Podaj e-mail nabywcy.") }, { status: 400 });
     const brand = await getUserBrand(user.id).catch(() => null);
     const from = brand?.studioName || settings.seller.name;
     const ok = await sendEmail({
@@ -169,7 +172,7 @@ export async function POST(req: Request) {
         { label: "Zobacz fakturę", url: `${siteUrl()}/faktura/${inv.token}` },
       ),
     });
-    if (!ok) return NextResponse.json({ error: "Nie udało się wysłać maila." }, { status: 502 });
+    if (!ok) return NextResponse.json({ error: E("Nie udało się wysłać maila.") }, { status: 502 });
     inv.mailedAt = new Date().toISOString();
     if (!inv.buyer.email) inv.buyer.email = to;
     await saveInvoice(inv);
@@ -177,11 +180,11 @@ export async function POST(req: Request) {
   }
 
   if (action === "delete") {
-    if (inv.ksef?.state === "accepted" || inv.ksef?.state === "pending") return NextResponse.json({ error: "Faktury wysłanej do KSeF nie można usunąć – trzeba wystawić korektę." }, { status: 400 });
+    if (inv.ksef?.state === "accepted" || inv.ksef?.state === "pending") return NextResponse.json({ error: E("Faktury wysłanej do KSeF nie można usunąć – trzeba wystawić korektę.") }, { status: 400 });
     await deleteInvoice(inv);
     return NextResponse.json({ ok: true });
   }
 
-  return NextResponse.json({ error: "Nieznana akcja." }, { status: 400 });
+  return NextResponse.json({ error: E("Nieznana akcja.") }, { status: 400 });
 }
 
