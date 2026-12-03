@@ -416,6 +416,8 @@ export default function PhotoGrid({
           }}
           onLoad={(e) => (e.currentTarget.dataset.ok = "1")}
           onError={(e) => (e.currentTarget.dataset.ok = "1")}
+          // znana proporcja: miejsce ma od razu właściwy kształt, więc kolumny nie skaczą przy wczytywaniu
+          style={layout !== "siatka" && dims?.[p.name] ? { aspectRatio: String(dims[p.name]) } : undefined}
           draggable={downloads !== "none" || p.unlocked}
           onContextMenu={downloads === "none" && !p.unlocked ? (e) => e.preventDefault() : undefined}
         />

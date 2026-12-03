@@ -42,7 +42,7 @@ async function ratioOf(k: string) {
   }
 }
 
-export async function galleryDims(id: string, max = 500): Promise<{ dims: Dims; more: boolean }> {
+export async function galleryDims(id: string, max = 1500): Promise<{ dims: Dims; more: boolean }> {
   let dims: Dims = {};
   try {
     const r = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: key(id) }));
@@ -55,8 +55,8 @@ export async function galleryDims(id: string, max = 500): Promise<{ dims: Dims; 
   const names = objs.map((o) => ({ k: o.key, n: o.key.slice(prefix.length).replace(/\.[^.]+$/, "") }));
   const missing = names.filter((x) => !(x.n in dims));
   const todo = missing.slice(0, max);
-  for (let i = 0; i < todo.length; i += 24) {
-    const part = todo.slice(i, i + 24);
+  for (let i = 0; i < todo.length; i += 40) {
+    const part = todo.slice(i, i + 40);
     const got = await Promise.all(part.map((x) => ratioOf(x.k)));
     part.forEach((x, j) => {
       if (got[j]) dims[x.n] = Math.round(got[j]! * 1000) / 1000;
