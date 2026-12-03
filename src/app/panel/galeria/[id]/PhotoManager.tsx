@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { uploadPhotos, type UploadJob } from "@/lib/upload-client";
-import UploadPanel, { type QueueItem } from "./UploadPanel";
+import { startGalleryUpload, useUploads } from "@/lib/upload-store";
 import Lightbox from "@/components/Lightbox";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
@@ -26,7 +25,9 @@ export default function PhotoManager({
   cover: initialCover,
   photos,
   sections,
+  title = "",
 }: {
+  title?: string;
   id: string;
   layout: "mozaika" | "siatka";
   cover: string | null;
@@ -41,9 +42,8 @@ export default function PhotoManager({
   const [sort, setSort] = useState<Sort>("wlasna");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("");
-  const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
-  const [queue, setQueue] = useState<QueueItem[] | null>(null);
-  const jobRef = useRef<UploadJob | null>(null);
+  const up = useUploads();
+  const uploading = up?.active ? { done: up.done, total: up.total } : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -136,57 +136,22 @@ export default function PhotoManager({
       setError(t("Wybierz zdjęcia w formacie JPG, PNG lub WebP.", "Choose photos in JPG, PNG or WebP format."));
       return;
     }
-    if (jobRef.current) return;
-    setError("");
-    setQueue(files.map((f) => ({ name: f.name, state: { status: "queued", progress: 0 } })));
-    setUploading({ done: 0, total: files.length });
-
-    let finished = 0;
-    const job = uploadPhotos(id, files, (index, state) => {
-      setQueue((q) => (q ? q.map((it, i) => (i === index ? { ...it, state } : it)) : q));
-      if (state.status === "done") {
-        finished += 1;
-        setUploading({ done: finished, total: files.length });
-        // Co 10 zdjęć odświeżamy siatkę, żeby nowe zdjęcia pojawiały się na bieżąco
-        if (finished % 10 === 0) router.refresh();
-      }
-    });
-    jobRef.current = job;
-    try {
-      await job.done;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("Nie udało się przesłać zdjęć.", "Could not upload the photos."));
-      const code = (err as { code?: string }).code;
-      if (code === "LIMIT" || code === "NO_PLAN" || code === "EXPIRED") {
-        window.dispatchEvent(new Event("lenslie:plan"));
-      }
-    } finally {
-      jobRef.current = null;
-      setUploading(null);
-      // Pliki, które nie zdążyły ruszyć (np. po anulowaniu całości), oznaczamy jako anulowane
-      setQueue((q) =>
-        q
-          ? q.map((it) =>
-              ["queued", "preparing", "uploading"].includes(it.state.status)
-                ? { ...it, state: { status: "canceled", progress: 0 } }
-                : it,
-            )
-          : q,
-      );
-      router.refresh();
+    if (up?.active) {
+      setError(t("Poczekaj, aż skończy się bieżące przesyłanie.", "Wait for the current upload to finish."));
+      return;
     }
+    setError("");
+    startGalleryUpload(id, title, files);
   }
 
-  // Nie pozwalamy przypadkiem zamknąć karty w trakcie przesyłania
+  // nowe zdjęcia z wgrywania (także gdy wgrywanie ruszyło wcześniej, a fotograf wrócił do galerii)
   useEffect(() => {
-    if (!uploading) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
+    const on = (e: Event) => {
+      if ((e as CustomEvent<{ gallery: string }>).detail?.gallery === id) router.refresh();
     };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [uploading]);
+    window.addEventListener("lenslie:uploaded", on);
+    return () => window.removeEventListener("lenslie:uploaded", on);
+  }, [id, router]);
 
   function chooseCover(item: Item) {
     setCover(item.name);
@@ -430,15 +395,10 @@ export default function PhotoManager({
         </div>
       )}
 
-      {queue && (
-        <UploadPanel
-          items={queue}
-          onCancel={(i) => jobRef.current?.cancel(i)}
-          onCancelAll={() => {
-            if (window.confirm(t("Przerwać przesyłanie? Zdjęcia już przesłane zostaną w galerii.", "Stop uploading? Photos already uploaded stay in the gallery."))) jobRef.current?.cancel();
-          }}
-          onClose={() => setQueue(null)}
-        />
+      {up?.error && up.gallery === id && (
+        <p className="error" role="alert">
+          {up.error}
+        </p>
       )}
       {error && (
         <p className="error" role="alert">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FileState } from "@/lib/upload-client";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
@@ -40,13 +40,23 @@ export default function UploadPanel({
   onCancel,
   onCancelAll,
   onClose,
+  collapsedWhen,
+  galleryLink,
+  note,
 }: {
+  collapsedWhen?: boolean;
+  galleryLink?: React.ReactNode;
+  note?: string;
   items: QueueItem[];
   onCancel: (index: number) => void;
   onCancelAll: () => void;
   onClose: () => void;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(Boolean(collapsedWhen));
+  // po przejściu na inną stronę panelu okienko zwija się do paska
+  useEffect(() => {
+    setCollapsed(Boolean(collapsedWhen));
+  }, [collapsedWhen]);
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const LABEL = lang === "en" ? LABEL_EN : LABEL_PL;
@@ -69,7 +79,9 @@ export default function UploadPanel({
           <p>
             {done} {t("z", "of")} {total}
             {failed > 0 && ` · ${t("błędy", "errors")}: ${failed}`}
+            {galleryLink && <> · {galleryLink}</>}
           </p>
+          {note && <p className="up-note">{note}</p>}
         </div>
         <button
           type="button"

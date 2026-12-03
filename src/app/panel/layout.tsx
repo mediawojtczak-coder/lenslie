@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ModeSwitch from "./ModeSwitch";
 import InboxBell from "./InboxBell";
+import GlobalUploads from "./GlobalUploads";
 import { studioAllowed } from "@/lib/studio";
 import InstallApp from "@/components/InstallApp";
 import { redirect } from "next/navigation";
@@ -119,6 +120,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       </header>
       <PullRefresh />
       <CurrencyProvider cur={cur} balance={fwallet?.balance ?? 0}>{children}</CurrencyProvider>
+      <GlobalUploads />
       {assistantAllowed(user.email) && <PanelAssistant />}
       {/* konwersja „Rejestracja Lenslie” – raz, przy przyznaniu prezentu na start */}
       <GoogleTag conversion={Boolean(welcomed) || cardWelcomed} email={user.email} uid={user.id} />

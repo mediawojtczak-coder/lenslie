@@ -402,6 +402,7 @@ export default async function ZarzadzanieGalerii({
           />
           <PhotoManager
             id={id}
+            title={gallery.title}
             layout={meta?.layout ?? "mozaika"}
             cover={cover?.name ?? null}
             sections={meta?.sections ?? []}
