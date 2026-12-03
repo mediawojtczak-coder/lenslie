@@ -13,7 +13,7 @@ export default function ClientViewMock({ lang = "pl" }: { lang?: "pl" | "en" }) 
       <div className="cv-phone cv-cover">
         <div className="cv-screen">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ph(2)} alt="" loading="lazy" decoding="async" />
+          <img src="/home/okladka.jpg" alt="" loading="lazy" decoding="async" />
           <span className="cv-studio">{en ? "Studio Rose Photography" : "Studio Foto Róża"}</span>
           <span className="cv-title">
             <b>{names}</b>

@@ -4748,3 +4748,11 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .cv-heart { position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #c2786a; font-style: normal; font-size: 9px; display: grid; place-items: center; }
 .cv-pick { position: absolute; left: 8px; right: 8px; bottom: 10px; display: flex; justify-content: space-between; align-items: center; padding: 7px 8px 7px 12px; border-radius: 99px; background: rgba(34, 30, 28, .92); color: #fff; font-size: 8px; }
 .cv-pick b { font-weight: 500; padding: 4px 9px; border-radius: 99px; background: #fff; color: #221e1c; }
+
+/* Kafelek Lenslie Studio na stronie głównej – wszystko wyśrodkowane */
+.home-studio { flex-direction: column; justify-content: center; text-align: center; }
+.home-studio > div { display: flex; flex-direction: column; align-items: center; }
+.home-studio p { margin-left: auto; margin-right: auto; }
+.home-studio-seats { width: 100%; margin-left: auto; margin-right: auto; }
+.home-studio .lux-btn { align-self: center; }
+.cv-cover img { object-position: 50% 30%; }
