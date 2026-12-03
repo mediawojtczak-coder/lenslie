@@ -29,6 +29,10 @@ const SEGMENTS: Record<string, string> = {
   "jak-przekazac-zdjecia-klientowi": "how-to-deliver-photos-to-clients",
   "galeria-slubna-online": "how-to-deliver-wedding-photos",
   "jak-klient-wybiera-zdjecia": "how-clients-choose-photos",
+  "ile-kosztuje-galeria-online": "online-gallery-cost",
+  "jak-sprzedawac-zdjecia-z-sesji": "how-to-sell-photos-from-a-session",
+  "wybor-zdjec-do-albumu-slubnego": "choosing-photos-for-a-wedding-album",
+  "galeria-zdjec-z-haslem": "password-protected-photo-gallery",
 };
 const BACK: Record<string, string> = Object.fromEntries(Object.entries(SEGMENTS).map(([pl, en]) => [en, pl]));
 

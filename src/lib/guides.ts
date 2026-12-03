@@ -8,6 +8,42 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    slug: "ile-kosztuje-galeria-online",
+    title: ["Ile kosztuje galeria online dla fotografa?", "How much does an online gallery for photographers cost?"],
+    excerpt: [
+      "Abonament czy opłata za galerię, co wpływa na cenę i jak policzyć koszt jednej sesji – z przykładowym wyliczeniem na cały sezon.",
+      "Subscription or a fee per gallery, what affects the price and how to work out the cost per session – with a worked example for a whole season.",
+    ],
+    published: "2026-12-04",
+  },
+  {
+    slug: "jak-sprzedawac-zdjecia-z-sesji",
+    title: ["Jak sprzedawać dodatkowe zdjęcia z sesji", "How to sell extra photos from a session"],
+    excerpt: [
+      "Pakiet w cenie, dopłata za każde kolejne zdjęcie i płatność w galerii – bez maili, liczenia i czekania na przelew.",
+      "A package included, a price per extra photo and payment in the gallery – no e-mails, sums or waiting for transfers.",
+    ],
+    published: "2026-12-04",
+  },
+  {
+    slug: "wybor-zdjec-do-albumu-slubnego",
+    title: ["Wybór zdjęć do albumu ślubnego i akceptacja projektu", "Choosing photos for a wedding album and approving the design"],
+    excerpt: [
+      "Ile zdjęć zmieścić, jak para wybiera w galerii i jak zebrać uwagi do stron albumu bez maili z PDF-ami.",
+      "How many photos fit, how the couple picks in the gallery and how to collect page comments without PDFs by e-mail.",
+    ],
+    published: "2026-12-04",
+  },
+  {
+    slug: "galeria-zdjec-z-haslem",
+    title: ["Galeria zdjęć z hasłem – bezpieczne udostępnianie zdjęć klientowi", "Password-protected photo gallery for clients"],
+    excerpt: [
+      "Hasło, termin dostępu, kontrola pobierania i znak wodny – dlaczego link do dysku to za mało przy zdjęciach rodzin i dzieci.",
+      "A password, an access period, download control and watermarks – why a drive link isn't enough for family photos.",
+    ],
+    published: "2026-12-04",
+  },
+  {
     slug: "galeria-slubna-online",
     title: ["Galeria ślubna online – jak oddać parze zdjęcia z wesela", "How to deliver wedding photos to a couple"],
     excerpt: [
