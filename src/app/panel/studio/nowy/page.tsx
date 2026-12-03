@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function NowyKlient({ searchParams }: { searchParams: Promise<{ istniejacy?: string }> }) {
   const imported = (await searchParams).istniejacy === "1";
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) notFound();
+  if (!user || !studioAllowed(user)) notFound();
   const [settings, clients] = await Promise.all([getSettings(user.id), listClientSummaries(user.id)]);
   return (
     <div className="app-main" style={{ maxWidth: 1240, margin: "0 auto" }}>

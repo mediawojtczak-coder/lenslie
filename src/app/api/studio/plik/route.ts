@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 // Podgląd PDF umowy podpisanej poza Lenslie (tylko dla fotografa)
 export async function GET(req: Request) {
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
   if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
   const id = new URL(req.url).searchParams.get("id") ?? "";
   const c = await getClient(user.id, id.slice(0, 40));

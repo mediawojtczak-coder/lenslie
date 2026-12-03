@@ -39,7 +39,7 @@ function payPill(c: StudioClient) {
 // Lenslie Studio: lista klientów fotografa (umowy, wpłaty, galerie)
 export default async function Studio({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; klient?: string }> }) {
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) notFound();
+  if (!user || !studioAllowed(user)) notFound();
   const { tab, m, klient } = await searchParams;
   const [clients, settings] = await Promise.all([listClientSummaries(user.id), getSettings(user.id)]);
   const year = String(new Date().getFullYear());

@@ -35,7 +35,7 @@ async function sendToKsef(inv: StudioInvoice, set: InvoiceSettings) {
 // Faktury w Studio: ustawienia, KSeF, wystawianie, wysyłka do klienta
 export async function POST(req: Request) {
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
   if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = str(b.action, 30);

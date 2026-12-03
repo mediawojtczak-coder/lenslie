@@ -17,7 +17,7 @@ const n = (v: number) => (v ? String(v).replace(".", ",") : "");
 export default async function KlientStudio({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) notFound();
+  if (!user || !studioAllowed(user)) notFound();
   const c = await getClient(user.id, id);
   if (!c) notFound();
   const [settings, all] = await Promise.all([getSettings(user.id), listClientSummaries(user.id)]);

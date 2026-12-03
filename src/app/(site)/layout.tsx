@@ -29,6 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           Lenslie
         </Link>
         <nav>
+          {lang === "pl" && <Link href="/studio">Studio</Link>}
           <Link href="/cennik">{t("Cennik", "Pricing")}</Link>
           <Link href="/logowanie">{t("Zaloguj", "Log in")}</Link>
           {process.env.REGISTRATION_OPEN === "1" && (
@@ -45,6 +46,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <span />
           </summary>
           <div className="top-menu-panel">
+            {lang === "pl" && <Link href="/studio">Lenslie Studio</Link>}
             <Link href="/cennik">{t("Cennik", "Pricing")}</Link>
             <Link href="/poradnik">{t("Poradnik", "Guide")}</Link>
             <Link href="/logowanie">{t("Zaloguj", "Log in")}</Link>
@@ -68,6 +70,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Link href="/przypomnienie">{t("Przypomnienie dla klienta", "Client reminder")}</Link>
           <Link href="/poradnik">{t("Poradnik", "Guide")}</Link>
           {lang === "pl" && <Link href="/galeria-online-dla-fotografa">Galeria online dla fotografa</Link>}
+          {lang === "pl" && <Link href="/studio">Lenslie Studio</Link>}
           {lang === "pl" && <Link href="/odbitki">Odbitki 10×15</Link>}
           <Link href="/alternatywa-pixieset">{t("Alternatywa dla Pixieset", "Pixieset alternative")}</Link>
           <Link href="/regulamin">{t("Regulamin", "Terms of service")}</Link>

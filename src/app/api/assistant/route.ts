@@ -92,7 +92,7 @@ ${rows.join("\n") || "- brak galerii"}`;
 
   // Studio: wiedza dla testerów; dane klientów tylko gdy Studio jest odblokowane PIN-em na tym urządzeniu
   let studioText = "";
-  if (studioAllowed(user.email)) {
+  if (studioAllowed(user)) {
     studioText = STUDIO_KNOWLEDGE;
     if (await isUnlocked(user.id)) {
       const [cl, sset] = await Promise.all([listClientSummaries(user.id).catch(() => []), getSettings(user.id).catch(() => null)]);

@@ -2,7 +2,6 @@ import Link from "next/link";
 import ModeSwitch from "./ModeSwitch";
 import InboxBell from "./InboxBell";
 import GlobalUploads from "./GlobalUploads";
-import { studioAllowed } from "@/lib/studio";
 import InstallApp from "@/components/InstallApp";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
@@ -68,7 +67,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <img src="/icon-192.png" alt="" width={28} height={28} className="wordmark-ico" />
           Lenslie
         </Link>
-        {studioAllowed(user.email) && <ModeSwitch />}
+        <ModeSwitch />
 
         <form className="app-search" action="/panel" role="search">
           <label htmlFor="q" className="sr-only">{t("Szukaj galerii", "Search galleries")}</label>

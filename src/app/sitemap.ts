@@ -30,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const plOnly: MetadataRoute.Sitemap = [
     { url: `${SITE}/galeria-online-dla-fotografa`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/odbitki`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/studio`, changeFrequency: "weekly", priority: 0.8 },
     ...PL_ONLY_FEATURES.map((slug) => ({ url: `${SITE}/funkcje/${slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
   ];
   return [

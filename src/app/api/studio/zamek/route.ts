@@ -14,7 +14,7 @@ const BLOCK_MIN = 15;
 // Zamek Studio: ustawienie PIN-u / Google Authenticator, odblokowanie, zablokowanie, reset przez e-mail
 export async function POST(req: Request) {
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = String(b.action ?? "");
   const lock = await getLock(user.id);

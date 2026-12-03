@@ -9,8 +9,11 @@ import { isAdminEmail } from "@/lib/supabase/admin";
 // Na razie tylko dla administratora (test na koncie Adama), potem dla wszystkich.
 // Studio: konto administratora + testerzy (beta)
 const STUDIO_BETA = ["mateuszrachwalski@interia.eu", "fotografiapatrycja.k@gmail.com"];
-export function studioAllowed(email?: string | null) {
-  return isAdminEmail(email) || Boolean(email && STUDIO_BETA.includes(email.toLowerCase()));
+// Dostęp do Studio: administrator, testerzy z listy albo fotograf z darmowym miejscem w becie (app_metadata.studio)
+type StudioUser = { email?: string | null; app_metadata?: Record<string, unknown> | null } | null | undefined;
+export function studioAllowed(u: StudioUser) {
+  const email = u?.email ?? null;
+  return isAdminEmail(email) || Boolean(email && STUDIO_BETA.includes(email.toLowerCase())) || u?.app_metadata?.studio === "beta";
 }
 
 export type Seller = { name: string; address: string; nip: string; email: string; phone: string };

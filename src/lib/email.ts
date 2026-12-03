@@ -81,13 +81,14 @@ ${button ? `<p style="margin:26px 0 4px"><a href="${esc(button.url)}" style="dis
 
 // Powiadomienie administratorów (adresy z ADMIN_EMAILS)
 // Zdarzenia, które dodatkowo idą jako powiadomienie push na telefon administratora
-const PUSH_SUBJECT = /^(Nowy fotograf|Zakup z salda|Zakup domeny|Przedłużenie domeny|Pierwsza galeria gratis|Faktury do wystawienia)/;
+const PUSH_SUBJECT = /^(Nowy fotograf|Zakup z salda|Zakup domeny|Przedłużenie domeny|Pierwsza galeria gratis|Faktury do wystawienia|Nowy fotograf w Studio)/;
 
 export async function notifyAdmins(subject: string, title: string, lines: string[]) {
   if (PUSH_SUBJECT.test(subject)) {
     const { pushAdmins } = await import("@/lib/admin-push");
     const inv = subject.startsWith("Faktury do wystawienia");
-    await pushAdmins(`${inv ? "🧾" : subject.startsWith("Nowy fotograf") ? "👤" : /galeri/i.test(subject) ? "🖼️" : "💰"} ${title}`, subject, inv ? "/admin#faktury" : subject.startsWith("Nowy fotograf") ? "/admin#fotografowie" : "/admin#platnosci");
+    const st = subject.startsWith("Nowy fotograf w Studio");
+    await pushAdmins(`${inv ? "🧾" : st ? "🗂️" : subject.startsWith("Nowy fotograf") ? "👤" : /galeri/i.test(subject) ? "🖼️" : "💰"} ${title}`, subject, inv ? "/admin#faktury" : st ? "/admin#studio-beta" : subject.startsWith("Nowy fotograf") ? "/admin#fotografowie" : "/admin#platnosci");
   }
   const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
   for (const to of admins) {

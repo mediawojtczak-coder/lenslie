@@ -11,6 +11,7 @@ import { getMeta } from "@/lib/galleries";
 import { getLang } from "@/lib/lang-server";
 import { ogImage } from "@/lib/og";
 import { tr } from "@/lib/lang";
+import { seatsLeft, STUDIO_SEATS } from "@/lib/studio-seats";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,7 @@ const showcase = unstable_cache(
 export default async function Home() {
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
+  const studioLeft = lang === "pl" ? await seatsLeft().catch(() => STUDIO_SEATS) : STUDIO_SEATS;
   const { urls, title: metaTitle } = await showcase();
   const showcaseTitle = lang === "en" ? "Emma & James" : metaTitle && metaTitle.toLowerCase() !== "pokaz" ? metaTitle : "Anna & Marek";
 
@@ -141,6 +143,22 @@ export default async function Home() {
           <p>{t("Twoje logo, Twoja domena. Lenslie pozostaje w tle.", "Your logo, your domain. Lenslie stays in the background.")}</p>
         </div>
       </section>
+
+      {lang === "pl" && (
+        <section className="home-studio">
+          <div>
+            <p className="sj-kicker">Nowość · za darmo w becie</p>
+            <h2>Lenslie Studio</h2>
+            <p>
+              Umowy online, kalendarz, ankiety dla par, faktury z KSeF i bony – cała obsługa klienta w tym samym panelu co galerie.{" "}
+              {studioLeft > 0 ? `Zostało ${studioLeft} z ${STUDIO_SEATS} darmowych miejsc.` : "Wszystkie darmowe miejsca zajęte."}
+            </p>
+          </div>
+          <Link href="/studio" className="lux-btn">
+            Zobacz Studio
+          </Link>
+        </section>
+      )}
 
       <section className="showcase">
         <div className="showcase-text">

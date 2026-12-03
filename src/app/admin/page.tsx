@@ -42,6 +42,8 @@ import { listPhotoPrintOrders, PAPER_LABEL } from "@/lib/photo-prints";
 import PhotoPrintZip from "./PhotoPrintZip";
 import MailingForm from "./MailingForm";
 import InvoiceCard from "./InvoiceCard";
+import { getSeats, STUDIO_SEATS } from "@/lib/studio-seats";
+import { listClientSummaries } from "@/lib/studio";
 import { groupInvoices, orderAmount, nextInvoiceDay } from "@/lib/invoice-groups";
 
 export const dynamic = "force-dynamic";
@@ -500,6 +502,47 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </>
         )}
       </details>
+
+      {await (async () => {
+        const st = await getSeats().catch(() => ({ seats: [], waitlist: [] }));
+        const rows = await Promise.all(
+          [...st.seats].reverse().map(async (x) => ({ ...x, clients: (await listClientSummaries(x.uid).catch(() => [])).length })),
+        );
+        const active = rows.filter((r) => r.clients > 0).length;
+        return (
+          <details className="settings-card admin-sec" id="studio-beta" open>
+            <summary>
+              <h2>
+                Lenslie Studio – darmowe miejsca ({st.seats.length}/{STUDIO_SEATS})
+              </h2>
+            </summary>
+            <p className="hint-inline">
+              Zajęte: {st.seats.length} z {STUDIO_SEATS} · korzysta (min. 1 klient): {active} · lista oczekujących: {st.waitlist.length}. Testerzy z listy (Mateusz, Patrycja) i Ty nie zajmują miejsc.
+            </p>
+            {rows.length > 0 && (
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Fotograf</th>
+                    <th>Od</th>
+                    <th>Klienci w Studio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.uid}>
+                      <td>{r.email}</td>
+                      <td>{fmtDate(r.at)}</td>
+                      <td>{r.clients}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {st.waitlist.length > 0 && <p className="hint-inline">Oczekujący: {st.waitlist.map((w) => w.email).join(", ")}</p>}
+          </details>
+        );
+      })()}
 
       <details className="settings-card admin-sec" id="lejek" open>
         <summary>

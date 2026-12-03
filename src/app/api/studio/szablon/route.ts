@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 // Wczytanie własnej umowy z pliku .docx albo .txt – zwraca sam tekst do edycji
 export async function POST(req: Request) {
   const { user } = await getUser();
-  if (!user || !studioAllowed(user.email)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
+  if (!user || !studioAllowed(user)) return NextResponse.json({ error: "Brak dostępu." }, { status: 403 });
   if (!(await isUnlocked(user.id))) return NextResponse.json({ error: "Studio jest zablokowane – odśwież stronę i podaj PIN albo kod." }, { status: 423 });
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
