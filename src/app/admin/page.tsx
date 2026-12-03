@@ -545,7 +545,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               .catch(() => [])
               .then((fb) =>
                 fb.length ? (
-                  <div className="sfb-admin">
+                  <div className="sfb-admin" id="studio-opinie">
                     <h3>Czego brakuje w Studio – wiadomości ({fb.length})</h3>
                     {fb.slice(0, 50).map((f) => (
                       <blockquote key={f.at + f.uid}>

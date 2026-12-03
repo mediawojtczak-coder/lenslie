@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { studioAllowed } from "@/lib/studio";
 import { addFeedback, hideFeedbackCard } from "@/lib/studio-feedback";
-import { notifyAdmins } from "@/lib/email";
+import { pushAdmins } from "@/lib/admin-push";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export async function POST(req: Request) {
   const text = (b?.text ?? "").trim();
   if (text.length < 3) return NextResponse.json({ error: "Napisz kilka słów." }, { status: 400 });
   await addFeedback(user.id, user.email, text);
-  await notifyAdmins("Opinia o Studio", "Fotograf napisał, czego brakuje w Studio", [`Od: ${user.email}`, "", text.slice(0, 3000)]).catch(() => undefined);
+  // tylko powiadomienie na urządzenia administratora (bez maila); treść czytasz w panelu admina
+  await pushAdmins("💬 Opinia o Studio", `${user.email}: ${text.slice(0, 140)}`, "/admin#studio-opinie").catch(() => undefined);
   return NextResponse.json({ ok: true });
 }
