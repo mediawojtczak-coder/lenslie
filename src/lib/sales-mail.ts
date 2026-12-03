@@ -122,6 +122,13 @@ export async function mailDelivered(galleryId: string, title: string, o: SaleOrd
         en
           ? `Your ${o.photos.length} photos from “${title}” are ready. Open the gallery to download them in full resolution, without the watermark.`
           : `Twoje zdjęcia z galerii „${title}” (${o.photos.length}) są gotowe. Otwórz galerię, aby pobrać je w pełnej rozdzielczości, bez znaku wodnego.`,
+        ...(o.bonus?.length
+          ? [
+              en
+                ? `Your photographer has also added ${o.bonus.length} extra ${o.bonus.length === 1 ? "photo" : "photos"} as a gift – free of charge. Look for “A gift from your photographer” in the gallery.`
+                : `Fotograf dorzucił też ${o.bonus.length} ${plPhotos(o.bonus.length)} gratis – w galerii mają oznaczenie „Gratis od fotografa”.`,
+            ]
+          : []),
       ],
       { label: en ? "Download my photos" : "Pobierz moje zdjęcia", url: `${siteUrl()}/galeria/${galleryId}/moje/${o.selection}` },
       galleryLang,
@@ -159,4 +166,38 @@ export async function mailPaymentNoted(galleryId: string, title: string, o: Sale
       lang,
     ),
   });
+}
+
+// Fotograf dorzucił zdjęcia gratis – wiadomość dla klienta
+export async function mailBonus(galleryId: string, title: string, o: SaleOrder, count: number, galleryLang: L) {
+  if (!o.clientEmail || count <= 0) return;
+  const en = galleryLang === "en";
+  const brand = await getGalleryBrand(galleryId).catch(() => null);
+  const who = brand?.studioName || (en ? "Your photographer" : "Twój fotograf");
+  await sendEmail({
+    to: o.clientEmail,
+    fromName: brand?.studioName ? `${brand.studioName}${en ? " via Lenslie" : " przez Lenslie"}` : null,
+    subject: en ? `A little gift: ${count} extra ${count === 1 ? "photo" : "photos"} – ${title}` : `Mały prezent: ${count} ${plPhotos(count)} gratis – ${title}`,
+    html: emailLayout(
+      en ? "A little gift for you" : "Mały prezent dla Ciebie",
+      [
+        en
+          ? `${who} has added ${count} extra ${count === 1 ? "photo" : "photos"} to your order from “${title}” – free of charge.`
+          : `${who} ${brand?.studioName ? "dorzucił(a)" : "dorzucił"} do Twojego zamówienia z galerii „${title}” ${count} ${plPhotos(count)} gratis.`,
+        en
+          ? "You'll find them in the gallery, marked “A gift from your photographer”, ready to download in full resolution."
+          : "Znajdziesz je w galerii z oznaczeniem „Gratis od fotografa” – gotowe do pobrania w pełnej rozdzielczości.",
+      ],
+      { label: en ? "Open the gallery" : "Otwórz galerię", url: `${siteUrl()}/galeria/${galleryId}/moje/${o.selection}` },
+      galleryLang,
+    ),
+  }).catch(() => undefined);
+}
+
+function plPhotos(n: number) {
+  const last = n % 10;
+  const two = n % 100;
+  if (n === 1) return "zdjęcie";
+  if (last >= 2 && last <= 4 && !(two >= 12 && two <= 14)) return "zdjęcia";
+  return "zdjęć";
 }

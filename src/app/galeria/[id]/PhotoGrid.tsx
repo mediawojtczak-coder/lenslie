@@ -41,6 +41,8 @@ export type SaleInfo = {
   delivered: ZipItem[];
   // zdjęcia już udostępnione klientowi (przy domówieniu zostają zaznaczone na stałe)
   done?: string[];
+  // zdjęcia gratis od fotografa (do pobrania, poza zamówieniem)
+  bonus?: string[];
 };
 
 function Check({ on, size = 20 }: { on: boolean; size?: number }) {
@@ -108,6 +110,7 @@ export default function PhotoGrid({
   // domówienie: po udostępnieniu zdjęć klient może zaznaczyć kolejne
   const [adding, setAdding] = useState(false);
   const done = new Set(sale?.done ?? []);
+  const bonus = new Set(sale?.bonus ?? []);
   const locked = Boolean(order) && !(adding && order?.status === "delivered");
   const Mark = sale ? Check : Heart;
   const L = sale
@@ -427,6 +430,7 @@ export default function PhotoGrid({
           {Array.from({ length: 24 }, () => watermark).join("   ·   ")}
         </span>
       )}
+      {!printMode && bonus.has(p.name) && <span className="bonus-tag">{t.bonusTag}</span>}
       {printMode && printCart[p.name] ? (
         <button type="button" className="fav-mark print" onClick={() => togglePrint(p.name)} aria-label={`Usuń z odbitek: ${p.fileName}`}>
           {printCart[p.name]}×
@@ -455,7 +459,7 @@ export default function PhotoGrid({
             <span>{printCart[p.name] ? "W odbitkach" : "Odbitka"}</span>
           </button>
         )}
-        {!printMode && favorites && !locked && !done.has(p.name) && (
+        {!printMode && favorites && !locked && !done.has(p.name) && !bonus.has(p.name) && (
           <button
             type="button"
             className={favs.has(p.name) ? "pa-btn fav on" : "pa-btn fav"}

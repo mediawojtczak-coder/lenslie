@@ -3,7 +3,7 @@ import { E } from "@/lib/api-lang";
 import { getMeta, saveMeta } from "@/lib/galleries";
 import { requireOwner } from "@/lib/owner";
 import { cleanSale, getSaleOrder, saveSaleOrder, deleteSaleOrder } from "@/lib/sales";
-import { mailDelivered, mailPaymentNoted } from "@/lib/sales-mail";
+import { mailDelivered, mailPaymentNoted, mailBonus } from "@/lib/sales-mail";
 import { getUser } from "@/lib/supabase/server";
 import { stripeAllowed } from "@/lib/stripe";
 import { getConnect } from "@/lib/stripe-connect";
@@ -14,7 +14,8 @@ type Body =
   | { action: "save"; sale?: unknown }
   | { action: "limit"; max?: unknown; label?: unknown }
   | { action: "paid" | "deliver" | "reopen"; selection?: string }
-  | { action: "paid-amount"; selection?: string; amount?: unknown };
+  | { action: "paid-amount"; selection?: string; amount?: unknown }
+  | { action: "bonus"; selection?: string; photos?: unknown; notify?: boolean };
 
 // Sprzedaż zdjęć: ustawienia pakietu i obsługa zamówień przez fotografa
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -68,6 +69,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // klient dostaje potwierdzenie, gdy wpłata wzrosła
     if (amount > before) await mailPaymentNoted(id, meta.title, order, meta.lang ?? "pl").catch(() => undefined);
     return NextResponse.json({ ok: true, order });
+  }
+
+  // Zdjęcia gratis od fotografa: bez dopłaty, poza pakietem; klient pobiera je razem z zamówieniem
+  if (body.action === "bonus") {
+    const raw = Array.isArray(body.photos) ? (body.photos as unknown[]).map((x) => String(x).slice(0, 200)).slice(0, 2000) : [];
+    const inOrder = new Set([...order.photos, ...(order.deliveredPhotos ?? [])]);
+    // nazwy pochodzą z panelu fotografa; nieistniejące nazwy nic nie odblokowują (pobieranie idzie po plikach galerii)
+    const bonus = [...new Set(raw)].filter((n) => n && !inOrder.has(n));
+    const prev = new Set(order.bonus ?? []);
+    const added = bonus.filter((n) => !prev.has(n));
+    order.bonus = bonus.length ? bonus : undefined;
+    order.bonusAt = bonus.length ? (added.length ? now : order.bonusAt) : undefined;
+    await saveSaleOrder(id, order);
+    // mail tylko o nowych gratisach i tylko, gdy klient może je już pobrać (zamówienie udostępnione)
+    const ready = order.status === "delivered" || Boolean(order.deliveredPhotos?.length);
+    if (body.notify === true && added.length && ready) await mailBonus(id, meta.title, order, added.length, meta.lang ?? "pl").catch(() => undefined);
+    return NextResponse.json({ ok: true, bonus: order.bonus ?? [], mailed: Boolean(body.notify === true && added.length && ready) });
   }
 
   if (body.action === "paid") {

@@ -39,10 +39,17 @@ export type SaleOrder = {
   cur?: Cur;
   paidBy?: "card";
   stripeSession?: string;
+  // Zdjęcia gratis od fotografa: bez dopłaty, nie liczą się do pakietu; klient pobiera je razem z zamówieniem
+  bonus?: string[];
+  bonusAt?: string;
 };
 
 // Zdjęcia, które klient może już pobrać bez znaku wodnego
 export const unlockedPhotos = (o: SaleOrder | null) => (o ? (o.status === "delivered" ? o.photos : (o.deliveredPhotos ?? [])) : []);
+// Gratisy od fotografa – do pobrania, gdy zamówienie zostało udostępnione (choćby w poprzedniej rundzie)
+export const bonusUnlocked = (o: SaleOrder | null) => (o && (o.status === "delivered" || o.deliveredPhotos?.length) ? (o.bonus ?? []) : []);
+// Wszystko, co klient pobiera bez znaku wodnego: zamówione + gratisy
+export const allUnlocked = (o: SaleOrder | null) => [...new Set([...unlockedPhotos(o), ...bonusUnlocked(o)])];
 // Dane, na które klient wpłaca pieniądze fotografowi
 // account: polski numer (26 cyfr) albo IBAN; swift i paypal – dla fotografów spoza Polski
 export type Payout = { holder: string; account: string; blik: string; swift?: string; paypal?: string };

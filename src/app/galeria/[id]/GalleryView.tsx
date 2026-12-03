@@ -17,7 +17,7 @@ import { isThemeId, type ThemeId } from "@/lib/themes";
 
 // Odręczne pismo dla motywu rustykalnego
 const scriptFont = Great_Vibes({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--font-script", display: "swap", preload: false });
-import { unlockedPhotos, saleOn, getSaleOrder, getPayoutForGallery, type SaleOrder, saleCur, orderPaid } from "@/lib/sales";
+import { unlockedPhotos, bonusUnlocked, allUnlocked, saleOn, getSaleOrder, getPayoutForGallery, type SaleOrder, saleCur, orderPaid } from "@/lib/sales";
 import { cardSales, ownerCardCur } from "@/lib/stripe-connect";
 import type { SaleInfo } from "./PhotoGrid";
 import VideoSection, { type ClientVideo } from "./VideoSection";
@@ -81,7 +81,7 @@ export default async function GalleryView({
   const cardP = cur && clientDb ? cardSales(id, meta).catch(() => null) : Promise.resolve(null);
   const [brand, photosRes, sel, order] = await Promise.all([
     getGalleryBrandOnce(id).catch(() => ({ studioName: null, logoUrl: null })),
-    getGalleryPhotosWithClean(id, { watermark: Boolean(watermark), clean: orderP.then(unlockedPhotos) }).then(
+    getGalleryPhotosWithClean(id, { watermark: Boolean(watermark), clean: orderP.then(allUnlocked) }).then(
       (r) => ({ ok: true as const, list: r.photos, clean: r.clean }),
       () => ({ ok: false as const, list: [] as Photo[], clean: [] as Photo[] }),
     ),
@@ -218,6 +218,7 @@ export default async function GalleryView({
       card: Boolean(await cardP),
       order: order ? { status: order.status, total: order.total, extra: order.extra, count: order.photos.length, ref: order.ref, ...orderPaid(order) } : null,
       done: unlockedPhotos(order),
+      bonus: bonusUnlocked(order),
       delivered: [...clean.values()].map((c) => ({ url: c.downloadUrl, fileName: c.fileName, webUrl: c.webDownloadUrl, webFileName: c.webFileName })),
     };
   }

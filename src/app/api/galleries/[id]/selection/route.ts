@@ -65,6 +65,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const existing = saleOn(meta) ? await getSaleOrder(id, sel.id) : null;
   // Po udostępnieniu zdjęć klient może domówić kolejne (już pobrane zostają zaznaczone na stałe)
   const done = new Set(unlockedPhotos(existing));
+  // gratisy od fotografa nie liczą się do zamówienia ani do pakietu
+  const bonus = new Set(existing?.bonus ?? []);
   if (existing && existing.status !== "delivered" && (body.action === "toggle" || body.action === "order")) {
     return NextResponse.json(
       { error: en ? "Your order has already been placed." : "Zamówienie zostało już złożone.", code: "ORDERED" },
@@ -75,7 +77,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Zamówienie zdjęć w galerii ze sprzedażą
   if (body.action === "order") {
     if (!saleOn(meta)) return NextResponse.json({ error: en ? "Ordering is not enabled." : "Zamawianie nie jest włączone." }, { status: 400 });
-    const photos = [...new Set([...done, ...(sel.photos ?? [])])];
+    const photos = [...new Set([...done, ...(sel.photos ?? []).filter((p) => !bonus.has(p))])];
     const fresh = photos.filter((p) => !done.has(p));
     if (fresh.length === 0) {
       return NextResponse.json(
@@ -110,6 +112,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       note,
       createdAt: new Date().toISOString(),
       ...(done.size ? { deliveredPhotos: [...done], round } : {}),
+      ...(existing?.bonus?.length ? { bonus: existing.bonus, bonusAt: existing.bonusAt } : {}),
       ...(saleCur(meta) ? { cur: saleCur(meta)! } : {}),
     };
     // zapis zamówienia, notatki i dane do wpłaty równolegle; maile wysyłamy już po odpowiedzi dla klienta
@@ -133,7 +136,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         { status: 409 },
       );
     }
-    if (done.has(photo)) return NextResponse.json({ ok: true, photos: [...set] });
+    if (done.has(photo) || bonus.has(photo)) return NextResponse.json({ ok: true, photos: [...set] });
     if (set.has(photo)) set.delete(photo);
     else if (set.size < 5000) set.add(photo);
     const photos = [...set];

@@ -2,6 +2,7 @@ import { getUser } from "@/lib/supabase/server";
 import SelectionActions from "./SelectionActions";
 import OrderActions from "./OrderActions";
 import ReplaceEdited from "./ReplaceEdited";
+import BonusPhotos from "./BonusPhotos";
 import ClientLink from "./ClientLink";
 import { siteUrl } from "@/lib/email";
 import { listSaleOrders, orderPaid, saleQuote, type SaleOrder } from "@/lib/sales";
@@ -91,7 +92,8 @@ export default async function SelectionsTab({
     <div className="selections">
       {rows.map((r) => {
         const o = orders.get(r.id);
-        const items = (o?.photos ?? r.photos).map((n) => byName.get(n)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+        const bonusSet = new Set(o?.bonus ?? []);
+        const items = [...(o?.photos ?? r.photos), ...(o?.bonus ?? [])].map((n) => byName.get(n)).filter((p): p is NonNullable<typeof p> => Boolean(p));
         return (
           <article key={r.id} className="settings-card selection">
             <header className="selection-head">
@@ -260,14 +262,26 @@ export default async function SelectionsTab({
                 </div>
               );
             })()}
+            {o && (
+              <BonusPhotos
+                galleryId={id}
+                selectionId={r.id}
+                photos={photos.map((p) => ({ name: p.name, fileName: p.fileName, url: p.url }))}
+                ordered={[...o.photos, ...(o.deliveredPhotos ?? [])]}
+                bonus={o.bonus ?? []}
+                ready={o.status === "delivered" || Boolean(o.deliveredPhotos?.length)}
+                hasEmail={Boolean(o.clientEmail)}
+              />
+            )}
             {items.length > 0 && <ReplaceEdited galleryId={id} photos={items.map((p) => ({ name: p.name, fileName: p.fileName }))} edited={edited} />}
             {r.note && <blockquote className="selection-note">{r.note}</blockquote>}
             {items.length > 0 ? (
               <ul className="selection-grid">
                 {items.map((p) => (
-                  <li key={p.name} title={p.fileName} className={edited.includes(p.name) ? "is-edited" : undefined}>
+                  <li key={p.name} title={p.fileName} className={[edited.includes(p.name) ? "is-edited" : "", bonusSet.has(p.name) ? "is-bonus" : ""].join(" ").trim() || undefined}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.url} alt={p.fileName} loading="lazy" />
+                    {bonusSet.has(p.name) && <em className="sel-bonus">{t("gratis", "gift")}</em>}
                     <span>{p.fileName}</span>
                   </li>
                 ))}
