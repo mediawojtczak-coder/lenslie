@@ -3,7 +3,7 @@
 export type StudioLang = "pl" | "en";
 // Angielska wersja Studio włączona dla wszystkich kont EN (pasek „Nowość”, /en/studio, panel, umowy po angielsku).
 // Do tego czasu angielski panel widzi tylko administrator z językiem strony EN (podgląd).
-export const STUDIO_EN_READY = false;
+export const STUDIO_EN_READY = true;
 // Słownik w miejscu użycia: t("po polsku", "in English")
 export const studioT = (lang: StudioLang) => (pl: string, en: string) => (lang === "en" ? en : pl);
 export type Service = "zdjecia" | "film" | "oba";
