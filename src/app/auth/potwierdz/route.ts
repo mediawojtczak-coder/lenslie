@@ -61,11 +61,14 @@ async function googleSignup(req: Request, uid: string, email: string, name: stri
     saveSignupSource(uid, touch, refCode).catch(() => undefined),
     setUserLang(uid, lang).catch(() => undefined),
   ]);
-  await notifyAdmins(`Nowy fotograf (Google): ${email}`, "Nowe konto w Lenslie", [
+  const src = sourceLabel(touch, refCode);
+  const where = [touch?.r && touch.r !== src && `z: ${touch.r}`, touch?.l && touch.l !== "/" && `wejście: ${touch.l}`, touch?.d === "m" ? "telefon" : "komputer"].filter(Boolean).join(", ");
+  await notifyAdmins(`Nowy fotograf (Google): ${email} · ${src}`, "Nowe konto w Lenslie", [
     `E-mail: ${email}.`,
     `Imię i nazwisko z Google: ${name || "brak"}.`,
     `Język: ${lang === "en" ? "angielski" : "polski"}.${refCode ? ` Z polecenia (kod ${refCode}).` : ""}`,
-    `Skąd: ${sourceLabel(touch, refCode)}${touch?.c ? ` (kampania ${touch.c})` : ""}.`,
+    `Skąd: ${src}${touch?.c ? ` (kampania ${touch.c})` : ""}.`,
+    `Szczegóły: ${where}.`,
     "Konto założone przez Google – od razu aktywne, bez maila potwierdzającego.",
   ]).catch(() => undefined);
 }

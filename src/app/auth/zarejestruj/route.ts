@@ -40,11 +40,12 @@ export async function POST(req: Request) {
 
   // Powiadomienie dla administratora o nowym fotografie
   const announce = (lang: string) =>
-    notifyAdmins(`Nowy fotograf: ${email}${studio ? ` (${studio})` : ""}`, "Nowe konto w Lenslie", [
+    notifyAdmins(`Nowy fotograf: ${email}${studio ? ` (${studio})` : ""} · ${source}`, "Nowe konto w Lenslie", [
       `E-mail: ${email}.`,
       `Studio: ${studio || "nie podano"}.`,
       `Język: ${lang === "en" ? "angielski" : "polski"}.${refCode ? ` Z polecenia (kod ${refCode}).` : ""}`,
       `Skąd: ${source}${touch?.c ? ` (kampania ${touch.c})` : ""}.`,
+      `Szczegóły: ${[touch?.r && touch.r !== source && `z: ${touch.r}`, touch?.l && touch.l !== "/" && `wejście: ${touch.l}`, touch?.d === "m" ? "telefon" : "komputer"].filter(Boolean).join(", ")}.`,
       "Konto będzie aktywne po kliknięciu linku w mailu potwierdzającym.",
     ]).catch(() => undefined);
 
