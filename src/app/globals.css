@@ -2987,7 +2987,7 @@ html.nav-busy body {
 .cover-hint .as-link { font-size: inherit; }
 .cover-adjust {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
-  padding: 9px 14px; border: 1px solid var(--hair); border-radius: 999px; background: transparent;
+  padding: 10px 10px; border: 1px solid var(--hair); border-radius: 999px; background: transparent;
   color: var(--ink); font: inherit; font-size: .78rem; white-space: nowrap; cursor: pointer; transition: border-color .2s, background .2s;
 }
 .cover-adjust:hover, .cover-adjust:focus-visible { border-color: var(--ink); background: var(--blush); }

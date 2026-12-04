@@ -59,7 +59,7 @@ export default function CoverAdjust({ id, src, pos, title, subtitle }: { id: str
           <path d="M6 18h7M9.5 14v4" strokeLinecap="round" />
           <rect x="18.5" y="6" width="6.5" height="12" rx="1.5" fill="var(--paper)" />
         </svg>
-        {t("Kadr na telefon i komputer", "Framing for phone & computer")}
+        {t("Kadr na telefon i komputer", "Phone & desktop framing")}
       </button>
       <dialog
         ref={dialog}
