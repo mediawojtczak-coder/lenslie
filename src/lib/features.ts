@@ -404,14 +404,14 @@ export const FEATURES: Feature[] = [
     visual: "themes",
     card: {
       title: ["Motywy galerii", "Gallery themes"],
-      text: ["Czarny elegancki, Minimalistyczny i Rustykalny ślubny – inny klimat dla każdej sesji.", "Noir, Minimal and Rustic wedding – a different mood for every shoot."],
+      text: ["Czarny elegancki, Kinowy, Album z odbitkami, Mozaika i inne – inny klimat dla każdej sesji.", "Noir, Cinema, Photo album, Mosaic and more – a different mood for every shoot."],
       price: ["19 zł jednorazowo", "PLN 19 one-off"],
     },
     kicker: ["Motywy galerii", "Gallery themes"],
     title: ["Galeria w klimacie sesji", "A gallery that matches the shoot"],
     lead: [
-      "Wybierz wygląd galerii, który pasuje do zdjęć: ciemny jak galeria sztuki, czysto minimalistyczny albo rustykalny z odręcznym pismem. Kupujesz raz i używasz we wszystkich galeriach.",
-      "Choose a gallery look that suits the photos: dark like an art gallery, clean and minimal, or rustic with handwritten type. Buy once, use in every gallery.",
+      "Wybierz wygląd galerii, który pasuje do zdjęć: ciemny jak galeria sztuki, kinowy, minimalistyczny, rustykalny z odręcznym pismem, album z odbitkami albo nowoczesną mozaikę. Kupujesz raz i używasz we wszystkich galeriach.",
+      "Choose a gallery look that suits the photos: dark like an art gallery, cinematic, clean and minimal, rustic with handwritten type, a photo album or a modern mosaic. Buy once, use in every gallery.",
     ],
     price: ["19 zł jednorazowo za motyw · na zawsze na Twoim koncie", "PLN 19 one-off per theme · yours forever"],
     steps: [
