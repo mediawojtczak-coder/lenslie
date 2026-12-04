@@ -14,7 +14,10 @@ export default function Hero({
   studio,
   lang = "pl",
   passwordHint,
+  pos,
 }: {
+  // Kadr okładki ustawiony przez fotografa (komputer / telefon)
+  pos?: { d?: [number, number]; m?: [number, number] };
   // Przykładowa galeria: hasło podane na okładce i wpisane w pole
   passwordHint?: string;
   id: string;
@@ -40,7 +43,7 @@ export default function Hero({
   }, []);
 
   return (
-    <header className={loaded ? "hero-cover is-ready" : "hero-cover"}>
+    <header className={loaded ? "hero-cover is-ready" : "hero-cover"} style={coverPosStyle(pos)}>
       {coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img ref={imgRef} src={coverUrl} alt="" className="hero-img" onLoad={() => setLoaded(true)} fetchPriority="high" decoding="async" />
@@ -101,4 +104,12 @@ export default function Hero({
       </div>
     </header>
   );
+}
+
+// Zmienne CSS z kadrem okładki; telefon bez własnego kadru używa kadru z komputera
+export function coverPosStyle(pos?: { d?: [number, number]; m?: [number, number] }) {
+  if (!pos?.d && !pos?.m) return undefined;
+  const v = (p: [number, number]) => `${p[0]}% ${p[1]}%`;
+  const d = pos.d ?? [50, 50];
+  return { "--cp-d": v(d), "--cp-m": v(pos.m ?? d) } as React.CSSProperties;
 }

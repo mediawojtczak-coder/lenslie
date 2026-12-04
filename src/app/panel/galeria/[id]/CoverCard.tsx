@@ -4,9 +4,12 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTr } from "@/components/LangProvider";
 import { canvasToJpeg } from "@/lib/watermark-client";
+import CoverAdjust from "./CoverAdjust";
 
 // Miniatura okładki w panelu galerii: wgranie własnej okładki albo wybór gwiazdką przy zdjęciu
-export default function CoverCard({ id, src, custom }: { id: string; src: string | null; custom: boolean }) {
+export default function CoverCard({
+  id, src, custom, pos, title, subtitle,
+}: { id: string; src: string | null; custom: boolean; pos?: { d?: [number, number]; m?: [number, number] }; title: string; subtitle?: string }) {
   const t = useTr();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -64,12 +67,13 @@ export default function CoverCard({ id, src, custom }: { id: string; src: string
       <button type="button" className="g-side-cover cover-pick" onClick={() => input.current?.click()} disabled={busy} title={t("Wgraj własną okładkę", "Upload your own cover")}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" />
+          <img src={src} alt="" style={pos?.d ? { objectPosition: `${pos.d[0]}% ${pos.d[1]}%` } : undefined} />
         ) : (
           <span>{t("Okładką zostanie pierwsze zdjęcie.", "The first photo will be the cover.")}</span>
         )}
         <span className="cover-pick-label">{busy ? t("Wgrywam…", "Uploading…") : t("Okładka · wgraj zdjęcie", "Cover · upload a photo")}</span>
       </button>
+      {src && <CoverAdjust id={id} src={src} pos={pos} title={title} subtitle={subtitle} />}
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
       <p className="cover-hint">
         {custom ? (

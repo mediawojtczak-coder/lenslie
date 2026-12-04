@@ -162,7 +162,14 @@ export default async function ZarzadzanieGalerii({
           <h1 className="g-side-title">{gallery.title}</h1>
           <p className="g-side-meta">{L("Utworzona", "Created")} {dateFmt.format(new Date(gallery.created_at))}</p>
         </div>
-        <CoverCard id={id} src={customCover ?? cover?.webUrl ?? null} custom={Boolean(customCover)} />
+        <CoverCard
+          id={id}
+          src={customCover ?? cover?.webUrl ?? null}
+          custom={Boolean(customCover)}
+          pos={meta?.coverPos}
+          title={gallery.title}
+          subtitle={meta?.eventDate ? new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${meta.eventDate}T00:00:00Z`)) : undefined}
+        />
         <nav aria-label={L("Sekcje galerii", "Gallery sections")}>
           {tabs.map((t) => (
             <Link

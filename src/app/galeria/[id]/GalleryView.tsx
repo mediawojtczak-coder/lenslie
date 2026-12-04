@@ -241,6 +241,7 @@ export default async function GalleryView({
       )}
       <Hero
         id={id}
+        pos={meta?.coverPos}
         title={title}
         subtitle={subtitle}
         studio={brand.studioName}

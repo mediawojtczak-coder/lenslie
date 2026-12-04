@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: own } = await supabase.from("galleries").select("id").eq("id", id).maybeSingle();
   if (!own) return NextResponse.json({ error: await E("To nie jest Twoja galeria.") }, { status: 403 });
 
-  const body = (await req.json().catch(() => null)) as { name?: string; action?: string } | null;
+  const body = (await req.json().catch(() => null)) as { name?: string; action?: string; d?: unknown; m?: unknown } | null;
   const meta = await getMeta(id);
   if (!meta) return NextResponse.json({ error: await E("Nie znaleziono galerii.") }, { status: 404 });
 
@@ -28,7 +28,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const url = await getSignedUrl(r2, new PutObjectCommand({ Bucket: BUCKET, Key: customCoverKey(id), ContentType: "image/jpeg" }), { expiresIn: 600 });
     return NextResponse.json({ ok: true, url });
   }
+  // Kadr okładki na komputerze i telefonie
+  if (body?.action === "position") {
+    const pt = (v: unknown): [number, number] | undefined =>
+      Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && isFinite(n))
+        ? [Math.round(Math.min(100, Math.max(0, v[0])) * 10) / 10, Math.round(Math.min(100, Math.max(0, v[1])) * 10) / 10]
+        : undefined;
+    const d = pt(body.d);
+    const m = pt(body.m);
+    meta.coverPos = d || m ? { ...(d ? { d } : {}), ...(m ? { m } : {}) } : undefined;
+    await saveMeta(id, meta);
+    return NextResponse.json({ ok: true });
+  }
   if (body?.action === "upload-done") {
+    meta.coverPos = undefined;
     meta.coverFile = new Date().toISOString();
     await saveMeta(id, meta);
     return NextResponse.json({ ok: true });
@@ -36,6 +49,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (body?.action === "remove-upload") {
     await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: customCoverKey(id) })).catch(() => undefined);
     meta.coverFile = undefined;
+    meta.coverPos = undefined;
     await saveMeta(id, meta);
     return NextResponse.json({ ok: true });
   }
@@ -50,6 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: customCoverKey(id) })).catch(() => undefined);
     meta.coverFile = undefined;
   }
+  if (meta.cover !== name) meta.coverPos = undefined;
   meta.cover = name;
   await saveMeta(id, meta);
   return NextResponse.json({ ok: true });

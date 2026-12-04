@@ -74,6 +74,7 @@ export async function ClientGallery({ id, blad, motyw }: { id: string; blad?: st
       <div className={`gtheme gtheme-${th}`}>
       <Hero
         id={id}
+        pos={meta?.coverPos}
         title={title}
         subtitle={formatEventDate(meta?.eventDate, meta?.lang)}
         lang={meta?.lang}
