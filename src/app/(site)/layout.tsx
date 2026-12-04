@@ -5,6 +5,7 @@ import { ogImage } from "@/lib/og";
 import { getLang } from "@/lib/lang-server";
 import { tr } from "@/lib/lang";
 import LangSwitch from "@/components/LangSwitch";
+import MenuCloser from "@/components/MenuCloser";
 import GoogleTag, { CookieSettings } from "@/components/GoogleTag";
 import FunnelBeacon from "@/components/FunnelBeacon";
 import SiteAssistant from "@/components/SiteAssistant";
@@ -59,6 +60,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <LangSwitch />
           </div>
         </details>
+        <MenuCloser />
       </header>
       <main>{children}</main>
       <SiteAssistant on={sitePublic()} />
