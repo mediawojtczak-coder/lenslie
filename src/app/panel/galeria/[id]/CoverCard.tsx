@@ -75,18 +75,13 @@ export default function CoverCard({
       </button>
       {src && <CoverAdjust id={id} src={src} pos={pos} title={title} subtitle={subtitle} />}
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
-      <p className="cover-hint">
-        {custom ? (
-          <>
-            {t("Własna okładka.", "Custom cover.")}{" "}
-            <button type="button" className="as-link" onClick={remove} disabled={busy}>
-              {t("Wróć do zdjęcia z galerii", "Use a gallery photo")}
-            </button>
-          </>
-        ) : (
-          t("Kliknij, aby wgrać okładkę, albo wybierz gwiazdką przy zdjęciu.", "Click to upload a cover, or pick one with the star on a photo.")
-        )}
-      </p>
+      {custom && (
+        <p className="cover-hint">
+          <button type="button" className="as-link" onClick={remove} disabled={busy}>
+            {t("Wróć do zdjęcia z galerii", "Use a gallery photo")}
+          </button>
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
     </div>
   );
