@@ -318,6 +318,7 @@ export default async function GalleryView({
             galleryId={id}
             favorites={favorites}
             sale={sale}
+            edited={meta?.edited ?? []}
             limit={meta?.pickLimit ?? null}
             prints={printsOn}
             lang={lang}

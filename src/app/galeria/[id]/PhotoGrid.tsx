@@ -83,6 +83,7 @@ export default function PhotoGrid({
   galleryId,
   favorites,
   sale = null,
+  edited = [],
   limit = null,
   lang = "pl",
   prints = false,
@@ -99,6 +100,8 @@ export default function PhotoGrid({
   // Ulubione: null = funkcja wyłączona (np. link dla gości)
   favorites?: Favorites | null;
   sale?: SaleInfo | null;
+  // Zdjęcia podmienione przez fotografa na obrobione (meta.edited)
+  edited?: string[];
   // Limit wyboru ulubionych, np. 60 zdjęć do albumu
   limit?: { max: number; label: string } | null;
   lang?: Lang;
@@ -174,8 +177,14 @@ export default function PhotoGrid({
   const [who, setWho] = useState<string | null>(favorites?.name ?? null);
   const [onlyFavs, setOnlyFavs] = useState(false);
   // Gotowe zdjęcia klienta (udostępnione + gratisy) – osobna zakładka, żeby nie szukać ich w całej sesji
-  const ready = useMemo(() => new Set([...(sale?.done ?? []), ...(sale?.bonus ?? [])]), [sale?.done, sale?.bonus]);
-  const [view, setView] = useState<"ready" | "all">(ready.size > 0 ? "ready" : "all");
+  const inGallery = useMemo(() => new Set(groups.flatMap((g) => g.photos.map((p) => p.name))), [groups]);
+  const doneCount = (sale?.done?.length ?? 0) + (sale?.bonus?.length ?? 0);
+  const ready = useMemo(
+    () => new Set([...(sale?.done ?? []), ...(sale?.bonus ?? []), ...edited].filter((n) => inGallery.has(n))),
+    [sale?.done, sale?.bonus, edited, inGallery],
+  );
+  // Po oddaniu zamówienia startujemy od gotowych zdjęć; same obrobione (bez zamówienia) – od wszystkich, żeby klient mógł wybierać
+  const [view, setView] = useState<"ready" | "all">(doneCount > 0 ? "ready" : "all");
   const readyView = view === "ready" && ready.size > 0 && !adding;
   const totalPhotos = useMemo(() => groups.reduce((n, g) => n + g.photos.length, 0), [groups]);
   // Pasek ulubionych pokazujemy dopiero przy zdjęciach, nie na okładce
@@ -609,7 +618,7 @@ export default function PhotoGrid({
         </section>
       )}
 
-      {sale && ready.size > 0 && !adding && !printMode && (
+      {ready.size > 0 && (doneCount > 0 || ready.size < totalPhotos) && !adding && !printMode && (
         <div className="ready-tabs" role="tablist" aria-label={lang === "en" ? "Photos" : "Zdjęcia"}>
           <button
             type="button"
@@ -621,7 +630,7 @@ export default function PhotoGrid({
               setView("ready");
             }}
           >
-            {t.readyTab} <span>{ready.size}</span>
+            {doneCount > 0 ? t.readyTab : lang === "en" ? "Edited" : "Obrobione"} <span>{ready.size}</span>
           </button>
           <button
             type="button"
@@ -633,7 +642,7 @@ export default function PhotoGrid({
               setView("all");
             }}
           >
-            {t.allTab} <span>{totalPhotos}</span>
+            {doneCount > 0 ? t.allTab : lang === "en" ? "All photos" : "Wszystkie zdjęcia"} <span>{totalPhotos}</span>
           </button>
         </div>
       )}
