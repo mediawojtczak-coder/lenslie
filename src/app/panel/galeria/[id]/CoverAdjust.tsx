@@ -53,8 +53,13 @@ export default function CoverAdjust({ id, src, pos, title, subtitle }: { id: str
 
   return (
     <>
-      <button type="button" className="as-link cover-adjust" onClick={open}>
-        {t("Dostosuj kadr na telefonie i komputerze", "Adjust framing for phone and computer")}
+      <button type="button" className="cover-adjust" onClick={open}>
+        <svg aria-hidden="true" width="18" height="14" viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+          <rect x="1" y="2" width="17" height="12" rx="1.5" />
+          <path d="M6 18h7M9.5 14v4" strokeLinecap="round" />
+          <rect x="18.5" y="6" width="6.5" height="12" rx="1.5" fill="var(--paper)" />
+        </svg>
+        {t("Kadr na telefon i komputer", "Framing for phone & computer")}
       </button>
       <dialog
         ref={dialog}
