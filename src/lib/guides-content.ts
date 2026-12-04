@@ -93,7 +93,7 @@ export const G_COST: GuideDef = {
       ["Czy mogę doliczyć galerię do ceny sesji?", "Can I add the gallery to the session price?"],
       [
         "Tak – większość fotografów wlicza koszt galerii w pakiet. Przy kilku–kilkunastu złotych za galerię klient nawet tego nie odczuje, a dostaje elegancką galerię zamiast linku do dysku.",
-        "Yes – most photographers include the gallery in their package. At a few zł per gallery the client won't notice, and they get an elegant gallery instead of a drive link.",
+        "Yes – most photographers include the gallery in their package. At the price of a coffee per gallery the client won't notice, and they get an elegant gallery instead of a drive link.",
       ],
     ],
   ],

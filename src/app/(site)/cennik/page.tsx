@@ -88,8 +88,27 @@ export default async function Cennik() {
   const lang = await getLang();
   const cur = await siteCur(lang);
   const t = cur ? { ...TXT.en, lead: `${TXT.en.lead} Your first gallery is free.`, qa: cardQa(TXT.en.qa, cur) } : TXT[lang];
+  const shownQa = t.qa.map(([q, a]) => [q, lang === "en" && !cur ? usdify(a) : a]);
+  const base = "https://www.lenslie.com";
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        mainEntity: shownQa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Lenslie", item: lang === "en" ? `${base}/en` : base },
+          { "@type": "ListItem", position: 2, name: lang === "en" ? "Pricing" : "Cennik", item: lang === "en" ? `${base}/en/pricing` : `${base}/cennik` },
+        ],
+      },
+    ],
+  };
   return (
     <div className="pricing">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <section className="pricing-head">
         <h1>{t.h1}</h1>
         <p>{t.lead}</p>
@@ -141,10 +160,10 @@ export default async function Cennik() {
 
       <section className="faq">
         <h2>{t.faq}</h2>
-        {t.qa.map(([q, a]) => (
+        {shownQa.map(([q, a]) => (
           <details key={q}>
             <summary>{q}</summary>
-            <p>{lang === "en" && !cur ? usdify(a) : a}</p>
+            <p>{a}</p>
           </details>
         ))}
       </section>

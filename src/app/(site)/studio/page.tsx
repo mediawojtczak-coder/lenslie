@@ -12,14 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   if (lang === "en")
     return {
-      title: "Lenslie Studio – online contracts, calendar and client management for photographers (free beta) | Lenslie",
+      title: "Lenslie Studio – contracts and clients for photographers",
       description:
         "Contracts signed with a finger on a phone, deposits, client questionnaires, a job calendar, gift vouchers, crew and delivery – in one dashboard with your galleries. Free for the first 100 photographers.",
       alternates: langAlternates("/studio", "en"),
       ...(STUDIO_EN_READY ? {} : { robots: { index: false, follow: false } }),
     };
   return {
-    title: "Lenslie Studio – umowy online, kalendarz i obsługa klienta dla fotografa (beta za darmo) | Lenslie",
+    title: "Lenslie Studio – umowy i klienci dla fotografa",
     description:
       "Umowy podpisywane palcem na telefonie, zadatki, ankiety dla par, kalendarz zleceń, faktury z KSeF, bony podarunkowe, ekipa i wydanie zdjęć – w jednym panelu z galeriami. Za darmo dla pierwszych 100 fotografów.",
     alternates: STUDIO_EN_READY ? langAlternates("/studio", "pl") : { canonical: "/studio" },
