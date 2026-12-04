@@ -81,7 +81,7 @@ export default function StudioMock({ kind, lang = "pl" }: { kind: StudioMockKind
     case "contract":
       return (
         <div className="sm sm-card sm-doc" aria-hidden>
-          <p className="sm-doc-h">{t("UMOWA O WYKONANIE REPORTAŻU ŚLUBNEGO", "WEDDING PHOTOGRAPHY AGREEMENT")}</p>
+          <p className="sm-doc-h">{t("UMOWA O WYKONANIE REPORTAŻU ŚLUBNEGO", "WEDDING PHOTOGRAPHY CONTRACT")}</p>
           <p className="sm-doc-p">{t("§ 1. Przedmiot umowy", "1. Services")}</p>
           <span className="sm-lines">
             <i />
