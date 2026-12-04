@@ -1934,11 +1934,13 @@ main.gu-page { padding: 0 0 40px; }
 .gtheme-album .client-grid .photo:nth-child(even) { transform: rotate(1.2deg); }
 .gtheme-album .client-grid .photo:nth-child(3n) { transform: rotate(-.4deg); }
 .gtheme-album .client-grid .photo:hover { transform: none; }
+.gtheme-album .client-grid .photo-actions { left: 8px; right: 8px; bottom: 24px; }
 .gtheme-album .client-grid.even { gap: 22px; }
 @media (max-width: 760px) {
   .gtheme-album .client-grid { column-gap: 12px; }
   .gtheme-album .client-grid.even { gap: 12px; }
   .gtheme-album .client-grid .photo { margin-bottom: 12px; padding: 5px 5px 14px; }
+  .gtheme-album .client-grid .photo-actions { left: 5px; right: 5px; bottom: 14px; }
 }
 
 /* Mozaika (jasna i nocna) */
