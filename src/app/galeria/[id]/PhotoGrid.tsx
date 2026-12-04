@@ -345,7 +345,10 @@ export default function PhotoGrid({
   }
 
   const [sent, setSent] = useState("");
+  const sending = useRef(false);
   async function sendSelection(form: HTMLFormElement) {
+    if (sending.current) return; // podwójne kliknięcie nie wysyła dwa razy
+    sending.current = true;
     const fd = new FormData(form);
     setFavError("");
     try {
@@ -353,6 +356,8 @@ export default function PhotoGrid({
       setSent(t.sentThanks);
     } catch (err) {
       setFavError(err instanceof Error ? err.message : t.sendError);
+    } finally {
+      sending.current = false;
     }
   }
 
