@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import { langAlternates } from "@/lib/en-paths";
 import type { Metadata } from "next";
@@ -203,6 +204,8 @@ export default async function JakKlientWybieraZdjecia() {
           </details>
         ))}
       </div>
+
+      <TutorialVideo pair={{ pl: "pl2", en: "en2" }} lang={lang} />
 
       <section className="fs-cta">
         <h2>{t("Włącz wybór zdjęć w swojej galerii", "Turn on proofing in your gallery")}</h2>

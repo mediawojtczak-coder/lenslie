@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import type { Metadata } from "next";
 import GuideArticle, { guideMetadata } from "@/components/GuideArticle";
 import { G_SELL } from "@/lib/guides-content";
@@ -8,5 +9,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  return <GuideArticle g={G_SELL} lang={await getLang()} />;
+  const lang = await getLang();
+  return (
+    <>
+      <GuideArticle g={G_SELL} lang={lang} />
+      <TutorialVideo pair={{ pl: "pl3", en: "en3" }} lang={lang} />
+    </>
+  );
 }

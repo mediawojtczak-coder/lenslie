@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -128,6 +129,8 @@ export default async function GaleriaOnlineDlaFotografa() {
           <DeviceShowcase photos={photos} title="Anna & Marek" lang="pl" />
         </div>
       </section>
+
+      <TutorialVideo pair={{ pl: "pl1" }} lang="pl" />
 
       <section className="go-steps">
         <p className="go-label">Jak to działa</p>

@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import { langAlternates } from "@/lib/en-paths";
 import type { Metadata } from "next";
@@ -270,6 +271,8 @@ export default async function JakPrzekazacZdjecia() {
           </details>
         ))}
       </div>
+
+      <TutorialVideo pair={{ pl: "pl1", en: "en1" }} lang={lang} />
 
       <section className="fs-cta">
         <h2>{t("Oddaj następną sesję w galerii Lenslie", "Deliver your next session in a Lenslie gallery")}</h2>

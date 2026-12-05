@@ -8,6 +8,8 @@ import type { Metadata } from "next";
 import { getLang } from "@/lib/lang-server";
 import { FEATURES, getFeature, FIND_ME_CARD, PL_ONLY_FEATURES, type L } from "@/lib/features";
 import FeatureVisual from "@/components/FeatureVisual";
+import TutorialVideo from "@/components/TutorialVideo";
+import { FEATURE_VIDEOS } from "@/lib/tutorial-videos";
 
 export function generateStaticParams() {
   return FEATURES.map((f) => ({ slug: f.slug }));
@@ -63,6 +65,8 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
           <FeatureVisual visual={f.visual} lang={lang} />
         </div>
       </section>
+
+      {FEATURE_VIDEOS[f.slug] && <TutorialVideo pair={FEATURE_VIDEOS[f.slug]} lang={lang} />}
 
       <section className="fs-steps" id="jak-to-dziala">
         <p className="fs-label">{lang === "en" ? "How it works" : "Jak to działa"}</p>

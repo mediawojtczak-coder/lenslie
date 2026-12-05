@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -94,6 +95,8 @@ export default async function Odbitki() {
           <Image src="/odbitki/odbitki-10x15.jpg" alt="Odbitki 10×15 zdjęć ślubnych na lnianym obrusie" width={1600} height={1100} priority sizes="(max-width: 900px) 100vw, 55vw" />
         </div>
       </section>
+
+      <TutorialVideo pair={{ pl: "pl9" }} lang="pl" />
 
       <section className="odb-steps">
         <p className="fs-label">Jak to działa</p>

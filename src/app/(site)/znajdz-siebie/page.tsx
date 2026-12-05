@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import { langAlternates } from "@/lib/en-paths";
 import type { Metadata } from "next";
@@ -87,6 +88,8 @@ export default async function ZnajdzSiebie() {
           </div>
         </div>
       </section>
+
+      <TutorialVideo pair={{ pl: "pl4", en: "en4" }} lang={lang} />
 
       <section className="fs-steps" id="jak-to-dziala">
         <p className="fs-label">{t("Jak to działa", "How it works")}</p>

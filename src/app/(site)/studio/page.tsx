@@ -1,3 +1,4 @@
+import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import type { Metadata } from "next";
 import { seatsLeft, STUDIO_SEATS } from "@/lib/studio-seats";
@@ -246,6 +247,9 @@ export default async function StudioPage() {
           <StudioMock kind="hero" lang={lang} />
         </div>
       </section>
+
+      <TutorialVideo pair={{ pl: "pl6", en: "en6" }} lang={lang} />
+      <TutorialVideo pair={{ pl: "pl7", en: "en7" }} lang={lang} />
 
       <section className="st-flow">
         <p className="fs-label">{tt("Jedno zlecenie, od początku do końca", "One job, from start to finish")}</p>
