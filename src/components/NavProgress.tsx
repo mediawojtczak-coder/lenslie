@@ -68,7 +68,10 @@ function Bar() {
     };
     const onSubmit = (e: Event) => {
       const f = e.target as HTMLFormElement;
-      if (f.method?.toLowerCase() === "get" && f.action) start();
+      // formularze obsługiwane w JS (preventDefault w onSubmit) nie zmieniają strony – bez paska i przyciemnienia
+      setTimeout(() => {
+        if (!e.defaultPrevented && f.method?.toLowerCase() === "get" && f.action) start();
+      }, 0);
     };
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
