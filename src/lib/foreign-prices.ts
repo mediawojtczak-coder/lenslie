@@ -21,6 +21,7 @@ const GALLERY_EUR: Record<PlanId, Record<Period, number>> = {
   mala: { 1: 2, 3: 3, 6: 4, 12: 5 },
   srednia: { 1: 3, 3: 4, 6: 5, 12: 7 },
   duza: { 1: 4, 3: 6, 6: 8, 12: 10 },
+  xl: { 1: 8, 3: 12, 6: 14, 12: 20 },
 };
 const PRO_EUR: Record<ProTierId, number> = { pro500: 15, pro700: 19, pro1000: 25, pro2000: 45, film30: 32, film60: 62 };
 export const ADDON_EUR = {

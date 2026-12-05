@@ -52,6 +52,7 @@ export const G_COST: GuideDef = {
         [["Mała (do 1,5 GB, ok. 200 zdjęć) – od 5 zł za miesiąc do 12 zł za rok dostępu."], ["Small (up to 1.5 GB, about 200 photos) – from 5 zł for a month to 12 zł for a year of access."]],
         [["Średnia (do 5 GB, ok. 650 zdjęć) – od 7 zł do 18 zł za rok."], ["Medium (up to 5 GB, about 650 photos) – from 7 zł to 18 zł for a year."]],
         [["Duża (do 15 GB, ok. 2000 zdjęć) – od 10 zł do 25 zł za rok. Wystarcza na cały reportaż ślubny."], ["Large (up to 15 GB, about 2,000 photos) – from 10 zł to 25 zł for a year. Enough for a whole wedding."]],
+        [["Mega (do 30 GB, ok. 4000 zdjęć) – od 20 zł do 50 zł za rok. Na wesela w pełnej rozdzielczości."], ["Mega (up to 30 GB, about 4,000 photos) – from 20 zł to 50 zł for a year. For full weddings in high resolution."]],
       ],
     },
     {

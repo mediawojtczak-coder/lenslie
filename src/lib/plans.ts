@@ -3,7 +3,7 @@ import { usd } from "@/lib/lang";
 export type Period = 1 | 3 | 6 | 12;
 
 export type Plan = {
-  id: "mala" | "srednia" | "duza";
+  id: "mala" | "srednia" | "duza" | "xl";
   name: string;
   limitGb: number;
   photos: string;
@@ -52,6 +52,17 @@ export const PLANS: Plan[] = [
     photosEn: "approx. 2,000 photos",
     forWhomEn: "Weddings and large events",
     prices: { 1: 10, 3: 15, 6: 19, 12: 25 },
+  },
+  {
+    id: "xl",
+    name: "Mega",
+    limitGb: 30,
+    photos: "ok. 4000 zdjęć",
+    forWhom: "Pełne wesela w wysokiej rozdzielczości",
+    nameEn: "Mega",
+    photosEn: "approx. 4,000 photos",
+    forWhomEn: "Full weddings in high resolution",
+    prices: { 1: 20, 3: 30, 6: 35, 12: 50 },
   },
 ];
 
