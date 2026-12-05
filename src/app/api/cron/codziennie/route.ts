@@ -3,7 +3,7 @@ import { inbox, inboxGallery } from "@/lib/inbox";
 import { DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { r2, BUCKET, galleryPrefix } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
-import { getMeta, saveMeta, DRAFT_REMIND_DAYS, DRAFT_DELETE_DAYS, draftDeleteDate, type GalleryMeta } from "@/lib/galleries";
+import { getMeta, saveMeta, DRAFT_REMIND_DAYS, DRAFT_DELETE_DAYS, draftDeleteDate, draftStart, type GalleryMeta } from "@/lib/galleries";
 import { adminClient } from "@/lib/supabase/admin";
 import { getOwnerContact, getGalleryBrand } from "@/lib/profiles";
 import { clientExtendOn } from "@/lib/client-extend";
@@ -104,13 +104,55 @@ export async function GET(req: Request) {
     const meta = await getMeta(id).catch(() => null);
     if (!meta) continue;
 
-    // Wersja robocza: przypomnienie po 10 dniach, usunięcie po 20 dniach od utworzenia
+    // Wersja robocza: przypomnienie po 5 dniach, ostatnie ostrzeżenie dzień przed, usunięcie po 7 dniach
     if (!meta.plan) {
-      const age = (now - new Date(meta.createdAt).getTime()) / DAY;
+      const age = (now - draftStart(meta)) / DAY;
       if (!Number.isFinite(age)) continue;
-      if (age >= DRAFT_DELETE_DAYS) {
+      // usuwamy dopiero po ostatnim ostrzeżeniu (dzień wcześniej); gdyby mail nie wyszedł – najpóźniej 3 dni po terminie
+      const warnedAt = meta.notices?.draftLast ? new Date(meta.notices.draftLast).getTime() : 0;
+      if (age >= DRAFT_DELETE_DAYS && ((warnedAt && now - warnedAt >= 20 * 3600 * 1000) || age >= DRAFT_DELETE_DAYS + 3)) {
         log.push(`${id}: usunięcie wersji roboczej`);
         if (!dry) await removeGallery(id, meta, db, "draft");
+      } else if (age >= DRAFT_DELETE_DAYS - 1 && !meta.notices?.draftLast) {
+        log.push(`${id}: ostatnie ostrzeżenie – usunięcie jutro`);
+        if (!dry) {
+          await inboxGallery(id, {
+            kind: "gallery",
+            title: `Galeria „${meta.title}” zostanie jutro usunięta`,
+            text: "Nie jest opublikowana. Opublikuj ją dziś, aby zachować zdjęcia.",
+            en: { title: `The gallery “${meta.title}” will be deleted tomorrow`, text: "It isn't published. Publish it today to keep the photos." },
+            url: `/panel/galeria/${id}`,
+          });
+          const owner = await getOwnerContact(id);
+          const dateFmt = dateIn(owner?.lang ?? "pl");
+          const when = dateFmt.format(draftDeleteDate(meta));
+          const sent =
+            owner &&
+            (await sendEmail({
+              to: owner.email,
+              subject: owner.lang === "en" ? `Tomorrow we will delete the gallery “${meta.title}”` : `Jutro usuniemy galerię „${meta.title}”`,
+              html: owner.lang === "en" ? emailLayout(
+                "Your gallery will be deleted tomorrow",
+                [
+                  `The gallery “${meta.title}” is still a draft. Unpublished galleries are deleted ${DRAFT_DELETE_DAYS} days after creation, so on ${when} we will delete it together with all photos.`,
+                  "Publish it today to keep it – it takes one click.",
+                ],
+                { label: "Publish gallery", url: `${siteUrl()}/panel/galeria/${id}` },
+                "en",
+              ) : emailLayout(
+                "Jutro usuniemy galerię",
+                [
+                  `Galeria „${meta.title}” jest wciąż wersją roboczą. Nieopublikowane galerie usuwamy ${DRAFT_DELETE_DAYS} dni od utworzenia, więc ${when} usuniemy ją razem ze wszystkimi zdjęciami.`,
+                  "Opublikuj ją dziś, aby ją zachować – to jedno kliknięcie.",
+                ],
+                { label: "Opublikuj galerię", url: `${siteUrl()}/panel/galeria/${id}` },
+              ),
+            }));
+          if (sent) {
+            meta.notices = { ...(meta.notices ?? {}), draft: meta.notices?.draft ?? new Date().toISOString(), draftLast: new Date().toISOString() };
+            await saveMeta(id, meta);
+          }
+        }
       } else if (age >= DRAFT_REMIND_DAYS && !meta.notices?.draft) {
         log.push(`${id}: przypomnienie o publikacji`);
         if (!dry) {

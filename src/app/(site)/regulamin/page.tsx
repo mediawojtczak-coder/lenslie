@@ -316,7 +316,7 @@ function TermsEn() {
         <li>Upgrading to a bigger Plan requires paying the price difference. The Gallery expiry date does not change.</li>
         <li>The Photographer may extend access to a Gallery before or after it expires.</li>
         <li>After access expires, the Client can no longer view the Gallery. Photos are kept for another 30 days and then permanently deleted. The Provider sends reminders to the Photographer’s email before expiry and before deletion.</li>
-        <li>Unpublished gallery drafts are deleted 20 days after creation, with a reminder sent after 10 days.</li>
+        <li>Unpublished gallery drafts are deleted 7 days after creation, with reminders sent after 5 days and one day before deletion.</li>
         <li>The Photographer should keep their own copy of the photos. The Service is not an archive or a backup.</li>
       </ol>
 

@@ -76,7 +76,7 @@ export type GalleryMeta = {
   // Wysłane automatyczne powiadomienia (daty), czyszczone po przedłużeniu
   // Język galerii widzianej przez klienta
   lang?: "pl" | "en";
-  notices?: { expiring?: string; deleting?: string; draft?: string };
+  notices?: { expiring?: string; deleting?: string; draft?: string; draftLast?: string };
 };
 
 export type Downloads = "all" | "web" | "none";
@@ -163,9 +163,16 @@ export function hasAccess(id: string, meta: GalleryMeta | null, cookieValue?: st
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-// Wersje robocze (nieopublikowane): przypomnienie po 10 dniach, usunięcie po 20 dniach od utworzenia
-export const DRAFT_REMIND_DAYS = 10;
-export const DRAFT_DELETE_DAYS = 20;
+// Wersje robocze (nieopublikowane): przypomnienie po 5 dniach, ostatnie ostrzeżenie dzień przed, usunięcie po 7 dniach.
+// Zasada od 6.12.2026 – starsze wersje robocze liczymy od tego dnia (każda dostaje pełne 7 dni i oba ostrzeżenia).
+export const DRAFT_REMIND_DAYS = 5;
+export const DRAFT_DELETE_DAYS = 7;
+const DRAFT_RULE_FROM = Date.parse("2026-12-06T00:00:00+01:00");
+const DAY_MS = 24 * 3600 * 1000;
+// Od kiedy liczymy wiek wersji roboczej
+export function draftStart(meta: GalleryMeta) {
+  return Math.max(new Date(meta.createdAt).getTime() || 0, DRAFT_RULE_FROM);
+}
 export function draftDeleteDate(meta: GalleryMeta) {
-  return new Date(new Date(meta.createdAt).getTime() + DRAFT_DELETE_DAYS * 24 * 3600 * 1000);
+  return new Date(draftStart(meta) + DRAFT_DELETE_DAYS * DAY_MS);
 }
