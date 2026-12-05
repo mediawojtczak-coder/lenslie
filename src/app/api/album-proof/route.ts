@@ -37,7 +37,16 @@ export async function POST(req: Request) {
     proof.note = s(b.note, 1500) || undefined;
     proof.clientName = name;
     await saveProof(id, proof);
-    await inboxGallery(id, { kind: "album", title: b.action === "approve" ? `${name || "Klient"} zaakceptował(a) projekt albumu` : `${name || "Klient"} prosi o zmiany w albumie`, text: proof.note ?? (proof.comments.length ? `Uwagi do stron: ${proof.comments.length}` : undefined), url: `/panel/galeria/${id}?tab=album` });
+    await inboxGallery(id, {
+      kind: "album",
+      title: b.action === "approve" ? `${name || "Klient"} zaakceptował(a) projekt albumu` : `${name || "Klient"} prosi o zmiany w albumie`,
+      text: proof.note ?? (proof.comments.length ? `Uwagi do stron: ${proof.comments.length}` : undefined),
+      en: {
+        title: b.action === "approve" ? `${name || "Your client"} approved the album design` : `${name || "Your client"} asked for album changes`,
+        text: proof.note ?? (proof.comments.length ? `Page comments: ${proof.comments.length}` : undefined),
+      },
+      url: `/panel/galeria/${id}?tab=album`,
+    });
     const owner = await getOwnerContact(id).catch(() => null);
     if (owner) {
       // język maila = język galerii (polska galeria → polski mail)

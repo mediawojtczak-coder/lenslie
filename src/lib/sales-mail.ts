@@ -32,7 +32,13 @@ export function paymentLines(o: SaleOrder, payout: Payout | null, title: string,
 export const transferTitle = (o: SaleOrder, title: string) => `${title.slice(0, 60)} ${o.ref}`;
 
 export async function mailOrderPlaced(galleryId: string, title: string, o: SaleOrder, payout: Payout | null, galleryLang: L) {
-  await inboxGallery(galleryId, { kind: "order", title: `Nowe zamówienie zdjęć: ${o.clientName} – ${title}`, text: `${o.photos.length} zdjęć${o.total > 0 ? ` · ${cash(o.total, "pl", o.cur)}` : ""}`, url: `/panel/galeria/${galleryId}?tab=sprzedaz` });
+  await inboxGallery(galleryId, {
+    kind: "order",
+    title: `Nowe zamówienie zdjęć: ${o.clientName} – ${title}`,
+    text: `${o.photos.length} zdjęć${o.total > 0 ? ` · ${cash(o.total, "pl", o.cur)}` : ""}`,
+    en: { title: `New photo order: ${o.clientName} – ${title}`, text: `${o.photos.length} ${o.photos.length === 1 ? "photo" : "photos"}${o.total > 0 ? ` · ${cash(o.total, "en", o.cur)}` : ""}` },
+    url: `/panel/galeria/${galleryId}?tab=sprzedaz`,
+  });
   // Do fotografa – w jego języku
   const owner = await getOwnerContact(galleryId).catch(() => null);
   if (owner) {

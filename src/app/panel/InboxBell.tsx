@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
 
-type Item = { id: string; kind: string; title: string; text?: string; url?: string; at: string; read?: boolean };
+type Item = { id: string; kind: string; title: string; text?: string; url?: string; at: string; read?: boolean; en?: { title: string; text?: string } };
 
 const ICON: Record<string, string> = { selection: "♥", order: "🛒", payment: "💰", album: "📖", contract: "✍️", survey: "📝", voucher: "🎁", booking: "📅", prints: "🖼️", gallery: "🗂️", info: "✨" };
 
@@ -126,8 +126,8 @@ export default function InboxBell() {
                       {ICON[i.kind] ?? "•"}
                     </span>
                     <span className="ib-body">
-                      <b>{i.title}</b>
-                      {i.text && <small>{i.text}</small>}
+                      <b>{lang === "en" && i.en ? i.en.title : i.title}</b>
+                      {(lang === "en" && i.en ? i.en.text : i.text) && <small>{lang === "en" && i.en ? i.en.text : i.text}</small>}
                       <em>{ago(i.at)}</em>
                     </span>
                   </button>

@@ -51,7 +51,13 @@ async function galleryIds() {
 
 // Usuwa zdjęcia i wpis galerii, potem informuje fotografa
 async function removeGallery(id: string, meta: GalleryMeta, db: ReturnType<typeof adminClient>, reason: "draft" | "expired") {
-  await inboxGallery(id, { kind: "gallery", title: `Galeria „${meta.title}” została usunięta`, text: reason === "draft" ? "Nie została opublikowana." : "Minął termin dostępu.", url: "/panel" });
+  await inboxGallery(id, {
+    kind: "gallery",
+    title: `Galeria „${meta.title}” została usunięta`,
+    text: reason === "draft" ? "Nie została opublikowana." : "Minął termin dostępu.",
+    en: { title: `The gallery “${meta.title}” has been deleted`, text: reason === "draft" ? "It was never published." : "Its access period has ended." },
+    url: "/panel",
+  });
   const owner = await getOwnerContact(id);
   await deleteGalleryVideos(id, meta.videos ?? []);
   const keys = await listKeys(galleryPrefix(id));
@@ -108,7 +114,13 @@ export async function GET(req: Request) {
       } else if (age >= DRAFT_REMIND_DAYS && !meta.notices?.draft) {
         log.push(`${id}: przypomnienie o publikacji`);
         if (!dry) {
-          await inboxGallery(id, { kind: "gallery", title: `Galeria „${meta.title}” czeka na publikację`, text: "Bez publikacji zostanie usunięta – opublikuj ją w panelu.", url: `/panel/galeria/${id}` });
+          await inboxGallery(id, {
+            kind: "gallery",
+            title: `Galeria „${meta.title}” czeka na publikację`,
+            text: "Bez publikacji zostanie usunięta – opublikuj ją w panelu.",
+            en: { title: `The gallery “${meta.title}” is waiting to be published`, text: "Unpublished galleries are deleted – publish it in your dashboard." },
+            url: `/panel/galeria/${id}`,
+          });
           const owner = await getOwnerContact(id);
           const dateFmt = dateIn(owner?.lang ?? "pl");
           const sent =
@@ -381,7 +393,13 @@ export async function GET(req: Request) {
     } else if (left <= 7 && !ge.warned) {
       log.push(`goście ${gid}: ostrzeżenie przed usunięciem`);
       if (!dry && db) {
-        await inbox(ge.uid, { kind: "gallery", title: `Zdjęcia od gości „${ge.title}” wkrótce zostaną usunięte`, text: `Usunięcie: ${deleteOn.toLocaleDateString("pl-PL")} – pobierz je wcześniej.`, url: "/panel/goscie" });
+        await inbox(ge.uid, {
+          kind: "gallery",
+          title: `Zdjęcia od gości „${ge.title}” wkrótce zostaną usunięte`,
+          text: `Usunięcie: ${deleteOn.toLocaleDateString("pl-PL")} – pobierz je wcześniej.`,
+          en: { title: `Guest photos “${ge.title}” will be deleted soon`, text: `Deletion: ${deleteOn.toLocaleDateString("en-GB")} – download them before then.` },
+          url: "/panel/goscie",
+        });
         const to = (await db.auth.admin.getUserById(ge.uid)).data?.user?.email;
         const lang = await getUserLang(ge.uid);
         const df = dateIn(lang);

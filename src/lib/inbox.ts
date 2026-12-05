@@ -5,7 +5,8 @@ import { adminClient } from "@/lib/supabase/admin";
 
 // Powiadomienia w panelu (dzwoneczek): najważniejsze zdarzenia dla fotografa
 export type InboxKind = "selection" | "order" | "payment" | "album" | "contract" | "survey" | "voucher" | "booking" | "prints" | "gallery" | "info";
-export type InboxItem = { id: string; kind: InboxKind; title: string; text?: string; url?: string; at: string; read?: boolean };
+// en – ta sama treść po angielsku (panel i telefon pokazują ją fotografowi korzystającemu z wersji angielskiej)
+export type InboxItem = { id: string; kind: InboxKind; title: string; text?: string; url?: string; at: string; read?: boolean; en?: { title: string; text?: string } };
 
 const key = (uid: string) => `profiles/${uid}/inbox.json`;
 const MAX = 150;
@@ -32,11 +33,17 @@ export async function inbox(uid: string | null | undefined, item: Omit<InboxItem
     const now = Date.now();
     const same = list.find((x) => x.kind === item.kind && x.title === item.title.slice(0, 160) && (x.text ?? "") === (item.text?.slice(0, 300) ?? "") && now - Date.parse(x.at) < 10 * 60_000);
     if (same) return false;
-    list.unshift({ ...item, title: item.title.slice(0, 160), text: item.text?.slice(0, 300), id: randomBytes(6).toString("hex"), at: new Date().toISOString() });
+    const en = item.en ? { title: item.en.title.slice(0, 160), ...(item.en.text ? { text: item.en.text.slice(0, 300) } : {}) } : undefined;
+    list.unshift({ ...item, title: item.title.slice(0, 160), text: item.text?.slice(0, 300), ...(en ? { en } : {}), id: randomBytes(6).toString("hex"), at: new Date().toISOString() });
     await saveInbox(uid, list);
-    // to samo na telefon (jeśli fotograf włączył powiadomienia)
+    // to samo na telefon (jeśli fotograf włączył powiadomienia) – w jego języku
     const { pushUser } = await import("@/lib/user-push");
-    await pushUser(uid, item);
+    let forPush: Omit<InboxItem, "id" | "at" | "read"> = item;
+    if (en) {
+      const { getUserLang } = await import("@/lib/lang-server");
+      if ((await getUserLang(uid).catch(() => "pl")) === "en") forPush = { ...item, title: en.title, text: en.text };
+    }
+    await pushUser(uid, forPush);
   } catch {
     /* powiadomienie nie jest krytyczne */
   }

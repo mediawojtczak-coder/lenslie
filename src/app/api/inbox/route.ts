@@ -23,13 +23,13 @@ export async function POST(req: Request) {
   if (b.uploaded?.gallery) {
     const { data } = await adminClient()!.from("galleries").select("title").eq("id", b.uploaded.gallery).eq("owner_id", user.id).maybeSingle();
     if (!data) return NextResponse.json({ error: "Brak galerii." }, { status: 404 });
-    const en = (user.user_metadata as { lang?: string } | undefined)?.lang === "en";
     const n = Math.max(0, Math.min(100000, Number(b.uploaded.done) || 0));
     const f = Math.max(0, Math.min(100000, Number(b.uploaded.failed) || 0));
     await inbox(user.id, {
       kind: "gallery",
-      title: en ? `Upload finished: ${(data as { title: string }).title}` : `Wgrywanie zakończone: ${(data as { title: string }).title}`,
-      text: en ? `${n} photos uploaded${f ? `, ${f} failed` : ""}.` : `Przesłano ${n} zdjęć${f ? `, błędy: ${f}` : ""}.`,
+      title: `Wgrywanie zakończone: ${(data as { title: string }).title}`,
+      text: `Przesłano ${n} zdjęć${f ? `, błędy: ${f}` : ""}.`,
+      en: { title: `Upload finished: ${(data as { title: string }).title}`, text: `${n} photos uploaded${f ? `, ${f} failed` : ""}.` },
       url: `/panel/galeria/${b.uploaded.gallery}`,
     });
     return NextResponse.json({ ok: true });

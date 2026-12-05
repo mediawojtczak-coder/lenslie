@@ -150,7 +150,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     let notified = false;
     if (body.notify) {
       const nPhotos = Array.isArray((sel as { photos?: unknown }).photos) ? ((sel as { photos: unknown[] }).photos.length) : 0;
-      const fresh = await inboxGallery(id, { kind: "selection", title: `${sel.client_name || "Klient"} wybrał(a) zdjęcia – ${meta.title}`, text: [nPhotos ? `${nPhotos} zdjęć` : "", note ? `„${note.slice(0, 120)}”` : ""].filter(Boolean).join(" · ") || undefined, url: `/panel/galeria/${id}?tab=wybory` });
+      const fresh = await inboxGallery(id, {
+        kind: "selection",
+        title: `${sel.client_name || "Klient"} wybrał(a) zdjęcia – ${meta.title}`,
+        text: [nPhotos ? `${nPhotos} zdjęć` : "", note ? `„${note.slice(0, 120)}”` : ""].filter(Boolean).join(" · ") || undefined,
+        en: { title: `${sel.client_name || "Your client"} picked photos – ${meta.title}`, text: [nPhotos ? `${nPhotos} ${nPhotos === 1 ? "photo" : "photos"}` : "", note ? `“${note.slice(0, 120)}”` : ""].filter(Boolean).join(" · ") || undefined },
+        url: `/panel/galeria/${id}?tab=wybory`,
+      });
       const owner = fresh ? await getOwnerContact(id) : null;
       if (!fresh) notified = true;
       else if (owner?.lang === "en") {

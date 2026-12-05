@@ -26,7 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await cancelReservation(e.id, slot.id);
     const brand = await getUserBrand(e.uid).catch(() => null);
     await mailCancelledByClient(e, slot, r, brand?.email ?? null);
-    await inbox(e.uid, { kind: "booking", title: `Odwołana rezerwacja: ${r.name}`, text: e.title, url: `/panel/rezerwacje/${e.id}` });
+    await inbox(e.uid, { kind: "booking", title: `Odwołana rezerwacja: ${r.name}`, text: e.title, en: { title: `Booking cancelled: ${r.name}`, text: e.title }, url: `/panel/rezerwacje/${e.id}` });
     return NextResponse.json({ ok: true });
   }
 
@@ -46,6 +46,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   const brand = await getUserBrand(e.uid).catch(() => null);
   await mailBooked(e, slot, r, brand?.studioName ?? null, brand?.email ?? null);
-  await inbox(e.uid, { kind: "booking", title: `Nowa rezerwacja: ${r.name}`, text: e.title, url: `/panel/rezerwacje/${e.id}` });
+  await inbox(e.uid, { kind: "booking", title: `Nowa rezerwacja: ${r.name}`, text: e.title, en: { title: `New booking: ${r.name}`, text: e.title }, url: `/panel/rezerwacje/${e.id}` });
   return NextResponse.json({ ok: true });
 }

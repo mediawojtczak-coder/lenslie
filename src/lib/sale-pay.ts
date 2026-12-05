@@ -33,7 +33,7 @@ export async function confirmSale(galleryId: string, selection: string, s: Strip
   const title = meta?.title ?? "";
   await pushAdmins(`📸 Sprzedaż zdjęć kartą: ${cash(order.total, "pl", order.cur)}`, `${order.extra} zdj. z galerii „${title}” – ${order.clientName}`, "/admin#sprzedaz");
   await mailDelivered(galleryId, title, order, meta?.lang ?? "en");
-  await inboxGallery(galleryId, { kind: "payment", title: `Opłacone kartą: ${order.clientName} – ${cash(order.total, "pl", order.cur)}`, text: title, url: `/panel/galeria/${galleryId}?tab=sprzedaz` });
+  await inboxGallery(galleryId, { kind: "payment", title: `Opłacone kartą: ${order.clientName} – ${cash(order.total, "pl", order.cur)}`, text: title, en: { title: `Paid by card: ${order.clientName} – ${cash(order.total, "en", order.cur)}`, text: title }, url: `/panel/galeria/${galleryId}?tab=sprzedaz` });
   const owner = await getOwnerContact(galleryId).catch(() => null);
   if (owner) {
     const en = owner.lang === "en";
