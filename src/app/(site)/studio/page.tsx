@@ -261,7 +261,7 @@ export default async function StudioPage() {
       </section>
 
       {rows.map((r, i) => (
-        <section key={r.kind} className={`st-row${i % 2 ? " flip" : ""}`}>
+        <section key={r.kind} className={`st-frow${i % 2 ? " flip" : ""}`}>
           <div className="st-row-vis">
             <StudioMock kind={r.kind} lang={lang} />
           </div>

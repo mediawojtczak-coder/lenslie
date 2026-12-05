@@ -4607,11 +4607,11 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .st-flow li b { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.3rem; }
 .st-flow li small { color: var(--taupe); font-size: .82rem; line-height: 1.45; max-width: 14em; }
 
-.st-row { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; padding: 56px 0; }
-.st-row.flip .st-row-vis { order: 2; }
+.st-frow { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; padding: 56px 0; }
+.st-frow.flip .st-row-vis { order: 2; }
 .st-row-vis { display: flex; justify-content: center; align-items: center; min-height: 380px; padding: 36px; border-radius: 28px; background: radial-gradient(70% 70% at 50% 45%, #f6ece6 0%, #f8f3ef 55%, rgba(248, 243, 239, 0) 100%); }
-.st-row:nth-of-type(3n) .st-row-vis { background: radial-gradient(70% 70% at 50% 45%, #eef0e9 0%, #f5f5f1 55%, rgba(245, 245, 241, 0) 100%); }
-.st-row:nth-of-type(3n + 1) .st-row-vis { background: radial-gradient(70% 70% at 50% 45%, #f3ecdf 0%, #f8f4ec 55%, rgba(248, 244, 236, 0) 100%); }
+.st-frow:nth-of-type(3n) .st-row-vis { background: radial-gradient(70% 70% at 50% 45%, #eef0e9 0%, #f5f5f1 55%, rgba(245, 245, 241, 0) 100%); }
+.st-frow:nth-of-type(3n + 1) .st-row-vis { background: radial-gradient(70% 70% at 50% 45%, #f3ecdf 0%, #f8f4ec 55%, rgba(248, 244, 236, 0) 100%); }
 .st-row-copy h2 { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.1; margin: 0 0 16px; }
 .st-row-copy > p:not(.st-k) { color: var(--taupe); line-height: 1.7; margin: 0 0 22px; max-width: 32em; }
 
@@ -4768,8 +4768,8 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
   .st-visual { min-height: 0; margin-top: 8px; }
   .st-flow ol { grid-template-columns: repeat(3, 1fr); row-gap: 28px; }
   .st-flow ol::before { display: none; }
-  .st-row, .st-row.flip { grid-template-columns: 1fr; gap: 26px; padding: 40px 0; }
-  .st-row.flip .st-row-vis { order: 0; }
+  .st-frow, .st-frow.flip { grid-template-columns: 1fr; gap: 26px; padding: 40px 0; }
+  .st-frow.flip .st-row-vis { order: 0; }
   .st-row-vis { min-height: 0; padding: 30px 18px; }
   .st-beta { grid-template-columns: 1fr; padding: 32px 22px; gap: 24px; }
 }
