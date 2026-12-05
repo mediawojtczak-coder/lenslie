@@ -19,7 +19,7 @@ import { getUser } from "@/lib/supabase/server";
 import { lrAllowed } from "@/lib/lr";
 import { albumAllowed } from "@/lib/albums";
 import { getGallerySummary } from "@/lib/photos";
-import { getMeta, isExpired } from "@/lib/galleries";
+import { getMeta, isExpired, draftDeleteDate } from "@/lib/galleries";
 import { getPlan } from "@/lib/plans";
 import CreateGallery from "./CreateGallery";
 import { getLang } from "@/lib/lang-server";
@@ -36,6 +36,7 @@ type Card = GalleryRow & {
   protected: boolean;
   planName: string | null;
   expiresAt: string | null;
+  deleteOn: string | null;
   expired: boolean;
   views: number | null;
   note: string | null;
@@ -127,6 +128,7 @@ export default async function Panel({
         reminderSent: Boolean(meta?.expiresAt && (meta.reminders ?? []).some((r) => r.by === "photographer" && r.sentFor === meta.expiresAt)),
         pro: meta?.plan === "pro",
         published: Boolean(meta?.plan),
+        deleteOn: meta && !meta.plan ? draftDeleteDate(meta).toISOString() : null,
         picks,
       };
     }),
@@ -247,7 +249,7 @@ export default async function Panel({
         ) : (
           <ul className="card-grid">
             {visible.map((c) => (
-              <li key={c.id} className="g-card">
+              <li key={c.id} className={c.planName ? "g-card" : "g-card is-draft"}>
                 <Link href={`/panel/galeria/${c.id}`} className="g-cover">
                   {c.coverUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -280,6 +282,12 @@ export default async function Panel({
                       ? `${c.expired ? t("Wygasła", "Expired") : t("Dostęp do", "Available until")} ${dateFmt.format(new Date(c.expiresAt))}`
                       : `${t("Utworzona", "Created")} ${dateFmt.format(new Date(c.created_at))}`}
                   </p>
+                  {!c.planName && c.deleteOn && (
+                    <Link href={`/panel/galeria/${c.id}`} className="g-draft-del">
+                      <span aria-hidden="true" />
+                      {t(`Opublikuj do ${dateFmt.format(new Date(c.deleteOn))} – potem usuniemy galerię`, `Publish by ${dateFmt.format(new Date(c.deleteOn))} – after that we delete it`)}
+                    </Link>
+                  )}
                   {c.picks && (
                     <Link href={`/panel/galeria/${c.id}?tab=wybory`} className={`g-picks${c.picks.order === "new" || c.picks.order === "paid" ? " hot" : ""}`}>
                       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">

@@ -4910,3 +4910,17 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 @media (max-width: 900px) and (min-width: 561px) {
   .plan-pick, .pub-plans { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Panel: nieopublikowana galeria – delikatna czerwona ramka i termin usunięcia */
+.g-card.is-draft { box-shadow: 0 0 0 1.5px rgba(192, 74, 66, .55), 0 14px 32px -22px rgba(192, 74, 66, .55); }
+.g-card.is-draft .g-badge-draft { background: #b8473f; color: #fff; letter-spacing: .02em; }
+.g-draft-del {
+  display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; padding: 7px 10px; border-radius: 8px;
+  background: rgba(192, 74, 66, .08); color: #a8423b; font-size: .78rem; line-height: 1.35; text-decoration: none;
+}
+.g-draft-del span { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(192, 74, 66, .18); }
+.g-draft-del:hover { background: rgba(192, 74, 66, .13); }
+.ui-dark .g-card.is-draft { box-shadow: 0 0 0 1.5px rgba(226, 112, 100, .6), 0 18px 40px -26px rgba(226, 112, 100, .45); }
+.ui-dark .g-card.is-draft .g-badge-draft { background-color: #b8473f; color: #fff; }
+.ui-dark .g-draft-del { background: rgba(226, 112, 100, .12); color: #f0a196; }
+.ui-dark .g-draft-del:hover { background: rgba(226, 112, 100, .18); }
