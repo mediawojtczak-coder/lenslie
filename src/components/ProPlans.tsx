@@ -64,7 +64,6 @@ export default function ProPlans({ lang, cur = null }: { lang: "pl" | "en"; cur?
   return (
     <section className="pro-plans" id="pro">
       <div className="pro-plans-head">
-        <p className="fs-kicker">{t("Dla firm i studiów", "For studios and businesses")}</p>
         <h2>{t("Pakiety Pro – jeden abonament na wszystko", "Pro plans – one subscription for everything")}</h2>
         <p>
           {t(
