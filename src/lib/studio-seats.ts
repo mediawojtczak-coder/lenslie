@@ -52,6 +52,15 @@ export async function claimSeat(uid: string, email: string): Promise<"ok" | "ful
   return "ok";
 }
 
+// Usunięte konto: miejsce w becie i wpis na liście oczekujących wracają do puli
+export async function releaseSeat(uid: string) {
+  const s = await getSeats();
+  const before = s.seats.length + s.waitlist.length;
+  s.seats = s.seats.filter((x) => x.uid !== uid);
+  s.waitlist = s.waitlist.filter((x) => x.uid !== uid);
+  if (s.seats.length + s.waitlist.length !== before) await save(s);
+}
+
 export async function onWaitlist(uid: string) {
   return (await getSeats()).waitlist.some((x) => x.uid === uid);
 }

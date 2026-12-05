@@ -7,6 +7,9 @@ import { adminClient, isAdminEmail } from "@/lib/supabase/admin";
 import { getMeta } from "@/lib/galleries";
 import { deleteGalleryVideos } from "@/lib/videos";
 import { listUserGuestEvents, deleteGuestEvent } from "@/lib/guest-events";
+import { listUserEvents, deleteEvent } from "@/lib/bookings";
+import { listClients, deleteClient } from "@/lib/studio";
+import { releaseSeat } from "@/lib/studio-seats";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -41,8 +44,12 @@ export async function POST(req: Request) {
   }
   // 2. Strony „zdjęcia od gości”
   for (const e of await listUserGuestEvents(uid).catch(() => [])) await deleteGuestEvent(e).catch(() => undefined);
+  // 2b. Kalendarze rezerwacji sesji (z rezerwacjami) i klienci Studio (z publicznymi linkami umów)
+  for (const ev of await listUserEvents(uid).catch(() => [])) await deleteEvent(ev).catch(() => undefined);
+  for (const c of await listClients(uid).catch(() => [])) await deleteClient(c).catch(() => undefined);
+  await releaseSeat(uid).catch(() => undefined);
   // 3. Dane konta w R2
-  const prefixed = (await Promise.all([`profiles/${uid}/`, `portfolio/${uid}/`].map((p) => listKeys(p).catch(() => [] as string[])))).flat();
+  const prefixed = (await Promise.all([`profiles/${uid}/`, `portfolio/${uid}/`, `studio/${uid}/`, `bookings/users/${uid}`].map((p) => listKeys(p).catch(() => [] as string[])))).flat();
   await deleteKeys([
     ...prefixed,
     `guests-users/${uid}.json`,
