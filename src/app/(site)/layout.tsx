@@ -76,6 +76,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           {(lang === "pl" || STUDIO_EN_READY) && <Link href="/studio">Lenslie Studio</Link>}
           {lang === "pl" && <Link href="/odbitki">Odbitki 10×15</Link>}
           <Link href="/alternatywa-pixieset">{t("Alternatywa dla Pixieset", "Pixieset alternative")}</Link>
+          <a href={lang === "en" ? "https://www.youtube.com/@Lenslie-en" : "https://www.youtube.com/@platformalenslie"} target="_blank" rel="noopener">
+            {t("Filmy na YouTube", "YouTube tutorials")}
+          </a>
           <Link href="/regulamin">{t("Regulamin", "Terms of service")}</Link>
           <Link href="/polityka-prywatnosci">{t("Polityka prywatności", "Privacy policy")}</Link>
           <CookieSettings label={t("Ustawienia cookie", "Cookie settings")} />
