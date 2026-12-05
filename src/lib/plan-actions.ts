@@ -1,4 +1,4 @@
-import { getMeta, saveMeta, type GalleryMeta } from "@/lib/galleries";
+import { getMeta, saveMeta, applyProLimit, type GalleryMeta } from "@/lib/galleries";
 import { getGalleryUsage } from "@/lib/photos";
 import { galleryVideoBytes } from "@/lib/videos";
 import { PLANS, getPlan, isPeriod, addMonths, upgradeCost, planBytes, type Period, type PlanId } from "@/lib/plans";
@@ -65,6 +65,12 @@ export async function applyAction(id: string, a: PlanAction) {
   } else if (a.action === "upgrade") {
     const order = PLANS.map((p) => p.id);
     if (order.indexOf(a.plan) > order.indexOf(meta.plan as PlanId)) meta.plan = a.plan;
+  } else if (meta.plan === "pro") {
+    // galeria Pro z limitem: klient przesuwa limit (nie dłużej niż trwa abonament fotografa)
+    const base = meta.proLimit && new Date(meta.proLimit) > new Date() ? new Date(meta.proLimit) : new Date();
+    meta.proLimit = addMonths(base, a.period).toISOString();
+    applyProLimit(meta);
+    meta.notices = undefined;
   } else {
     const base = meta.expiresAt && new Date(meta.expiresAt) > new Date() ? new Date(meta.expiresAt) : new Date();
     meta.expiresAt = addMonths(base, a.period).toISOString();

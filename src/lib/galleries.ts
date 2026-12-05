@@ -28,6 +28,10 @@ export type GalleryMeta = {
   plan?: PlanId | "pro";
   period?: Period;
   expiresAt?: string;
+  // Galeria Pro: limit dostępu dla klienta ustawiony przez fotografa (brak = bez limitu, do końca abonamentu)
+  proLimit?: string;
+  // Galeria Pro: koniec abonamentu + 30 dni łaski (od tego liczymy usunięcie)
+  proUntil?: string;
   // Zdjęcie główne (okładka) – nazwa zdjęcia bez rozszerzenia; brak = pierwsze zdjęcie
   cover?: string;
   // Własna okładka wgrana osobno (nie jest zdjęciem galerii) – data wgrania; ma pierwszeństwo przed `cover`
@@ -83,6 +87,14 @@ export function watermarkOn(meta: GalleryMeta | null) {
 }
 
 export type Section = { id: string; name: string };
+
+// Galeria Pro: dostęp klienta kończy się wcześniej z dwóch dat – limitu fotografa i końca abonamentu (+ łaska)
+export function applyProLimit(meta: GalleryMeta) {
+  const until = meta.proUntil ?? meta.expiresAt;
+  if (!until) return;
+  meta.proUntil = until;
+  meta.expiresAt = meta.proLimit && meta.proLimit < until ? meta.proLimit : until;
+}
 
 export function isExpired(meta: GalleryMeta | null) {
   return Boolean(meta?.expiresAt && new Date(meta.expiresAt).getTime() < Date.now());

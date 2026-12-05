@@ -136,7 +136,7 @@ export default async function PrzypomnieniaPanel() {
             <ul className="rmp-rows">
               {rows.map((g) => {
                 const m = g.meta!;
-                const pro = m.plan === "pro";
+                const pro = m.plan === "pro" && !m.proLimit;
                 const sent = Boolean(m.expiresAt && (m.reminders ?? []).some((r) => r.by === "photographer" && r.sentFor === m.expiresAt));
                 return (
                   <li key={g.id}>

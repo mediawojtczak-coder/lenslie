@@ -1,7 +1,7 @@
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { r2, BUCKET } from "@/lib/r2";
 import { adminClient } from "@/lib/supabase/admin";
-import { getMeta, saveMeta } from "@/lib/galleries";
+import { getMeta, saveMeta, applyProLimit } from "@/lib/galleries";
 import { getGalleryUsage } from "@/lib/photos";
 import { addMonths } from "@/lib/plans";
 import { proTier, proHardLimit, PRO_GRACE_DAYS, type ProTier, type ProTierId } from "@/lib/pro-plans";
@@ -114,8 +114,10 @@ export async function syncPro(uid: string, sub: ProSub) {
   for (const id of await ownedGalleryIds(uid)) {
     const meta = await getMeta(id).catch(() => null);
     if (meta?.plan !== "pro") continue;
-    if (meta.expiresAt !== until) {
-      meta.expiresAt = until;
+    const before = `${meta.expiresAt}|${meta.proUntil}`;
+    meta.proUntil = until;
+    applyProLimit(meta);
+    if (`${meta.expiresAt}|${meta.proUntil}` !== before) {
       meta.notices = undefined;
       await saveMeta(id, meta);
     }

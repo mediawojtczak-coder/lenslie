@@ -17,6 +17,7 @@ export default function ProGalleryBar({
   active,
   paidUntil,
   expiresAt,
+  proLimit = null,
 }: {
   id: string;
   mode: "pro" | "move";
@@ -26,6 +27,7 @@ export default function ProGalleryBar({
   active: boolean;
   paidUntil: string | null;
   expiresAt: string | null;
+  proLimit?: string | null;
 }) {
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -49,6 +51,81 @@ export default function ProGalleryBar({
       setBusy(false);
     }
   }
+
+  const [editing, setEditing] = useState(false);
+  const [choice, setChoice] = useState("0");
+  const [date, setDate] = useState("");
+  const closed = Boolean(proLimit && expiresAt && expiresAt === proLimit && new Date(proLimit).getTime() < Date.now());
+
+  async function saveLimit() {
+    setBusy(true);
+    setError("");
+    try {
+      const body = choice === "date" ? { date } : { months: Number(choice) };
+      const res = await fetch(`/api/galleries/${id}/pro-limit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Error");
+      setEditing(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const limitBox = active && (
+    <div className="pro-limit">
+      {!editing ? (
+        <p className={closed ? "plan-exp expired" : "plan-exp"}>
+          {t("Dostęp dla klienta:", "Client access:")}{" "}
+          <strong>
+            {!proLimit
+              ? t("bez limitu", "no limit")
+              : closed
+                ? t(`zamknięta od ${dateFmt.format(new Date(proLimit))}`, `closed since ${dateFmt.format(new Date(proLimit))}`)
+                : t(`do ${dateFmt.format(new Date(proLimit))}`, `until ${dateFmt.format(new Date(proLimit))}`)}
+          </strong>
+          {closed && ` – ${t("klient może ją przedłużyć w galerii albo otwórz ją ponownie", "your client can extend it in the gallery, or reopen it")}`}{" "}
+          <button type="button" className="link-quiet" onClick={() => setEditing(true)}>
+            {proLimit ? t("Zmień", "Change") : t("Ustaw limit", "Set a limit")}
+          </button>
+        </p>
+      ) : (
+        <div className="pro-limit-form">
+          <label>
+            {t("Dostęp dla klienta", "Client access")}
+            <select value={choice} onChange={(e) => setChoice(e.target.value)}>
+              <option value="0">{t("Bez limitu (dopóki trwa abonament)", "No limit (while your subscription lasts)")}</option>
+              <option value="1">{t("1 miesiąc od dziś", "1 month from today")}</option>
+              <option value="3">{t("3 miesiące od dziś", "3 months from today")}</option>
+              <option value="6">{t("6 miesięcy od dziś", "6 months from today")}</option>
+              <option value="12">{t("12 miesięcy od dziś", "12 months from today")}</option>
+              <option value="date">{t("Własna data", "Custom date")}</option>
+            </select>
+          </label>
+          {choice === "date" && <input type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} aria-label={t("Data końca dostępu", "Access end date")} />}
+          <button type="button" className="btn btn-small btn-dark" onClick={saveLimit} disabled={busy || (choice === "date" && !date)}>
+            {busy ? t("Zapisuję…", "Saving…") : t("Zapisz", "Save")}
+          </button>
+          <button type="button" className="btn btn-small btn-ghost" onClick={() => setEditing(false)} disabled={busy}>
+            {t("Anuluj", "Cancel")}
+          </button>
+          <p className="hint-inline">
+            {t(
+              "Po tej dacie galeria zamknie się dla klienta, ale zostanie w Twojej puli. Klient może sam przedłużyć dostęp za opłatą, a Ty możesz w każdej chwili zmienić datę albo zdjąć limit.",
+              "After this date the gallery closes for your client but stays in your pool. Your client can extend access for a fee, and you can change the date or remove the limit at any time.",
+            )}
+          </p>
+        </div>
+      )}
+      {error && editing && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 
   if (mode === "move") {
     return (
@@ -88,10 +165,15 @@ export default function ProGalleryBar({
           </p>
         </div>
         {active ? (
-          <p className="plan-exp">
-            {t("Galeria jest dostępna dla klienta, dopóki trwa abonament", "Clients can open this gallery while your subscription lasts")}
-            {paidUntil && ` (${t("opłacony do", "paid until")} ${dateFmt.format(new Date(paidUntil))})`}.
-          </p>
+          <>
+            {!proLimit && (
+              <p className="plan-exp">
+                {t("Galeria jest dostępna dla klienta, dopóki trwa abonament", "Clients can open this gallery while your subscription lasts")}
+                {paidUntil && ` (${t("opłacony do", "paid until")} ${dateFmt.format(new Date(paidUntil))})`}.
+              </p>
+            )}
+            {limitBox}
+          </>
         ) : (
           <p className="plan-exp expired">
             {t("Abonament się skończył – galeria działa do ", "Your subscription has ended – the gallery works until ")}

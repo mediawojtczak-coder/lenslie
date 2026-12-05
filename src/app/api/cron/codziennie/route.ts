@@ -307,8 +307,9 @@ export async function GET(req: Request) {
         }
       }
 
-      // 3. Usunięcie galerii i zdjęć
-      if (daysSince >= DELETE_AFTER) {
+      // 3. Usunięcie galerii i zdjęć (galeria Pro zamknięta limitem zostaje w puli – usuwamy dopiero po końcu abonamentu)
+      const sinceEnd = pro ? (now - new Date(meta.proUntil ?? meta.expiresAt).getTime()) / DAY : daysSince;
+      if (sinceEnd >= DELETE_AFTER) {
         log.push(`${id}: usunięcie galerii`);
         if (!dry) {
           await removeGallery(id, meta, db, "expired");

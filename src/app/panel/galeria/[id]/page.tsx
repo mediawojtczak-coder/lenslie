@@ -212,6 +212,7 @@ export default async function ZarzadzanieGalerii({
                 active={proOn}
                 paidUntil={proSub?.paidUntil ?? null}
                 expiresAt={meta.expiresAt ?? null}
+                proLimit={meta.proLimit ?? null}
               />
             ) : (
               <>
@@ -400,7 +401,7 @@ export default async function ZarzadzanieGalerii({
             {ytAllowed(user?.email) && (
               <YouTubeCard id={id} enabled={Boolean(meta?.youtube?.enabled)} links={(meta?.youtube?.links ?? []).map((l) => l.url)} />
             )}
-            {meta?.plan !== "pro" && <ClientExtendCard id={id} on={meta?.clientExtend !== false} />}
+            {(meta?.plan !== "pro" || meta.proLimit) && <ClientExtendCard id={id} on={meta?.clientExtend !== false} />}
             <GuestCard id={id} guest={meta?.guest ?? null} sections={meta?.sections ?? []} />
           </SettingsForm>
         ) : (

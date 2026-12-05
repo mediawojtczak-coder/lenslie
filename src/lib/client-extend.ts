@@ -26,15 +26,22 @@ export function clientExtendPrice(_meta: GalleryMeta, period: Period): { amount:
   };
 }
 
+// Galeria Pro z limitem dostępu: klient może przedłużyć, dopóki trwa abonament fotografa (galeria zostaje w puli)
+const proLimited = (meta: GalleryMeta) => meta.plan === "pro" && Boolean(meta.proLimit);
+
 export function clientExtendOn(meta: GalleryMeta | null) {
-  // galerie w abonamencie Pro trwają razem z abonamentem fotografa – klient ich nie przedłuża
-  if (!meta?.plan || meta.plan === "pro" || !meta.expiresAt || meta.clientExtend === false) return false;
+  if (!meta?.plan || !meta.expiresAt || meta.clientExtend === false) return false;
+  if (meta.plan === "pro") {
+    // bez limitu galeria trwa razem z abonamentem – klient jej nie przedłuża
+    if (!proLimited(meta)) return false;
+    return Date.now() < new Date(meta.proUntil ?? meta.expiresAt).getTime();
+  }
   return Date.now() <= new Date(meta.expiresAt).getTime() + CLIENT_GRACE_DAYS * DAY;
 }
 
 // Czy klient może sam przedłużyć galerię i za ile
 export async function clientExtendOffer(_id: string, meta: GalleryMeta | null): Promise<ExtendOffer | null> {
-  if (!meta?.plan || meta.plan === "pro" || !meta.expiresAt) return null;
+  if (!meta?.plan || !meta.expiresAt || (meta.plan === "pro" && !proLimited(meta))) return null;
   const exp = new Date(meta.expiresAt).getTime();
   const canExtend = clientExtendOn(meta);
   if (!canExtend && isExpired(meta)) return null;
@@ -42,7 +49,7 @@ export async function clientExtendOffer(_id: string, meta: GalleryMeta | null): 
     expiresAt: meta.expiresAt,
     expired: isExpired(meta),
     daysLeft: Math.ceil((exp - Date.now()) / DAY),
-    deleteOn: new Date(exp + CLIENT_GRACE_DAYS * DAY).toISOString(),
+    deleteOn: new Date((meta.plan === "pro" ? new Date(meta.proUntil ?? meta.expiresAt).getTime() : exp) + CLIENT_GRACE_DAYS * DAY).toISOString(),
     prices: canExtend ? PERIODS.map((p) => ({ period: p, amount: clientExtendPrice(meta, p).amount })) : [],
     canExtend,
   };

@@ -5,7 +5,7 @@ import { cardMode } from "@/lib/stripe";
 import { firstFreeAvailable, claimFirstFree, FIRST_FREE_MAX_MONTHS } from "@/lib/first-free";
 import { E } from "@/lib/api-lang";
 import { isValidGalleryId } from "@/lib/r2";
-import { getMeta, saveMeta } from "@/lib/galleries";
+import { getMeta, saveMeta, applyProLimit } from "@/lib/galleries";
 import { getUser } from "@/lib/supabase/server";
 import { checkAction, applyAction } from "@/lib/plan-actions";
 import { p24Enabled, newSessionId, saveOrder } from "@/lib/p24";
@@ -69,7 +69,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     meta.plan = "pro";
     meta.period = undefined;
-    meta.expiresAt = proGraceEnd(sub).toISOString();
+    meta.proUntil = proGraceEnd(sub).toISOString();
+    meta.expiresAt = meta.proUntil;
+    applyProLimit(meta);
     meta.notices = undefined;
     await saveMeta(id, meta);
     await pushAdmins("🖼️ Nowa galeria (w abonamencie Pro)", `„${meta.title}” – ${user.email}`, "/admin#galerie");

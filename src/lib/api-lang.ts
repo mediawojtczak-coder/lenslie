@@ -2,6 +2,8 @@ import { getLang } from "@/lib/lang-server";
 
 // Komunikaty błędów API po angielsku – dla fotografów, którzy mają serwis w wersji angielskiej
 const EN: Record<string, string> = {
+  "Nieprawidłowa data.": "Invalid date.",
+  "Wybierz datę w przyszłości.": "Choose a date in the future.",
   "Najpierw opublikuj galerię.": "Publish the gallery first.",
   "Podaj poprawny adres e-mail.": "Enter a valid e-mail address.",
   "Dostęp do tej galerii już się skończył.": "Access to this gallery has already ended.",

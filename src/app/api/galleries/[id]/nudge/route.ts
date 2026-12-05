@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // przypomnienia ustawione przez fotografa zastępujemy nowymi; te od klienta (z galerii) zostają
   const fromClient = (meta.reminders ?? []).filter((r) => r.by !== "photographer");
   const old = new Map((meta.reminders ?? []).filter((r) => r.by === "photographer").map((r) => [r.email, r]));
-  const mine = meta.plan === "pro" ? [] : emails.map((email) => old.get(email) ?? { email, days: COUPLE_REMIND_DAYS, token: randomBytes(12).toString("hex"), by: "photographer" as const });
+  const mine = meta.plan === "pro" && !meta.proLimit ? [] : emails.map((email) => old.get(email) ?? { email, days: COUPLE_REMIND_DAYS, token: randomBytes(12).toString("hex"), by: "photographer" as const });
   meta.reminders = [...fromClient.filter((r) => !emails.includes(r.email)), ...mine].slice(-20);
   await saveMeta(id, meta);
   return NextResponse.json({ ok: true, email: meta.clientEmail ?? "" });
