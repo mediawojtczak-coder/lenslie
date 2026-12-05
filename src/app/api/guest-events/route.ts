@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { spendAny } from "@/lib/card-wallet";
+import { spendAny, spentLabel, leftLabel } from "@/lib/card-wallet";
 import { startPayment } from "@/lib/checkout";
 import { activePro } from "@/lib/pro";
 import { E } from "@/lib/api-lang";
@@ -77,11 +77,11 @@ export async function POST(req: Request) {
         const ok = await spendAny(user, amountGr, label, `guest-${e.id}`, { action: { action: "guest-event", eventId: e.id } });
         if (!ok) return NextResponse.json({ error: await E("Za mało środków na koncie. Doładuj konto albo zapłać BLIK-iem.") }, { status: 402 });
         await activateGuestEvent(e.id);
-        const left = (await getWallet(user.id)).balance;
-        await notifyAdmins(`Zakup z salda: ${zlFromGr(amountGr)} – ${user.email}`, "Nowy zakup z salda", [
-          `Kwota: ${zlFromGr(amountGr)} (z salda konta).`,
+        const kw = spentLabel(ok);
+        await notifyAdmins(`Zakup z salda: ${kw} – ${user.email}`, "Nowy zakup z salda", [
+          `Kwota: ${kw} (z salda konta).`,
           `Za: ${label}.`,
-          `Konto: ${user.email}. Pozostało na saldzie: ${zlFromGr(left)}.`,
+          `Konto: ${user.email}. Pozostało na saldzie: ${await leftLabel(user.id, ok)}.`,
         ]);
         return NextResponse.json({ ok: true });
       }

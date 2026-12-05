@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { spendAny } from "@/lib/card-wallet";
+import { spendAny, spentLabel, leftLabel } from "@/lib/card-wallet";
 import { startPayment } from "@/lib/checkout";
 import { E } from "@/lib/api-lang";
 import { cleanBilling, saveBilling } from "@/lib/billing";
@@ -37,11 +37,11 @@ export async function purchase(opts: {
     const ok = await spendAny(user, gr, label, `${action.product}-${Date.now()}`, { action });
     if (!ok) return NextResponse.json({ error: await E("Za mało środków na koncie. Doładuj konto albo zapłać BLIK-iem.") }, { status: 402 });
     await fulfillProduct(action);
-    const left = (await getWallet(user.id)).balance;
-    await notifyAdmins(`Zakup z salda: ${zlFromGr(gr)} – ${user.email}`, "Nowy zakup z salda", [
-      `Kwota: ${zlFromGr(gr)} (z salda konta).`,
+    const kw = spentLabel(ok);
+    await notifyAdmins(`Zakup z salda: ${kw} – ${user.email}`, "Nowy zakup z salda", [
+      `Kwota: ${kw} (z salda konta).`,
       `Za: ${label}.`,
-      `Konto: ${user.email}. Pozostało na saldzie: ${zlFromGr(left)}.`,
+      `Konto: ${user.email}. Pozostało na saldzie: ${await leftLabel(user.id, ok)}.`,
     ]);
     return NextResponse.json({ ok: true });
   }

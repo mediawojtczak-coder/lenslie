@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { spendAny } from "@/lib/card-wallet";
+import { spendAny, spentLabel, leftLabel } from "@/lib/card-wallet";
 import { startPayment } from "@/lib/checkout";
 import { cardMode } from "@/lib/stripe";
 import { firstFreeAvailable, claimFirstFree, FIRST_FREE_MAX_MONTHS } from "@/lib/first-free";
@@ -106,13 +106,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const ok = await spendAny(user, Math.round(checked.amount * 100), `${checked.label} – ${meta.title}`, ref, { action: checked.action, galleryId: id });
     if (!ok) return NextResponse.json({ error: await E("Za mało środków na koncie. Doładuj konto albo zapłać BLIK-iem.") }, { status: 402 });
     await applyAction(id, checked.action);
-    const left = (await getWallet(user.id)).balance;
-    const kwota = zlFromGr(Math.round(checked.amount * 100));
+    const kwota = spentLabel(ok);
     await pushAdmins(`🖼️ ${KIND[checked.action.action] ?? "Galeria"}: ${kwota} (z salda)`, `${checked.label} – „${meta.title}” – ${user.email}`, "/admin#galerie");
     await notifyAdmins(`Zakup galerii z salda: ${kwota} – ${user.email}`, "Nowy zakup z salda", [
       `Kwota: ${kwota} (z salda konta).`,
       `Za: ${checked.label} – ${meta.title}.`,
-      `Konto: ${user.email}. Pozostało na saldzie: ${zlFromGr(left)}.`,
+      `Konto: ${user.email}. Pozostało na saldzie: ${await leftLabel(user.id, ok)}.`,
       "Faktura była wystawiona przy doładowaniu – nic nie trzeba robić.",
     ]);
     return NextResponse.json({ ok: true, charged: checked.amount, wallet: true });
