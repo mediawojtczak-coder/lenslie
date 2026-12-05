@@ -49,7 +49,7 @@ export async function foreignAmount(order: Order, cur: Cur): Promise<number | nu
 }
 
 // Nazwa zakupu na stronie płatności Stripe i w potwierdzeniu dla klienta – po angielsku (wersja angielska)
-const PLAN_EN: Record<string, string> = { mala: "Small", srednia: "Medium", duza: "Large" };
+const PLAN_EN: Record<string, string> = { mala: "Small", srednia: "Medium", duza: "Large", xl: "Mega" };
 const months = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
 export async function englishName(order: Order): Promise<string> {
   const a = order.action;

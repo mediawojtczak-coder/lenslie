@@ -10,7 +10,7 @@ import { fmtCur, type Cur } from "@/lib/foreign-prices";
 
 
 // Opisy operacji są zapisywane po polsku – w wersji angielskiej tłumaczymy znane wzory
-const PLAN_EN: Record<string, string> = { "Mała": "Small", "Średnia": "Medium", "Duża": "Large" };
+const PLAN_EN: Record<string, string> = { "Mała": "Small", "Średnia": "Medium", "Duża": "Large", Mega: "Mega" };
 const RULES: [RegExp, (...m: string[]) => string][] = [
   [/^Doładowanie konta \(Przelewy24\)$/, () => "Account top-up (Przelewy24)"],
   [/^Bonus do doładowania (\d+) zł$/, (a) => `Top-up bonus (PLN ${a})`],

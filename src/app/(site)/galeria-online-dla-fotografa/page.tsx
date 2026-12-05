@@ -55,7 +55,7 @@ export default async function GaleriaOnlineDlaFotografa() {
     ],
     [
       "Ile kosztuje galeria online w Lenslie?",
-      `Konto i panel są bezpłatne. Płacisz za opublikowaną galerię: od ${zl(PLANS[0].prices[1])} (mała galeria, 1 miesiąc dostępu) do ${zl(PLANS[2].prices[12])} (duża galeria ślubna, 12 miesięcy). Przy wielu sesjach możesz wybrać abonament Pro od ${zl(PHOTO_TIERS[0].monthly)} miesięcznie.`,
+      `Konto i panel są bezpłatne. Płacisz za opublikowaną galerię: od ${zl(PLANS[0].prices[1])} (mała galeria, 1 miesiąc dostępu) do ${zl(PLANS[PLANS.length - 1].prices[12])} (galeria Mega na pełne wesele do 30 GB, 12 miesięcy). Przy wielu sesjach możesz wybrać abonament Pro od ${zl(PHOTO_TIERS[0].monthly)} miesięcznie.`,
     ],
     [
       "Czy klient musi zakładać konto?",

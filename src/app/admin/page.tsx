@@ -805,12 +805,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
           <div>
             <label htmlFor="gift-amount">Kwota</label>
-            {/* dowolna kwota; podpowiedzi: 12 Mała, 18 Średnia, 25 Duża na rok, 99 Zdjęcia od gości */}
+            {/* dowolna kwota; podpowiedzi: 12 Mała, 18 Średnia, 25 Duża, 50 Mega na rok, 99 Zdjęcia od gości */}
             <input id="gift-amount" name="amount" type="text" inputMode="decimal" required placeholder="np. 25 albo 37,50" pattern="[0-9]+([.,][0-9]{1,2})?" list="gift-amounts" autoComplete="off" />
             <datalist id="gift-amounts">
               <option value="12">galeria Mała na rok</option>
               <option value="18">galeria Średnia na rok</option>
               <option value="25">galeria Duża na rok</option>
+              <option value="50">galeria Mega na rok</option>
               <option value="99">Zdjęcia od gości</option>
             </datalist>
           </div>
