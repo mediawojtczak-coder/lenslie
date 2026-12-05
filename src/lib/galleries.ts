@@ -164,15 +164,18 @@ export function hasAccess(id: string, meta: GalleryMeta | null, cookieValue?: st
 }
 
 // Wersje robocze (nieopublikowane): przypomnienie po 5 dniach, ostatnie ostrzeżenie dzień przed, usunięcie po 7 dniach.
-// Zasada od 6.12.2026 – starsze wersje robocze liczymy od tego dnia (każda dostaje pełne 7 dni i oba ostrzeżenia).
+// Galerie założone przed 6.12.2026 – po staremu: przypomnienie po 10 dniach, usunięcie po 20 (ostrzeżenie dzień przed też).
 export const DRAFT_REMIND_DAYS = 5;
 export const DRAFT_DELETE_DAYS = 7;
 const DRAFT_RULE_FROM = Date.parse("2026-12-06T00:00:00+01:00");
 const DAY_MS = 24 * 3600 * 1000;
-// Od kiedy liczymy wiek wersji roboczej
+export function draftRule(meta: GalleryMeta) {
+  const old = (new Date(meta.createdAt).getTime() || 0) < DRAFT_RULE_FROM;
+  return old ? { remind: 10, del: 20 } : { remind: DRAFT_REMIND_DAYS, del: DRAFT_DELETE_DAYS };
+}
 export function draftStart(meta: GalleryMeta) {
-  return Math.max(new Date(meta.createdAt).getTime() || 0, DRAFT_RULE_FROM);
+  return new Date(meta.createdAt).getTime();
 }
 export function draftDeleteDate(meta: GalleryMeta) {
-  return new Date(draftStart(meta) + DRAFT_DELETE_DAYS * DAY_MS);
+  return new Date(draftStart(meta) + draftRule(meta).del * DAY_MS);
 }

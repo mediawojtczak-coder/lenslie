@@ -3,7 +3,7 @@ import { inbox, inboxGallery } from "@/lib/inbox";
 import { DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { r2, BUCKET, galleryPrefix } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
-import { getMeta, saveMeta, DRAFT_REMIND_DAYS, DRAFT_DELETE_DAYS, draftDeleteDate, draftStart, type GalleryMeta } from "@/lib/galleries";
+import { getMeta, saveMeta, draftDeleteDate, draftStart, draftRule, type GalleryMeta } from "@/lib/galleries";
 import { adminClient } from "@/lib/supabase/admin";
 import { getOwnerContact, getGalleryBrand } from "@/lib/profiles";
 import { clientExtendOn } from "@/lib/client-extend";
@@ -71,7 +71,7 @@ async function removeGallery(id: string, meta: GalleryMeta, db: ReturnType<typeo
       subject: `The gallery “${meta.title}” has been deleted`,
       html: emailLayout("Gallery deleted", [
         reason === "draft"
-          ? `The gallery “${meta.title}” was not published within ${DRAFT_DELETE_DAYS} days, so we deleted it together with its photos.`
+          ? `The gallery “${meta.title}” was not published within ${draftRule(meta).del} days, so we deleted it together with its photos.`
           : `In line with our storage rules, we deleted the gallery “${meta.title}” and its photos ${DELETE_AFTER} days after access expired.`,
       ], undefined, "en"),
     });
@@ -81,7 +81,7 @@ async function removeGallery(id: string, meta: GalleryMeta, db: ReturnType<typeo
       subject: `Galeria „${meta.title}” została usunięta`,
       html: emailLayout("Galeria usunięta", [
         reason === "draft"
-          ? `Galeria „${meta.title}” nie została opublikowana w ciągu ${DRAFT_DELETE_DAYS} dni, więc usunęliśmy ją razem ze zdjęciami.`
+          ? `Galeria „${meta.title}” nie została opublikowana w ciągu ${draftRule(meta).del} dni, więc usunęliśmy ją razem ze zdjęciami.`
           : `Zgodnie z zasadami przechowywania usunęliśmy galerię „${meta.title}” i jej zdjęcia, ${DELETE_AFTER} dni po wygaśnięciu dostępu.`,
       ]),
     });
@@ -107,13 +107,14 @@ export async function GET(req: Request) {
     // Wersja robocza: przypomnienie po 5 dniach, ostatnie ostrzeżenie dzień przed, usunięcie po 7 dniach
     if (!meta.plan) {
       const age = (now - draftStart(meta)) / DAY;
+      const rule = draftRule(meta);
       if (!Number.isFinite(age)) continue;
       // usuwamy dopiero po ostatnim ostrzeżeniu (dzień wcześniej); gdyby mail nie wyszedł – najpóźniej 3 dni po terminie
       const warnedAt = meta.notices?.draftLast ? new Date(meta.notices.draftLast).getTime() : 0;
-      if (age >= DRAFT_DELETE_DAYS && ((warnedAt && now - warnedAt >= 20 * 3600 * 1000) || age >= DRAFT_DELETE_DAYS + 3)) {
+      if (age >= rule.del && ((warnedAt && now - warnedAt >= 20 * 3600 * 1000) || age >= rule.del + 3)) {
         log.push(`${id}: usunięcie wersji roboczej`);
         if (!dry) await removeGallery(id, meta, db, "draft");
-      } else if (age >= DRAFT_DELETE_DAYS - 1 && !meta.notices?.draftLast) {
+      } else if (age >= rule.del - 1 && !meta.notices?.draftLast) {
         log.push(`${id}: ostatnie ostrzeżenie – usunięcie jutro`);
         if (!dry) {
           await inboxGallery(id, {
@@ -134,7 +135,7 @@ export async function GET(req: Request) {
               html: owner.lang === "en" ? emailLayout(
                 "Your gallery will be deleted tomorrow",
                 [
-                  `The gallery “${meta.title}” is still a draft. Unpublished galleries are deleted ${DRAFT_DELETE_DAYS} days after creation, so on ${when} we will delete it together with all photos.`,
+                  `The gallery “${meta.title}” is still a draft. Unpublished galleries are deleted ${rule.del} days after creation, so on ${when} we will delete it together with all photos.`,
                   "Publish it today to keep it – it takes one click.",
                 ],
                 { label: "Publish gallery", url: `${siteUrl()}/panel/galeria/${id}` },
@@ -142,7 +143,7 @@ export async function GET(req: Request) {
               ) : emailLayout(
                 "Jutro usuniemy galerię",
                 [
-                  `Galeria „${meta.title}” jest wciąż wersją roboczą. Nieopublikowane galerie usuwamy ${DRAFT_DELETE_DAYS} dni od utworzenia, więc ${when} usuniemy ją razem ze wszystkimi zdjęciami.`,
+                  `Galeria „${meta.title}” jest wciąż wersją roboczą. Nieopublikowane galerie usuwamy ${rule.del} dni od utworzenia, więc ${when} usuniemy ją razem ze wszystkimi zdjęciami.`,
                   "Opublikuj ją dziś, aby ją zachować – to jedno kliknięcie.",
                 ],
                 { label: "Opublikuj galerię", url: `${siteUrl()}/panel/galeria/${id}` },
@@ -153,7 +154,7 @@ export async function GET(req: Request) {
             await saveMeta(id, meta);
           }
         }
-      } else if (age >= DRAFT_REMIND_DAYS && !meta.notices?.draft) {
+      } else if (age >= rule.remind && !meta.notices?.draft) {
         log.push(`${id}: przypomnienie o publikacji`);
         if (!dry) {
           await inboxGallery(id, {
@@ -174,7 +175,7 @@ export async function GET(req: Request) {
                 "Your gallery is waiting to be published",
                 [
                   `The gallery “${meta.title}” is still a draft, so your client cannot see it.`,
-                  `Publish it to share the photos. We delete unpublished galleries ${DRAFT_DELETE_DAYS} days after creation – this one will be deleted on ${dateFmt.format(draftDeleteDate(meta))}.`,
+                  `Publish it to share the photos. We delete unpublished galleries ${rule.del} days after creation – this one will be deleted on ${dateFmt.format(draftDeleteDate(meta))}.`,
                 ],
                 { label: "Publish gallery", url: `${siteUrl()}/panel/galeria/${id}` },
                 "en",
@@ -182,7 +183,7 @@ export async function GET(req: Request) {
                 "Galeria czeka na publikację",
                 [
                   `Galeria „${meta.title}” jest wciąż wersją roboczą, więc klient jej nie widzi.`,
-                  `Opublikuj ją, aby udostępnić zdjęcia. Nieopublikowane galerie usuwamy ${DRAFT_DELETE_DAYS} dni od utworzenia – ta zostanie usunięta ${dateFmt.format(draftDeleteDate(meta))}.`,
+                  `Opublikuj ją, aby udostępnić zdjęcia. Nieopublikowane galerie usuwamy ${rule.del} dni od utworzenia – ta zostanie usunięta ${dateFmt.format(draftDeleteDate(meta))}.`,
                 ],
                 { label: "Opublikuj galerię", url: `${siteUrl()}/panel/galeria/${id}` },
               ),
