@@ -1,3 +1,4 @@
+import PanelVideo from "@/components/PanelVideo";
 import { viewerCur, addonLabel, proFromLabel } from "@/lib/viewer-cur";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
@@ -40,6 +41,7 @@ export default async function ZnajdzSiebiePanel() {
           <div>
             <p className="fs-kicker">{t("Znajdź siebie na zdjęciach", "Find yourself in the photos")}</p>
             <h1>{t("Jedno selfie – wszystkie zdjęcia z gościem", "One selfie – every photo of that guest")}</h1>
+            <PanelVideo pair={{ pl: "pl4", en: "en4" }} lang={lang === "en" ? "en" : "pl"} />
             <p>
               {pro
                 ? t(

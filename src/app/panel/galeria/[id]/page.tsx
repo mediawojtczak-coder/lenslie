@@ -1,3 +1,5 @@
+import type { VideoPair } from "@/lib/tutorial-videos";
+import PanelVideo from "@/components/PanelVideo";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
 import { notFound } from "next/navigation";
@@ -251,6 +253,10 @@ export default async function ZarzadzanieGalerii({
           />
         )}
 
+        {(() => {
+          const pair = ({ zdjecia: { pl: "pl1", en: "en1" }, wybory: { pl: "pl2", en: "en2" }, album: { pl: "pl9", en: "en9" }, sprzedaz: { pl: "pl3", en: "en3" }, odbitki: { pl: "pl9" } } as Record<string, VideoPair>)[tab];
+          return pair ? <PanelVideo pair={pair} lang={lang === "en" ? "en" : "pl"} /> : null;
+        })()}
         {tab === "wybory" ? (
           <SelectionsTab id={id} selling={Boolean(meta?.sale?.enabled)} sale={meta?.sale && (meta.sale.enabled || meta.sale.extraPrice > 0 || (meta.sale.packagePrice ?? 0) > 0) ? { included: meta.sale.included, extraPrice: meta.sale.extraPrice, cur: meta.sale.cur, packagePrice: meta.sale.packagePrice, prepaid: meta.sale.prepaid } : null} edited={meta?.edited ?? []} photos={photos.map((p) => ({ name: p.name, fileName: p.fileName, url: p.webUrl, dl: p.downloadUrl }))} />
         ) : tab === "album" && albumAllowed(user?.email) ? (

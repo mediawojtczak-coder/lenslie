@@ -1,3 +1,4 @@
+import PanelVideo from "@/components/PanelVideo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SideLogout from "@/components/SideLogout";
@@ -166,6 +167,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         <div className="app-head">
           <h1>{settingsTab ? t("Twoje dane i umowy", "Your details & contracts") : calTab ? t("Kalendarz zleceń", "Job calendar") : vouchersTab ? t("Bony podarunkowe", "Gift vouchers") : invoicesTab ? "Faktury" : tasksTab ? t("Zadania", "Tasks") : teamTab ? t("Ekipa", "Crew") : deliveryTab ? t("Do wydania", "To deliver") : disksTab ? t("Dyski", "Disks") : "Lenslie Studio"}</h1>
         </div>
+        {disksTab ? <PanelVideo pair={{ pl: "pl7", en: "en7" }} lang={en ? "en" : "pl"} /> : settingsTab || clientsTab ? <PanelVideo pair={{ pl: "pl6", en: "en6" }} lang={en ? "en" : "pl"} /> : null}
         <StudioFeedback key={opinia ? "o" : "z"} open={Boolean(opinia)} />
 
         {settingsTab ? (

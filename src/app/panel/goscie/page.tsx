@@ -1,3 +1,4 @@
+import PanelVideo from "@/components/PanelVideo";
 import { viewerCur, addonLabel, proFromLabel } from "@/lib/viewer-cur";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
@@ -33,6 +34,7 @@ export default async function Goscie() {
         <div className="app-head">
           <h1>{t("Zdjęcia od gości", "Guest uploads")}</h1>
         </div>
+        <PanelVideo pair={{ pl: "pl5", en: "en5" }} lang={lang === "en" ? "en" : "pl"} />
         {events.length === 0 ? (
           <div className="empty-state">
             <p>{t("Goście wesela wrzucają swoje zdjęcia z telefonów – po zeskanowaniu kodu QR ze stołu.", "Wedding guests upload their phone photos – after scanning a QR code on the table.")}</p>

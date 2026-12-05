@@ -1,3 +1,4 @@
+import PanelVideo from "@/components/PanelVideo";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
@@ -37,6 +38,7 @@ export default async function Rezerwacje() {
         <div className="app-head">
           <h1>{t("Rezerwacje sesji", "Session bookings")}</h1>
         </div>
+        <PanelVideo pair={{ pl: "pl8", en: "en8" }} lang={lang === "en" ? "en" : "pl"} />
         {events.length === 0 ? (
           <div className="empty-state">
             <p>{t("Nie masz jeszcze kalendarza rezerwacji.", "You don't have a booking calendar yet.")}</p>

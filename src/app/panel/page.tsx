@@ -1,3 +1,4 @@
+import PanelVideo from "@/components/PanelVideo";
 import { viewerCur, addonLabel, proFromLabel } from "@/lib/viewer-cur";
 import Link from "next/link";
 import GalleryNudge from "./GalleryNudge";
@@ -237,6 +238,9 @@ export default async function Panel({
           <div className="empty-state">
             <p>{t("Nie masz jeszcze żadnej galerii.", "You don’t have any galleries yet.")}</p>
             <CreateGallery label={t("Utwórz pierwszą galerię", "Create your first gallery")} className="btn" />
+            <div style={{ marginTop: 18 }}>
+              <PanelVideo pair={{ pl: "pl1", en: "en1" }} lang={lang === "en" ? "en" : "pl"} />
+            </div>
           </div>
         ) : visible.length === 0 ? (
           <p className="notice-left">{t("Brak galerii pasujących do wybranych filtrów.", "No galleries match the selected filters.")}</p>
