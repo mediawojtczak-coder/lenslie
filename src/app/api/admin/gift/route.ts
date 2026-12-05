@@ -56,6 +56,9 @@ export async function POST(req: Request) {
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
   const target = data?.users.find((u) => (u.email ?? "").toLowerCase() === email);
   if (!target) return back("brak");
-  await addEntries(target.id, [{ type: "bonus", amount: Math.round(amount * 100), description: note, ref: `gift-${Date.now()}` }]);
+  // saldo w złotówkach albo osobne saldo w walucie obcej (konto w wersji angielskiej z kartą)
+  const cur0 = String(form?.get("cur") ?? "");
+  const cur = cur0 === "usd" || cur0 === "eur" || cur0 === "gbp" ? cur0 : null;
+  await addEntries(target.id, [{ type: "bonus", amount: Math.round(amount * 100), description: cur && note === "Gratis od Lenslie" ? "Gift from Lenslie" : note, ref: `gift-${Date.now()}` }], cur);
   return back("ok");
 }
