@@ -15,6 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE}/cennik`, changeFrequency: "monthly", priority: 0.9 },
     ...(STUDIO_EN_READY ? [{ url: `${SITE}/studio`, changeFrequency: "weekly" as const, priority: 0.8 }] : []),
     { url: `${SITE}/alternatywa-pixieset`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/alternatywa-zalamo`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/alternatywa-photonesto`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/poradnik`, changeFrequency: "weekly", priority: 0.7 },
     ...GUIDES.map((g) => ({ url: `${SITE}/poradnik/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${SITE}/znajdz-siebie`, changeFrequency: "monthly", priority: 0.7 },
