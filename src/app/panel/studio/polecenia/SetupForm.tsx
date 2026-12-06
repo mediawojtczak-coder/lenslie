@@ -57,7 +57,7 @@ export default function SetupForm({ initial, enabled, accepted, events, services
             <i>1</i>Ustaw, gdzie i co fotografujesz – zajmie to minutę.
           </div>
           <div>
-            <i>2</i>Dostajesz powiadomienie, gdy pojawi się klient na Twój wolny dzień (sprawdzamy kalendarz Studio).
+            <i>2</i>Dostajesz powiadomienie, gdy pojawi się klient na Twój wolny dzień.
           </div>
           <div>
             <i>3</i>Rozmawiasz z klientem na czacie. Płacisz {fee} zł tylko wtedy, gdy podpiszecie umowę.
