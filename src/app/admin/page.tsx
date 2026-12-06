@@ -31,6 +31,7 @@ const zlx = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("p
 import ConfirmButton from "./ConfirmButton";
 import RowToggle from "./RowToggle";
 import AdminPush from "./AdminPush";
+import BroadcastForm from "./BroadcastForm";
 import { pushDevices } from "@/lib/admin-push";
 import { listOrders } from "@/lib/p24";
 import { getWallet, type WalletEntry } from "@/lib/wallet";
@@ -70,8 +71,8 @@ const storageUsage = unstable_cache(
   { revalidate: 600 },
 );
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mail?: string; reset?: string; usuniete?: string; gratis?: string; faktura?: string; ogloszenie?: string }> }) {
-  const { mail, reset, usuniete, gratis, faktura, ogloszenie } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mail?: string; reset?: string; usuniete?: string; gratis?: string; faktura?: string; ogloszenie?: string; wiadomosc?: string }> }) {
+  const { mail, reset, usuniete, gratis, faktura, ogloszenie, wiadomosc } = await searchParams;
   const FAKTURA: Record<string, string> = {
     wyslana: "Faktura wysłana mailem do fotografa i oznaczona jako wystawiona.",
     plik: "Wybierz plik PDF (maks. 5 MB).",
@@ -583,6 +584,34 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   </div>
                 ) : null,
               )}
+          </details>
+        );
+      })()}
+
+      {await (async () => {
+        const db = adminClient();
+        const { studioAllowed } = await import("@/lib/studio");
+        const users = db ? ((await db.auth.admin.listUsers({ perPage: 1000 })).data?.users ?? []).filter((u) => u.email && !isAdminEmail(u.email)) : [];
+        const { GetObjectCommand } = await import("@aws-sdk/client-s3");
+        const { r2, BUCKET } = await import("@/lib/r2");
+        const log = (await r2
+          .send(new GetObjectCommand({ Bucket: BUCKET, Key: "admin/broadcasts.json" }))
+          .then(async (r) => JSON.parse((await r.Body?.transformToString()) ?? "[]"))
+          .catch(() => [])) as { at: string; title: string; target: string; people: number; phones: number }[];
+        const w = wiadomosc ?? "";
+        const msg = w.startsWith("ok-") ? `✓ Wysłane: ${w.split("-")[1]} fotografów (na telefon: ${w.split("-")[2]}).` : w === "nikt" ? "Nie znaleziono żadnego fotografa o podanych adresach." : w ? "Uzupełnij tytuł i sprawdź link." : "";
+        return (
+          <details className="settings-card admin-sec" id="wiadomosc" open={Boolean(w)}>
+            <summary>
+              <h2>Wiadomość push do fotografów</h2>
+            </summary>
+            {msg && <p className="hint-inline"><b>{msg}</b></p>}
+            <BroadcastForm all={users.length} studio={users.filter((u) => studioAllowed(u)).length} />
+            {log.length > 0 && (
+              <p className="hint-inline" style={{ marginTop: 14 }}>
+                Ostatnie: {log.slice(0, 6).map((l) => `„${l.title}” → ${l.target}, ${l.people} os. (telefon: ${l.phones}), ${fmtDate(l.at)}`).join(" · ")}
+              </p>
+            )}
           </details>
         );
       })()}
