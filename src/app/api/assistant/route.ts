@@ -10,6 +10,7 @@ import { stripeCurrency } from "@/lib/stripe";
 import { foreignKnowledge, STUDIO_KNOWLEDGE } from "@/lib/assistant";
 import { studioAllowed, listClientSummaries, coupleName, plDate, paidTotal, deliveryDays, getSettings } from "@/lib/studio";
 import { isUnlocked } from "@/lib/studio-lock";
+import { listUserEvents, listReservations } from "@/lib/bookings";
 
 const langRule = (l: "pl" | "en") =>
   l === "en"
@@ -105,6 +106,41 @@ ${rows.join("\n") || "- brak galerii"}`;
         return `- ${coupleName(c)} (id: ${c.id}): ${c.kind}, ${c.date ? plDate(c.date) : "bez daty"}${c.time ? ` ${c.time}` : ""}${c.place ? `, ${c.place}` : ""}; umowa: ${c.external ? "podpisana poza Lenslie" : c.status === "signed" ? "podpisana" : c.status === "sent" ? "wysłana, czeka na podpis" : "szkic"}; do zapłaty: ${left} zł${waiting !== null ? `; czeka na wydanie ${waiting} dni (termin ${deliveryDays(c)} dni)` : c.deliveredAt ? "; wydane" : ""}${(c.crew ?? []).length ? `; ekipa: ${(c.crew ?? []).map((x) => { const m = who(x.memberId); return m ? `${m.name} (${x.role || m.role})` : ""; }).filter(Boolean).join(", ")}` : ""}${tasks.length ? `; otwarte zadania: ${tasks.map((t) => t.text + (t.due ? ` (do ${t.due})` : "")).slice(0, 6).join(", ")}` : ""}`;
       };
       studioText += `\nDANE STUDIO FOTOGRAFA (klienci, ${cl.length}; dziś ${now}):\n${cl.slice(0, 40).map(line).join("\n") || "- brak klientów"}\nLinki do klientów: /panel/studio/<id>.`;
+
+      // najbliższe zlecenie
+      const upcoming = cl.filter((c) => c.date && c.date >= now).sort((x, y) => (x.date + (x.time ?? "")).localeCompare(y.date + (y.time ?? "")));
+      const next = upcoming[0];
+      studioText += `\nNAJBLIŻSZE ZLECENIE: ${next ? `${coupleName(next)} – ${next.kind}, ${plDate(next.date)}${next.time ? ` ${next.time}` : ""}${next.place ? `, ${next.place}` : ""} (za ${Math.round((Date.parse(next.date) - Date.parse(now)) / 86400000)} dni; /panel/studio/${next.id})` : "brak zaplanowanych zleceń"}`;
+
+      // dyski: wolne miejsce i przypięci klienci
+      const disks = [...(sset?.disks ?? [])].sort((x, y) => y.freeGb - x.freeGb);
+      const gb = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(2).replace(".", ",")} TB` : `${Math.round(v)} GB`);
+      studioText += `\nDYSKI FOTOGRAFA (zakładka /panel/studio?tab=dyski, ${disks.length}):\n${
+        disks
+          .map((d) => {
+            const on = cl.filter((c) => c.disk === d.id).map((c) => coupleName(c));
+            return `- ${d.name}: wolne ${gb(d.freeGb)} z ${gb(d.totalGb)} (zajęte ${Math.round(100 - (d.freeGb / Math.max(1, d.totalGb)) * 100)}%, dane z ${d.updatedAt.slice(0, 10)})${on.length ? `; materiały: ${on.join(", ")}` : ""}`;
+          })
+          .join("\n") || "- brak dodanych dysków"
+      }${disks[0] ? `\nNajwięcej wolnego miejsca ma „${disks[0].name}” (${gb(disks[0].freeGb)}) – tam zgrywać nowy materiał. Reportaż ślubny to zwykle 50–150 GB zdjęć, film 200–800 GB; jeśli wolnego miejsca jest mniej, ostrzeż.` : ""}`;
+
+      // kalendarz: zajęte dni (zlecenia Studio + rezerwacje sesji), limit zleceń dziennie
+      const byDay = new Map<string, string[]>();
+      const add = (d: string, what: string) => byDay.set(d, [...(byDay.get(d) ?? []), what]);
+      for (const c of upcoming) add(c.date, `${coupleName(c)} – ${c.kind}${c.time ? ` ${c.time}` : ""}${c.place ? `, ${c.place}` : ""}`);
+      const events = await listUserEvents(user.id).catch(() => []);
+      for (const ev of events.slice(0, 10)) {
+        const res = await listReservations(ev.id).catch(() => new Map());
+        for (const sl of ev.slots) {
+          if (sl.date < now) continue;
+          const r = res.get(sl.id);
+          if (r) add(sl.date, `rezerwacja sesji „${ev.title}” ${sl.time} – ${r.name}`);
+        }
+      }
+      const days = [...byDay.entries()].sort((x, y) => x[0].localeCompare(y[0])).slice(0, 80);
+      const limit = sset?.dayLimit;
+      studioText += `\nKALENDARZ – ZAJĘTE DNI od dziś (${now}); dzień, którego tu nie ma, jest WOLNY${limit ? `; fotograf przyjmuje maksymalnie ${limit} zlec. dziennie` : ""}:\n${days.map(([d, w]) => `- ${d} (${plDate(d)}): ${w.join("; ")}`).join("\n") || "- brak zajętych dni"}`;
+      studioText += `\nJAK ODPOWIADAĆ O DYSKACH I TERMINACH: na pytania „jakie mam dyski”, „na który dysk zgrać materiał”, „najbliższe zlecenie”, „czy <data> jest wolna” odpowiadaj konkretnie z powyższych danych (nazwy, liczby, daty). Termin jest zajęty, gdy w kalendarzu jest na ten dzień zlecenie${limit ? ` i osiągnięto limit ${limit}` : ""}; inaczej wolny – podaj, co już jest tego dnia. Daty podawaj po polsku (np. 14 czerwca 2027). Nie wymyślaj danych, których tu nie ma.`;
     } else studioText += "\nStudio jest teraz zablokowane na tym urządzeniu – nie znasz danych klientów. Jeśli fotograf pyta o konkretnych klientów, poproś, żeby odblokował Studio PIN-em i zapytał ponownie.";
   }
 
