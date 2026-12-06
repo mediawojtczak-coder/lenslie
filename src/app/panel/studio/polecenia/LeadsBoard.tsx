@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export type BoardLead = {
@@ -36,6 +36,28 @@ export default function LeadsBoard({ leads, events, fee, blocked }: { leads: Boa
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [ready, setReady] = useState(false);
+
+  // filtry zapamiętane w przeglądarce – po odświeżeniu zostają tak, jak fotograf ustawił
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("lp-filters") ?? "{}") as { free?: boolean; all?: boolean; ev?: string };
+      if (typeof v.free === "boolean") setOnlyFree(v.free);
+      if (typeof v.all === "boolean") setAllPl(v.all);
+      if (typeof v.ev === "string" && (v.ev === "all" || events.some((e) => e.id === v.ev))) setEv(v.ev);
+    } catch {
+      /* brak dostępu do pamięci przeglądarki – zostają domyślne */
+    }
+    setReady(true);
+  }, [events]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem("lp-filters", JSON.stringify({ free: onlyFree, all: allPl, ev }));
+    } catch {
+      /* ignorujemy */
+    }
+  }, [ready, onlyFree, allPl, ev]);
 
   const base = useMemo(() => leads.filter((l) => (allPl || (l.near && l.fits)) && (!onlyFree || l.free || l.mine)), [leads, allPl, onlyFree]);
   const shown = base.filter((l) => ev === "all" || l.type === ev).sort((a, b) => Number(b.free) - Number(a.free) || a.date.localeCompare(b.date));
