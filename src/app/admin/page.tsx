@@ -635,12 +635,25 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <b>Ogłoszenie „Nowość: Polecenia” (push + mail, jednorazowo)</b>
                   {ogloszenie && <p className="hint-inline">✓ Wysłane: {ogloszenie.split("-")[0]} fotografów (maile: {ogloszenie.split("-")[1]}).</p>}
                   <p className="hint-inline">
-                    Do wysłania: <b>{rcp.length}</b> fotografów ze Studio, którzy nie włączyli Poleceń i jeszcze nie dostali ogłoszenia{an.sentAt ? ` · ostatnia wysyłka ${fmtDate(an.sentAt)} (${an.uids.length} os.)` : ""}.
-                    {rcp.length > 0 && ` Odbiorcy: ${rcp.map((r) => r.email).join(", ")}.`}
+                    {rcp.length ? (
+                      <>
+                        Nowi do wysłania: <b>{rcp.length}</b> (fotografowie ze Studio bez włączonych Poleceń, którzy jeszcze nie dostali ogłoszenia).
+                      </>
+                    ) : (
+                      "Wszyscy fotografowie ze Studio dostali już ogłoszenie albo włączyli Polecenia. Nowi pojawią się tu sami."
+                    )}
+                    {an.sentAt ? ` Już wysłane: ${an.uids.length} os. (ostatnio ${fmtDate(an.sentAt)}).` : ""}
                   </p>
                   {rcp.length > 0 && (
+                    <ul className="adm-rcp">
+                      {rcp.map((r) => (
+                        <li key={r.uid}>{r.email.replace("@", "\u200b@")}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {rcp.length > 0 && (
                     <form method="post" action="/api/admin/leads-announce">
-                      <ConfirmButton message={`Wysłać ogłoszenie Poleceń (push + mail) do ${rcp.length} fotografów? Każdy dostanie je tylko raz.`}>Wyślij ogłoszenie do {rcp.length} fotografów</ConfirmButton>
+                      <ConfirmButton message={`Wysłać ogłoszenie Poleceń (push + mail) do ${rcp.length} nowych fotografów? Każdy dostanie je tylko raz.`}>Wyślij ogłoszenie do {rcp.length} fotografów</ConfirmButton>
                     </form>
                   )}
                 </div>
@@ -649,7 +662,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <p className="hint-inline">
               Fotografowie z włączonymi Poleceniami: <b>{pros.filter((p) => p.enabled).length}</b> · zgłoszenia klientów: <b>{idx.length}</b> (otwarte: {idx.filter((x) => !x.closed && !x.dealUid && x.date >= new Date().toISOString().slice(0, 10)).length}, z rozmową: {idx.filter((x) => x.takers.length).length}) · podpisane umowy: <b>{s.deals}</b>
             </p>
-            <div className="admin-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, margin: "12px 0" }}>
+            <div className="adm-kpis">
               <div className="settings-card" style={{ margin: 0 }}>
                 <b style={{ fontSize: 24 }}>{zl0(s.income)}</b>
                 <p className="hint-inline">wpłaty od fotografów ({s.deals} × 250 zł)</p>
