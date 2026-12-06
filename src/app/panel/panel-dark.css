@@ -262,3 +262,13 @@ html:has(.app.ui-dark), body:has(.app.ui-dark) { background: #11100e; }
 .ui-dark .p-cover-badge { background: linear-gradient(180deg, #d4b588, #bb9764); color: #17130f; }
 .ui-dark .sfb { background: linear-gradient(135deg, rgba(201, 168, 124, .12), rgba(201, 168, 124, .03)), var(--card); }
 .ui-dark .sfb textarea { background: #151311; border-color: rgba(255, 255, 255, .12); }
+
+/* Panel administratora – zawsze ciemny */
+.admin-dark .admin-table th { color: var(--taupe); border-bottom-color: var(--hair); }
+.admin-dark .admin-table td { border-bottom-color: var(--hair); }
+.admin-dark .admin-table tbody tr:hover td { background: rgba(255, 255, 255, .025); }
+.admin-dark .admin-table .is-expired { color: #e39a8d; }
+.admin-dark .admin-sec > summary h2 { color: #f4ede4; }
+.admin-dark .admin-tag { color: var(--brass); }
+.admin-dark .link-quiet { color: #cfc5bb; }
+.admin-dark fieldset label, .admin-dark label { color: #cfc5bb; }
