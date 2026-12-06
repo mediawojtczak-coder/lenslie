@@ -11,6 +11,8 @@ import { seatsLeft } from "@/lib/studio-seats";
 import { getPromo } from "@/lib/studio-promo";
 import { getUserPush } from "@/lib/user-push";
 import { readPanelNotices } from "@/lib/panel-notice";
+import LeadsPromo from "@/components/LeadsPromo";
+import { showLeadsPromo } from "@/lib/leads-promo";
 import { listSaleOrders, type SaleOrder } from "@/lib/sales";
 import InstallApp from "@/components/InstallApp";
 import { getProSub, proActive } from "@/lib/pro";
@@ -227,6 +229,7 @@ export default async function Panel({
           <GiftNotice key={n.at} id={n.at} title={n.title} text={n.text} lang={lang === "en" ? "en" : "pl"} />
         ))}
         {studioPromoLeft > 0 && <StudioPromo left={studioPromoLeft} lang={lang === "en" ? "en" : "pl"} />}
+        {!query && me && lang !== "en" && studioAllowed(me) && (await showLeadsPromo(me.id).catch(() => false)) && <LeadsPromo />}
         {!query && me && !studioPromoLeft && (await getUserPush(me.id).then((p) => !p.nudged && p.subs.length === 0).catch(() => false)) && <PushNudge lang={lang === "en" ? "en" : "pl"} />}
         {!query && me && (me.user_metadata as { marketing?: unknown } | undefined)?.marketing === undefined && <NewsAsk lang={lang === "en" ? "en" : "pl"} />}
         {query && (

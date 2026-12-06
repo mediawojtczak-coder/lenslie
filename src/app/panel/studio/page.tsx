@@ -23,6 +23,8 @@ import { getPayout } from "@/lib/sales";
 import { siteUrl } from "@/lib/email";
 import { fmtGb } from "@/lib/studio-kinds";
 import StudioSettingsForm from "./StudioSettingsForm";
+import LeadsPromo from "@/components/LeadsPromo";
+import { showLeadsPromo } from "@/lib/leads-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -172,6 +174,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         <SideLogout />
       </aside>
       <main className="app-main">
+        {!en && clientsTab && (await showLeadsPromo(user.id).catch(() => false)) && <LeadsPromo />}
         <div className="app-head">
           <h1>{settingsTab ? t("Twoje dane i umowy", "Your details & contracts") : calTab ? t("Kalendarz zleceń", "Job calendar") : vouchersTab ? t("Bony podarunkowe", "Gift vouchers") : invoicesTab ? "Faktury" : tasksTab ? t("Zadania", "Tasks") : teamTab ? t("Ekipa", "Crew") : deliveryTab ? t("Do wydania", "To deliver") : disksTab ? t("Dyski", "Disks") : "Lenslie Studio"}</h1>
         </div>

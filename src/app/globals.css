@@ -4935,3 +4935,17 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .st-cal-pol { display: inline-block; font-size: .68rem; font-weight: 700; color: #8a6b4a; text-decoration: none; margin: 0 0 3px; }
 .st-cal-pol:hover { text-decoration: underline; }
 @media (max-width: 900px) { .st-pol-btn { margin: 0; flex: 0 0 auto; padding: 8px 12px; } .st-pol-btn::before, .st-pol-btn small { display: none; } .st-pol-btn b { font-size: 1rem; } }
+
+/* Baner „Nowość: Polecenia” */
+.lp-promo { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; margin: 0 0 22px; border-radius: 22px; padding: 26px 32px; color: #efe7df; background: radial-gradient(520px 240px at 88% 0%, rgba(201,160,110,.28), transparent 62%), linear-gradient(150deg, #241c16, #0f0d0c); border: 1px solid rgba(201,160,110,.4); box-shadow: 0 24px 50px -30px rgba(40,25,10,.7); }
+.lp-promo-k { font: 700 11px var(--font-body), sans-serif; letter-spacing: .28em; color: #c9a06e; }
+.lp-promo h2 { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(26px, 3vw, 36px); line-height: 1.1; margin: 8px 0; color: #f3e9df; }
+.lp-promo h2 em { color: #ddb98c; }
+.lp-promo p { margin: 0; color: #b9ada1; font-size: 15px; line-height: 1.6; max-width: 720px; }
+.lp-promo-pts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; font-size: 13.5px; color: #ddd2c7; }
+.lp-promo-pts span::before { content: "✦ "; color: #c9a06e; }
+.lp-promo-cta { text-align: center; }
+.lp-promo-btn { display: inline-block; padding: 14px 26px; border-radius: 99px; background: linear-gradient(135deg, #e7c79c, #c9a06e); color: #1b1612 !important; font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.lp-promo-later { display: block; margin: 10px auto 0; background: none; border: 0; color: #9e9287; font: 12.5px var(--font-body), sans-serif; cursor: pointer; }
+.lp-promo-x { position: absolute; right: 14px; top: 8px; background: none; border: 0; color: #9e9287; font-size: 22px; cursor: pointer; line-height: 1; }
+@media (max-width: 760px) { .lp-promo { grid-template-columns: 1fr; padding: 22px 20px; } .lp-promo-cta { text-align: left; } .lp-promo-later { margin-left: 0; } }

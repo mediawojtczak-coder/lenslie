@@ -70,8 +70,8 @@ const storageUsage = unstable_cache(
   { revalidate: 600 },
 );
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ mail?: string; reset?: string; usuniete?: string; gratis?: string; faktura?: string }> }) {
-  const { mail, reset, usuniete, gratis, faktura } = await searchParams;
+export default async function Admin({ searchParams }: { searchParams: Promise<{ mail?: string; reset?: string; usuniete?: string; gratis?: string; faktura?: string; ogloszenie?: string }> }) {
+  const { mail, reset, usuniete, gratis, faktura, ogloszenie } = await searchParams;
   const FAKTURA: Record<string, string> = {
     wyslana: "Faktura wysłana mailem do fotografa i oznaczona jako wystawiona.",
     plik: "Wybierz plik PDF (maks. 5 MB).",
@@ -594,10 +594,29 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         const zl0 = (gr: number) => `${Math.round(gr / 100).toLocaleString("pl-PL")} zł`;
         const req = g.payouts.filter((p) => p.status === "requested");
         return (
-          <details className="settings-card admin-sec" id="polecenia" open={req.length > 0}>
+          <details className="settings-card admin-sec" id="polecenia" open>
             <summary>
               <h2>Polecenia – klienci na zajęte terminy {req.length > 0 ? `(wypłaty: ${req.length})` : ""}</h2>
             </summary>
+            {await (async () => {
+              const { announceRecipients, getAnnounce } = await import("@/lib/leads-promo");
+              const [rcp, an] = await Promise.all([announceRecipients().catch(() => []), getAnnounce()]);
+              return (
+                <div className="settings-card" style={{ margin: "0 0 12px" }}>
+                  <b>Ogłoszenie „Nowość: Polecenia” (push + mail, jednorazowo)</b>
+                  {ogloszenie && <p className="hint-inline">✓ Wysłane: {ogloszenie.split("-")[0]} fotografów (maile: {ogloszenie.split("-")[1]}).</p>}
+                  <p className="hint-inline">
+                    Do wysłania: <b>{rcp.length}</b> fotografów ze Studio, którzy nie włączyli Poleceń i jeszcze nie dostali ogłoszenia{an.sentAt ? ` · ostatnia wysyłka ${fmtDate(an.sentAt)} (${an.uids.length} os.)` : ""}.
+                    {rcp.length > 0 && ` Odbiorcy: ${rcp.map((r) => r.email).join(", ")}.`}
+                  </p>
+                  {rcp.length > 0 && (
+                    <form method="post" action="/api/admin/leads-announce">
+                      <ConfirmButton message={`Wysłać ogłoszenie Poleceń (push + mail) do ${rcp.length} fotografów? Każdy dostanie je tylko raz.`}>Wyślij ogłoszenie do {rcp.length} fotografów</ConfirmButton>
+                    </form>
+                  )}
+                </div>
+              );
+            })()}
             <p className="hint-inline">
               Fotografowie z włączonymi Poleceniami: <b>{pros.filter((p) => p.enabled).length}</b> · zgłoszenia klientów: <b>{idx.length}</b> (otwarte: {idx.filter((x) => !x.closed && !x.dealUid && x.date >= new Date().toISOString().slice(0, 10)).length}, z rozmową: {idx.filter((x) => x.takers.length).length}) · podpisane umowy: <b>{s.deals}</b>
             </p>
