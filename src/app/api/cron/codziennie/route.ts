@@ -577,6 +577,15 @@ export async function GET(req: Request) {
     log.push(`ankiety studio: błąd ${e instanceof Error ? e.message : ""}`);
   }
 
+  // Polecenia: ankiety do klientów, nieopłacone prowizje, usuwanie starych danych
+  try {
+    const { leadsDaily } = await import("@/lib/leads-actions");
+    const r = await leadsDaily(dry);
+    log.push(`polecenia: ankiety ${r.surveys}, blokady ${r.blocked}, usunięte dane ${r.purged}`);
+  } catch (e) {
+    log.push(`polecenia: błąd ${e instanceof Error ? e.message : ""}`);
+  }
+
   // Studio beta: nieużywane miejsca (brak klientów po 30 dniach) wracają do puli i trafiają do listy oczekujących
   try {
     const { recycleSeats } = await import("@/lib/studio-seats");

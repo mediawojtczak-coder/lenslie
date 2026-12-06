@@ -4924,3 +4924,14 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ui-dark .g-card.is-draft .g-badge-draft { background-color: #b8473f; color: #fff; }
 .ui-dark .g-draft-del { background: rgba(226, 112, 100, .12); color: #f0a196; }
 .ui-dark .g-draft-del:hover { background: rgba(226, 112, 100, .18); }
+
+/* Studio: przycisk Polecenia na dole menu i „Poleć” w kalendarzu */
+.st-pol-btn { display: block; margin: 18px 0 4px; padding: 13px 14px; border-radius: 14px; text-decoration: none; color: #f3e3cf; background: linear-gradient(150deg, #2a2018, #15110e); border: 1px solid rgba(201,160,110,.45); box-shadow: 0 14px 30px -18px rgba(60,40,20,.6); position: relative; }
+.st-pol-btn::before { content: ""; position: absolute; left: 4px; right: 4px; top: -10px; height: 1px; background: var(--hair); }
+.st-pol-btn b { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.2rem; }
+.st-pol-btn em { font: 700 9px var(--font-body), sans-serif; letter-spacing: .14em; font-style: normal; background: #c9a06e; color: #1b1612; padding: 4px 7px; border-radius: 99px; }
+.st-pol-btn small { display: block; font-size: .75rem; color: #b3a79b; margin-top: 3px; }
+.st-pol-btn:hover { color: #fff; }
+.st-cal-pol { display: inline-block; font-size: .68rem; font-weight: 700; color: #8a6b4a; text-decoration: none; margin: 0 0 3px; }
+.st-cal-pol:hover { text-decoration: underline; }
+@media (max-width: 900px) { .st-pol-btn { margin: 0; flex: 0 0 auto; padding: 8px 12px; } .st-pol-btn::before, .st-pol-btn small { display: none; } .st-pol-btn b { font-size: 1rem; } }

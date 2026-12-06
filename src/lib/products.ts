@@ -33,6 +33,9 @@ export async function fulfillProduct(a: ProductAction) {
     await extendAlbumSub(a.uid, a.months);
   } else if (a.product === "domain") {
     await fulfilDomain(a.uid, a.host, Boolean(a.renew));
+  } else if (a.product === "lead") {
+    const { markDeal } = await import("@/lib/leads-actions");
+    await markDeal(a.leadId, a.uid);
   } else if (a.product === "faces") {
     const meta = await getMeta(a.galleryId);
     if (meta) {

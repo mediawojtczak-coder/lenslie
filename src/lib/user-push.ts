@@ -20,6 +20,7 @@ export const PUSH_KINDS: { kind: InboxKind; pl: string; en: string }[] = [
   { kind: "voucher", pl: "Bony podarunkowe", en: "Gift vouchers" },
   { kind: "prints", pl: "Odbitki", en: "Prints" },
   { kind: "gallery", pl: "Galerie (wygasanie, zdjęcia gości)", en: "Galleries (expiry, guest photos)" },
+  { kind: "lead", pl: "Polecenia – nowi klienci i wiadomości", en: "Referrals – new clients and messages" },
   { kind: "info", pl: "Inne ważne informacje", en: "Other important updates" },
 ];
 

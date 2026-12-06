@@ -21,7 +21,7 @@ function PolitykaPl() {
         <p className="legal-draft">Wersja robocza. Dokument zostanie sprawdzony przez prawnika przed uruchomieniem płatności.</p>
       )}
       <h1>Polityka prywatności</h1>
-      <p className="legal-meta">Obowiązuje od: {COMPANY.effective} · ostatnia zmiana: 3 grudnia 2026 (Lenslie Studio)</p>
+      <p className="legal-meta">Obowiązuje od: {COMPANY.effective} · ostatnia zmiana: 6 grudnia 2026 (Lenslie Polecenia)</p>
 
       <h2>1. Administrator danych</h2>
       <p>
@@ -138,6 +138,33 @@ function PolitykaPl() {
         </li>
       </ul>
 
+      <h2>4d. Lenslie Polecenia (klienci na zajęte terminy)</h2>
+      <p>
+        Gdy fotograf ma zajęty termin, może przekazać osobie pytającej link do Lenslie Polecenia. Osoba ta sama wpisuje swoje dane
+        (imię lub imiona, e-mail, opcjonalnie telefon), termin, miejscowość, rodzaj wydarzenia i krótki opis, i wyraża zgodę na
+        przekazanie zapytania fotografom. Administratorem tych danych jest Lenslie, a podstawą przetwarzania – zgoda (art. 6 ust. 1
+        lit. a RODO).
+      </p>
+      <ul>
+        <li>
+          Fotografowie korzystający z Lenslie Studio widzą zapytanie <strong>bez danych kontaktowych</strong> (termin, miejscowość,
+          rodzaj wydarzenia, budżet, opis). Napisać na czacie może najwyżej 3 fotografów.
+        </li>
+        <li>
+          Telefon i e-mail widzi wyłącznie fotograf, któremu osoba sama je pokaże przyciskiem na czacie. Od tej chwili ten fotograf
+          jest odrębnym administratorem tych danych.
+        </li>
+        <li>
+          Lenslie wysyła wiadomości tylko w sprawie zgłoszenia: powiadomienia o odpowiedziach fotografów oraz krótką ankietę, czy
+          udało się wybrać fotografa (służy rozliczeniu prowizji między fotografami). Nie wysyłamy reklam.
+        </li>
+        <li>
+          Zgodę można wycofać w każdej chwili przyciskiem „Wycofaj zgłoszenie” – usuwamy wtedy dane kontaktowe i rozmowy. Najpóźniej
+          180 dni po terminie wydarzenia dane kontaktowe i rozmowy usuwamy automatycznie.
+        </li>
+        <li>Do ustalenia odległości używamy nazwy miejscowości (mapa OpenStreetMap); nie zbieramy dokładnej lokalizacji.</li>
+      </ul>
+
       <h2>5. Pliki cookie</h2>
       <p>Używamy niezbędnych plików cookie i pamięci przeglądarki:</p>
       <ul>
@@ -191,7 +218,7 @@ function PrivacyEn() {
         English translation for information. In case of any discrepancy, the <strong>Polish version</strong> prevails.
       </p>
       <h1>Privacy policy</h1>
-      <p className="legal-meta">Effective from: 27 October 2026 · last updated: 3 December 2026 (Lenslie Studio)</p>
+      <p className="legal-meta">Effective from: 27 October 2026 · last updated: 6 December 2026 (Lenslie Referrals)</p>
 
       <h2>1. Data controller</h2>
       <p>
@@ -276,6 +303,17 @@ function PrivacyEn() {
         </li>
         <li>The data is stored in the European Union (Cloudflare R2) until the photographer deletes it or closes the account.</li>
       </ul>
+
+      <h2>4d. Lenslie Referrals (clients for booked dates)</h2>
+      <p>
+        When a photographer is already booked, they may send the enquirer a link to Lenslie Referrals. The enquirer enters their own
+        details (name(s), e-mail, optionally phone), date, town, type of event and a short note, and consents to the enquiry being
+        shown to photographers. Lenslie is the controller of this data; the legal basis is consent (Art. 6(1)(a) GDPR). Photographers
+        using Lenslie Studio see the enquiry without contact details; at most 3 photographers can reply via chat. Phone and e-mail
+        are shown only to the photographer the enquirer chooses. Lenslie sends only messages about the enquiry (new replies and a
+        short survey). Consent can be withdrawn at any time with “Withdraw enquiry”; contact details and chats are deleted
+        automatically no later than 180 days after the event date.
+      </p>
 
       <h2>5. Cookies</h2>
       <p>We use strictly necessary cookies and browser storage:</p>

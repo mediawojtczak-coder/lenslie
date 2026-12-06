@@ -69,6 +69,11 @@ export default function CalendarView({ clients, month, today, dayLimit, calUrl, 
                 {Number(day.slice(8))}
                 {list.length > 1 && <em>{list.length}×</em>}
               </span>
+              {!en && list.length >= dayLimit && day >= today && (
+                <Link href={`/panel/studio/polecenia?v=moje&polec=${day}`} className="st-cal-pol" title="Ktoś pyta o ten termin? Poleć klienta innym fotografom">
+                  ✦ Poleć
+                </Link>
+              )}
               {list.map((c) => (
                 <Link key={c.id} href={`/panel/studio/${c.id}`} className={`st-cal-job ${c.status === "signed" ? "ok" : c.status === "sent" ? "wait" : "draft"}`} title={`${coupleName(c, lang)} – ${c.kind}${c.place ? `, ${c.place}` : ""}`}>
                   {c.time && <i>{c.time}</i>}

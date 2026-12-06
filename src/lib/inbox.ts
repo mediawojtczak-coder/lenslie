@@ -4,7 +4,7 @@ import { r2, BUCKET } from "@/lib/r2";
 import { adminClient } from "@/lib/supabase/admin";
 
 // Powiadomienia w panelu (dzwoneczek): najważniejsze zdarzenia dla fotografa
-export type InboxKind = "selection" | "order" | "payment" | "album" | "contract" | "survey" | "voucher" | "booking" | "prints" | "gallery" | "info";
+export type InboxKind = "selection" | "order" | "payment" | "album" | "contract" | "survey" | "voucher" | "booking" | "prints" | "gallery" | "lead" | "info";
 // en – ta sama treść po angielsku (panel i telefon pokazują ją fotografowi korzystającemu z wersji angielskiej)
 export type InboxItem = { id: string; kind: InboxKind; title: string; text?: string; url?: string; at: string; read?: boolean; en?: { title: string; text?: string } };
 

@@ -587,6 +587,94 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         );
       })()}
 
+      {await (async () => {
+        const { getLedger, ledgerStats, listLeadIndex, listPros } = await import("@/lib/leads");
+        const [g, idx, pros] = await Promise.all([getLedger(), listLeadIndex(), listPros()]);
+        const s = ledgerStats(g);
+        const zl0 = (gr: number) => `${Math.round(gr / 100).toLocaleString("pl-PL")} zł`;
+        const req = g.payouts.filter((p) => p.status === "requested");
+        return (
+          <details className="settings-card admin-sec" id="polecenia" open={req.length > 0}>
+            <summary>
+              <h2>Polecenia – klienci na zajęte terminy {req.length > 0 ? `(wypłaty: ${req.length})` : ""}</h2>
+            </summary>
+            <p className="hint-inline">
+              Fotografowie z włączonymi Poleceniami: <b>{pros.filter((p) => p.enabled).length}</b> · zgłoszenia klientów: <b>{idx.length}</b> (otwarte: {idx.filter((x) => !x.closed && !x.dealUid && x.date >= new Date().toISOString().slice(0, 10)).length}, z rozmową: {idx.filter((x) => x.takers.length).length}) · podpisane umowy: <b>{s.deals}</b>
+            </p>
+            <div className="admin-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, margin: "12px 0" }}>
+              <div className="settings-card" style={{ margin: 0 }}>
+                <b style={{ fontSize: 24 }}>{zl0(s.income)}</b>
+                <p className="hint-inline">wpłaty od fotografów ({s.deals} × 250 zł)</p>
+              </div>
+              <div className="settings-card" style={{ margin: 0 }}>
+                <b style={{ fontSize: 24 }}>{zl0(s.lenslie)}</b>
+                <p className="hint-inline">zarobek Lenslie ({s.deals} × 50 zł)</p>
+              </div>
+              <div className="settings-card" style={{ margin: 0, borderColor: "#c9a06e" }}>
+                <b style={{ fontSize: 24 }}>{zl0(s.owed)}</b>
+                <p className="hint-inline">należy się fotografom – nie wydawaj (w tym prośby o wypłatę: {zl0(s.requested)})</p>
+              </div>
+              <div className="settings-card" style={{ margin: 0 }}>
+                <b style={{ fontSize: 24 }}>{zl0(s.paidOut)}</b>
+                <p className="hint-inline">wypłacone · przeniesione do salda: {zl0(s.moved)}</p>
+              </div>
+            </div>
+            {req.length > 0 && (
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Prośba o wypłatę</th>
+                    <th>Kwota</th>
+                    <th>Konto</th>
+                    <th>Dane</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {req.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        {p.email}
+                        <br />
+                        <small>{fmtDate(p.at)}</small>
+                      </td>
+                      <td>
+                        <b>{zl0(p.amount)}</b>
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>{p.account}</td>
+                      <td>
+                        {p.company}
+                        {p.kind === "firma" ? `, NIP ${p.nip} (faktura)` : " (rachunek, bez firmy)"}
+                        <br />
+                        <small>{p.address}</small>
+                      </td>
+                      <td>
+                        <form method="post" action="/api/admin/leads">
+                          <input type="hidden" name="payout" value={p.id} />
+                          <button type="submit" className="btn btn-small">
+                            ✓ Wypłacone
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {g.payouts.filter((p) => p.status === "paid").length > 0 && (
+              <p className="hint-inline">
+                Ostatnie wypłaty:{" "}
+                {g.payouts
+                  .filter((p) => p.status === "paid")
+                  .slice(0, 8)
+                  .map((p) => `${p.company} ${zl0(p.amount)} (${fmtDate(p.paidAt ?? p.at)})`)
+                  .join(" · ")}
+              </p>
+            )}
+          </details>
+        );
+      })()}
+
       <details className="settings-card admin-sec" id="lejek" open>
         <summary>
           <h2>Lejek sprzedaży (ostatnie 30 dni)</h2>

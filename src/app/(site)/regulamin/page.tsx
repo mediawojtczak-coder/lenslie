@@ -205,6 +205,34 @@ function RegulaminPl() {
         </li>
       </ol>
 
+      <h2>§ 6f. Lenslie Polecenia</h2>
+      <ol>
+        <li>
+          Lenslie Polecenia to część Lenslie Studio, w której Fotografowie przekazują sobie zapytania klientów na terminy, których
+          nie mogą przyjąć. Klient sam wpisuje dane i wyraża zgodę na przekazanie zapytania.
+        </li>
+        <li>
+          Do jednego zapytania może zgłosić się najwyżej 3 Fotografów. Zgłaszając się („Biorę zlecenie”), Fotograf akceptuje, że
+          jeśli podpisze z tym klientem umowę w ciągu 12 miesięcy od pierwszej wiadomości, zapłaci Usługodawcy prowizję 250 zł.
+          Prowizję płaci się w Serwisie przyciskiem „Podpisaliśmy umowę” (z Salda albo przez bramkę płatności).
+        </li>
+        <li>
+          Z prowizji 200 zł otrzymuje Fotograf, który polecił klienta („Środki z poleceń”), a 50 zł zatrzymuje Usługodawca.
+          Środki z poleceń można przenieść do Salda albo wypłacić na rachunek bankowy – na podstawie faktury (Fotograf prowadzący
+          działalność) albo rachunku. Wypłata następuje w ciągu 3 dni roboczych od zgłoszenia.
+        </li>
+        <li>
+          Usługodawca może zapytać klienta, czy wybrał Fotografa z Poleceń. Jeśli klient wskaże Fotografa, który nie rozliczył
+          prowizji, a Fotograf nie rozliczy jej w ciągu 14 dni od przypomnienia, Usługodawca może wstrzymać mu dostęp do Poleceń do
+          czasu zapłaty.
+        </li>
+        <li>
+          Dane kontaktowe klienta Fotograf otrzymuje tylko wtedy, gdy klient sam je pokaże. Fotograf może je wykorzystać wyłącznie
+          w sprawie tego zlecenia; zakazane jest przesyłanie klientowi reklam niezwiązanych z zapytaniem.
+        </li>
+        <li>Na czas testów Lenslie Studio korzystanie z Poleceń nie wymaga opłaty abonamentowej.</li>
+      </ol>
+
       <h2>§ 7. Treści i prawa autorskie</h2>
       <ol>
         <li>
@@ -376,6 +404,16 @@ function TermsEn() {
         <li>Photos, videos and draft Galleries in the subscription share one storage pool. The total length of videos is limited to 5 hours (500 GB), 8 hours (700 GB), 10 hours (1000 GB) or 20 hours (2000 GB). Once the storage or video limit is reached, no files can be added until the subscription is upgraded or some Galleries or videos are deleted. Upgrading during a period requires paying the price difference for the remaining days; a cheaper plan can be chosen after the period ends.</li>
         <li>The add-ons in § 5a, § 6c and § 6d, the Album designer and the custom domain are included for the duration of the subscription and 30 days after it. Printed albums are paid separately. Galleries paid earlier under Plans keep their own dates unless the Photographer moves them into the subscription.</li>
       </ol>
+
+      <h2>§ 6f. Lenslie Referrals</h2>
+      <p>
+        Lenslie Referrals (part of Lenslie Studio) lets Photographers pass on client enquiries for dates they cannot take; the client
+        enters their own details and consents. Up to 3 Photographers may respond to one enquiry. By responding, a Photographer agrees
+        to pay a PLN 250 commission if they sign a contract with that client within 12 months; PLN 200 goes to the referring
+        Photographer (withdrawable to a bank account against an invoice or bill, or movable to the Balance) and PLN 50 to the Service
+        Provider. The Service Provider may ask the client whether they chose a Photographer and may suspend access to Referrals for
+        unpaid commissions. Client contact details may be used only for the enquiry concerned.
+      </p>
 
       <h2>§ 7. Content and copyright</h2>
       <ol>

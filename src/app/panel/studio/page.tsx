@@ -159,6 +159,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
           <Link href="/panel/studio?tab=ekipa" className={teamTab ? "side-link active" : "side-link"}>
             {t("Ekipa", "Crew")}
           </Link>
+          {!en && (
+            <Link href="/panel/studio/polecenia" className="st-pol-btn">
+              <b>
+                ✦ Polecenia <em>NOWOŚĆ</em>
+              </b>
+              <small>Klienci na Twoje wolne dni</small>
+            </Link>
+          )}
         </nav>
         <LockButton />
         <SideLogout />
