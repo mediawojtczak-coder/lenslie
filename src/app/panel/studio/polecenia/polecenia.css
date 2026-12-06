@@ -1,5 +1,5 @@
 /* Lenslie Polecenia – ciemny panel „premium” (część Studio) */
-.lp { --lp-gold: #c9a06e; --lp-gold2: #e7c79c; --lp-ink: #efe7df; --lp-mute: #9e9287; --lp-line: rgba(255,255,255,.08);
+.lp { --lp-pos: #9bd3a7; --lp-gold: #c9a06e; --lp-gold2: #e7c79c; --lp-ink: #efe7df; --lp-mute: #9e9287; --lp-line: rgba(255,255,255,.08);
   min-height: calc(100vh - 64px); color: var(--lp-ink); padding: 0 clamp(16px, 4vw, 56px) 80px;
   background: radial-gradient(1100px 520px at 78% -8%, rgba(201,160,110,.16), transparent 60%), radial-gradient(800px 460px at 0% 18%, rgba(140,90,60,.10), transparent 60%), #0f0d0c; }
 .lp a { color: inherit; }
@@ -159,3 +159,54 @@
   .lp-tabs { overflow-x: auto; flex-wrap: nowrap; width: 100%; scrollbar-width: none; }
   .lp-tabs a { flex: none; padding: 8px 12px; font-size: 13.5px; }
 }
+
+/* ===== Wygląd „Klasyczny” (jasny) – gdy panel nie jest w trybie ciemnym ===== */
+.app:not(.ui-dark) .lp { --lp-pos: #2f7a48; --lp-gold: #b08a4e; --lp-gold2: #d9b88a; --lp-ink: #2e2a27; --lp-mute: #8a7f75; --lp-line: #ece3da;
+  color: var(--lp-ink); background: radial-gradient(1100px 520px at 78% -8%, rgba(201,160,110,.14), transparent 60%), #fbf8f5; }
+.app:not(.ui-dark) .lp-nav { border-bottom-color: #ece3da; }
+.app:not(.ui-dark) .lp-back, .app:not(.ui-dark) .lp-tabs a { color: #8a7f75; }
+.app:not(.ui-dark) .lp-tabs a.on { background: #f1e7dd; color: #2e2a27; }
+.app:not(.ui-dark) .lp-hero h1 em, .app:not(.ui-dark) .lp-setup h1 em { color: #a8865c !important; }
+.app:not(.ui-dark) .lp-lead, .app:not(.ui-dark) .lp-panel p, .app:not(.ui-dark) .lp-box p, .app:not(.ui-dark) .lp-dlg p, .app:not(.ui-dark) .lp-empty { color: #6f655c; }
+.app:not(.ui-dark) .lp-st, .app:not(.ui-dark) .lp-box, .app:not(.ui-dark) .lp-card, .app:not(.ui-dark) .lp-list, .app:not(.ui-dark) .lp-conv, .app:not(.ui-dark) .lp-info, .app:not(.ui-dark) .lp-form, .app:not(.ui-dark) .lp-bar {
+  background: #fff; border-color: #ece3da; box-shadow: 0 16px 34px -26px rgba(80,50,30,.35); }
+.app:not(.ui-dark) .lp-st b, .app:not(.ui-dark) .lp-amt, .app:not(.ui-dark) .lp-row b { color: #2e2a27; }
+.app:not(.ui-dark) .lp-card.hot { border-color: rgba(176,138,78,.55); box-shadow: 0 24px 44px -28px rgba(176,138,78,.45); }
+.app:not(.ui-dark) .lp-chip { background: #fff; border-color: #e6dbd0; color: #4d453f; }
+.app:not(.ui-dark) .lp-chip.on { background: linear-gradient(135deg, #e7c79c, #c9a06e); border-color: transparent; color: #1b1612; }
+.app:not(.ui-dark) .lp-bar, .app:not(.ui-dark) .lp-tog { color: #4d453f; }
+.app:not(.ui-dark) .lp-sw { background: #e3d8ce; }
+.app:not(.ui-dark) .lp-sw.on { background: var(--lp-gold); }
+.app:not(.ui-dark) .lp-meta, .app:not(.ui-dark) .lp-how div { color: #4d453f; }
+.app:not(.ui-dark) .lp-note { color: #7a6f66; }
+.app:not(.ui-dark) .lp-from b { color: #2e2a27; }
+.app:not(.ui-dark) .lp-slots s { background: #ece3da; }
+.app:not(.ui-dark) .lp-foot, .app:not(.ui-dark) .lp-row, .app:not(.ui-dark) .lp-ch, .app:not(.ui-dark) .lp-in { border-color: #f0e8e0; }
+.app:not(.ui-dark) .lp-row { color: #4d453f; }
+.app:not(.ui-dark) .lp-busy { background: #f3ece5; color: #7a6f66; }
+.app:not(.ui-dark) .lp-btn.ghost { border-color: #e0d3c6; color: #4d453f !important; }
+.app:not(.ui-dark) .lp-btn.light { background: #2e2a27; color: #fbf3ee !important; }
+.app:not(.ui-dark) .lp-empty { border-color: #e0d3c6; }
+.app:not(.ui-dark) .lp-empty b { color: #2e2a27; }
+.app:not(.ui-dark) .lp-panel { background: radial-gradient(420px 200px at 90% 0%, rgba(201,160,110,.18), transparent 65%), #fff; border-color: rgba(176,138,78,.4); color: #2e2a27; }
+.app:not(.ui-dark) .lp-deal { background: #fbf6f0; border-color: rgba(176,138,78,.35); }
+.app:not(.ui-dark) .lp-deal p, .app:not(.ui-dark) .lp-deal .pay-box, .app:not(.ui-dark) .lp-deal .pay-balance, .app:not(.ui-dark) .lp-deal .test-note { color: #6f655c; }
+.app:not(.ui-dark) .lp-alert { background: #fbf1e4; border-color: rgba(176,138,78,.4); color: #6b4f2a; }
+.app:not(.ui-dark) .lp-alert.ok { background: #eaf6ed; border-color: rgba(95,174,116,.4); color: #24553a; }
+.app:not(.ui-dark) .lp-contact { background: #eef8f1; border-color: rgba(95,174,116,.4); }
+.app:not(.ui-dark) .lp-contact b { color: #2f7a48; }
+.app:not(.ui-dark) .lp-contact a { color: #24553a; }
+.app:not(.ui-dark) .lp-m.them { background: #f3ece5; }
+.app:not(.ui-dark) .lp-lock { background: #f6eee4; color: #8a6b4a; }
+.app:not(.ui-dark) .lp-link { background: #f3ece5; color: #4d453f; }
+.app:not(.ui-dark) .lp-share a, .app:not(.ui-dark) .lp-share button { background: #2e2a27; color: #fbf3ee !important; }
+.app:not(.ui-dark) .lp-it.on { background: #f6eee4; outline-color: rgba(176,138,78,.4); }
+.app:not(.ui-dark) .lp-f > label, .app:not(.ui-dark) .lp-q { color: #8f8378; }
+.app:not(.ui-dark) .lp input[type="text"], .app:not(.ui-dark) .lp input[type="url"], .app:not(.ui-dark) .lp input[type="date"], .app:not(.ui-dark) .lp input[type="number"], .app:not(.ui-dark) .lp select, .app:not(.ui-dark) .lp textarea {
+  background: #fff; border-color: #e6dbd0; color: #2e2a27; }
+.app:not(.ui-dark) .lp-chips button { border-color: #e0d3c6; color: #4d453f; }
+.app:not(.ui-dark) .lp-chips button.on { background: #2e2a27; color: #fff; border-color: #2e2a27; }
+.app:not(.ui-dark) .lp-check { color: #4d453f; }
+.app:not(.ui-dark) .lp-how i { color: #a8865c; border-color: rgba(176,138,78,.5); }
+.app:not(.ui-dark) .lp-dlg > div { background: #fff; color: #2e2a27; border-color: rgba(176,138,78,.35); }
+.app:not(.ui-dark) .lp-err { color: #b3402f; }

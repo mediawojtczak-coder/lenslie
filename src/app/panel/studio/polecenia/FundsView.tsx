@@ -38,7 +38,7 @@ export default function FundsView({ balance, history }: { balance: number; histo
         <h3>Środki z poleceń</h3>
         <p>Za klientów, których poleciłeś i którzy podpisali umowę z innym fotografem z Lenslie.</p>
         <div className="lp-amt">
-          {zl(balance)} <small style={{ font: "600 13px var(--font-body),sans-serif", color: "#9bd3a7" }}>do wypłaty</small>
+          {zl(balance)} <small style={{ font: "600 13px var(--font-body),sans-serif", color: "var(--lp-pos)" }}>do wypłaty</small>
         </div>
         <div className="lp-hist">
           {history.length === 0 && <p>Na razie pusto. Polecaj klientów na zajęte terminy – za każdą podpisaną umowę dostaniesz 200 zł.</p>}
@@ -47,7 +47,7 @@ export default function FundsView({ balance, history }: { balance: number; histo
               <span>
                 {h.desc} <small style={{ color: "#8a7f75" }}>· {day(h.at)}</small>
               </span>
-              <b style={{ color: h.amount > 0 ? "#9bd3a7" : "#cfc4b9" }}>
+              <b style={{ color: h.amount > 0 ? "var(--lp-pos)" : "var(--lp-mute)" }}>
                 {h.amount > 0 ? "+" : ""}
                 {zl(h.amount)}
               </b>
