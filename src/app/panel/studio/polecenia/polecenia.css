@@ -143,3 +143,19 @@
   .lp-grid { grid-template-columns: 1fr; }
   .lp-m { max-width: 88%; }
 }
+
+/* Telefon: rodzaje wydarzeń w jednym przewijanym rzędzie, mniejsze kafelki z liczbami */
+@media (max-width: 700px) {
+  .lp-ev { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * clamp(16px, 4vw, 56px)) 12px; padding: 22px clamp(16px, 4vw, 56px) 4px; position: relative; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .lp-ev::-webkit-scrollbar { display: none; }
+  .lp-ev > span { position: absolute; top: 0; left: clamp(16px, 4vw, 56px); font-size: 10px; }
+  .lp-chip { flex: none; padding: 8px 13px; font-size: 13.5px; border-radius: 99px; scroll-snap-align: start; white-space: nowrap; }
+  .lp-chip i { font-size: 11px; margin-left: 4px; }
+  .lp-bar { gap: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .lp-hero { padding: 26px 0 18px; gap: 18px; }
+  .lp-st { padding: 12px 12px; border-radius: 14px; }
+  .lp-st b { font-size: 28px; }
+  .lp-st span { font-size: 11px; margin-top: 5px; }
+  .lp-tabs { overflow-x: auto; flex-wrap: nowrap; width: 100%; scrollbar-width: none; }
+  .lp-tabs a { flex: none; padding: 8px 12px; font-size: 13.5px; }
+}
