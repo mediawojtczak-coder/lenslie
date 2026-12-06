@@ -1,6 +1,8 @@
 import { STUDIO_EN_READY } from "@/lib/studio-kinds";
 import Link from "next/link";
 import ModeSwitch from "./ModeSwitch";
+import { studioAllowed } from "@/lib/studio";
+import { getPro } from "@/lib/leads";
 import InboxBell from "./InboxBell";
 import GlobalUploads from "./GlobalUploads";
 import InstallApp from "@/components/InstallApp";
@@ -46,6 +48,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const look = jar.get("lenslie_look")?.value === "dark" ? "dark" : "classic";
   // wersja angielska z płatnościami kartą: bez salda w zł – zamiast 20 zł na start pierwsza galeria gratis
   const card = cardMode(user.email, lang);
+  // „Zlecenia” w przełączniku – po włączeniu Poleceń (tylko polska wersja, fotograf ze Studio)
+  const leadsOn = lang !== "en" && studioAllowed(user) ? Boolean((await getPro(user.id).catch(() => null))?.enabled) : false;
   const welcomed = card ? null : await grantWelcome(user.id, user.created_at, current).catch(() => null);
   // pierwszy mail powitalny – razem z prezentem na start (raz)
   if (welcomed && user.email) await sendOnboarding(user.id, user.email, "welcome", lang).catch(() => undefined);
@@ -68,7 +72,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <img src="/icon-192.png" alt="" width={28} height={28} className="wordmark-ico" />
           Lenslie
         </Link>
-        <ModeSwitch show={lang !== "en" || STUDIO_EN_READY || isAdminEmail(user.email)} />
+        <ModeSwitch show={lang !== "en" || STUDIO_EN_READY || isAdminEmail(user.email)} leads={leadsOn} />
 
         <form className="app-search" action="/panel" role="search">
           <label htmlFor="q" className="sr-only">{t("Szukaj galerii", "Search galleries")}</label>
