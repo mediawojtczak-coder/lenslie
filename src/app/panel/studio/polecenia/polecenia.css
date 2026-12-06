@@ -146,10 +146,10 @@
 
 /* Telefon: rodzaje wydarzeń w jednym przewijanym rzędzie, mniejsze kafelki z liczbami */
 @media (max-width: 700px) {
-  .lp-ev { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * clamp(16px, 4vw, 56px)) 12px; padding: 22px clamp(16px, 4vw, 56px) 4px; position: relative; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .lp-ev { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * clamp(16px, 4vw, 56px)) 12px; padding: 22px clamp(16px, 4vw, 56px) 4px; position: relative; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .lp-ev::-webkit-scrollbar { display: none; }
   .lp-ev > span { position: absolute; top: 0; left: clamp(16px, 4vw, 56px); font-size: 10px; }
-  .lp-chip { flex: none; padding: 8px 13px; font-size: 13.5px; border-radius: 99px; scroll-snap-align: start; white-space: nowrap; }
+  .lp-chip { flex: none; padding: 8px 13px; font-size: 13.5px; border-radius: 99px; white-space: nowrap; }
   .lp-chip i { font-size: 11px; margin-left: 4px; }
   .lp-bar { gap: 12px; padding: 12px 14px; font-size: 13.5px; }
   .lp-hero { padding: 26px 0 18px; gap: 18px; }
