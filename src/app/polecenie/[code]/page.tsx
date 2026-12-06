@@ -5,7 +5,15 @@ import ClientForm from "./ClientForm";
 import "../polecenie.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Pomożemy znaleźć fotografa | Lenslie", robots: { index: false, follow: false } };
+const OG = { url: "/og-polecenie.jpg", width: 1200, height: 630, alt: "Termin zajęty? Pomożemy znaleźć fotografa – Lenslie Polecenia" };
+const DESC = "Twój fotograf ma już zlecenie? Sprawdzeni fotografowie z wolnym terminem napiszą do Ciebie sami. Za darmo, bez zakładania konta.";
+export const metadata: Metadata = {
+  title: "Pomożemy znaleźć fotografa | Lenslie",
+  description: DESC,
+  robots: { index: false, follow: false },
+  openGraph: { title: "Termin zajęty? Pomożemy znaleźć fotografa", description: DESC, images: [OG], type: "website" },
+  twitter: { card: "summary_large_image", title: "Termin zajęty? Pomożemy znaleźć fotografa", description: DESC, images: [OG.url] },
+};
 
 // Strona dla klienta z linku polecającego: termin zajęty – przekażemy zapytanie fotografom z wolnym dniem
 export default async function Polecenie({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ d?: string; w?: string; z?: string; c?: string }> }) {
