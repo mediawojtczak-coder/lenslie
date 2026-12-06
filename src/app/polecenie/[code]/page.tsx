@@ -36,7 +36,7 @@ export default async function Polecenie({ params, searchParams }: { params: Prom
           Termin jest zajęty – ale <em>pomożemy</em> znaleźć fotografa.
         </h1>
         <p className="lc-p">
-          {ref.name} {date ? `ma już zlecenie ${dateLong(date)}` : "ma już zlecenie w tym terminie"}. Przekażemy Wasze zapytanie sprawdzonym fotografom z Lenslie, którzy mają ten dzień wolny. Napisać do Was może najwyżej {LEAD_MAX_TAKERS} fotografów.
+          {ref.name} {date ? `ma już zlecenie ${dateLong(date)}` : "ma już zlecenie w tym terminie"}. Przekażemy Wasze zapytanie sprawdzonym fotografom z Lenslie, którzy mają ten dzień wolny.
         </p>
         <ClientForm
           code={code}
