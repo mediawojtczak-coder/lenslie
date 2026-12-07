@@ -5,7 +5,7 @@ import CollageEditor from "./CollageEditor";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
 import { coverFont } from "@/lib/album-cover";
-import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, MAX_SLIDE_PHOTOS, bestLayout, layoutById, slideLayout, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
+import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, MAX_SLIDE_PHOTOS, bestLayout, freeCells, layoutById, slideLayout, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
 
 type Photo = { name: string; url: string };
 type Bmp = ImageBitmap;
@@ -216,10 +216,11 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
       const keep: Slide[] = [];
       let i = 0;
       for (const s of old) {
-        const next = sel.slice(i, i + s.photos.length);
-        if (next.length !== s.photos.length || !s.photos.every((n) => next.includes(n))) break;
+        const real = s.photos.filter(Boolean); // puste ramki nie zajmują miejsca w kolejności zdjęć
+        const next = sel.slice(i, i + real.length);
+        if (next.length !== real.length || !real.every((n) => next.includes(n))) break;
         keep.push(s);
-        i += s.photos.length;
+        i += real.length;
       }
       if (i === sel.length && keep.length === old.length) return old;
       return autoBuild(sel, ratio, 0, keep);
@@ -235,21 +236,28 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
   };
 
   // slajd z nowym zestawem zdjęć – układ dobiera się sam (null = slajd do usunięcia)
-  const relayout = (x: Slide, names: string[]): Slide | null => {
+  const relayout = (x: Slide, all: string[]): Slide | null => {
+    const names = all.filter(Boolean);
     if (!names.length) return null;
     const l = bestLayout(names, ratio, x.layout);
     return l ? { layout: l.id, photos: names, text: x.text } : { ...x, photos: names };
   };
   const applySlides = (list: Slide[]) => {
     setSlides(list);
-    setSel(list.flatMap((x) => x.photos));
+    setSel(list.flatMap((x) => x.photos.filter(Boolean)));
     setAct(null);
   };
   // dodaje zdjęcie na slajd (więcej zdjęć = inny układ); jeśli było na innym slajdzie – przenosi je
   const addToSlide = (si: number, name: string): string => {
     const target = slides[si];
     if (!target || target.photos.includes(name)) return "";
-    if (target.photos.length >= MAX_SLIDE_PHOTOS) return t(`Na slajdzie mieści się najwyżej ${MAX_SLIDE_PHOTOS} zdjęć – przeciągnij zdjęcie na ramkę, żeby je podmienić.`, `A slide holds at most ${MAX_SLIDE_PHOTOS} photos – drag a photo onto a frame to replace one.`);
+    // pusta ramka na slajdzie – zdjęcie trafia do niej, bez zmiany układu
+    const empty = slideLayout(target).cells.findIndex((c) => !c.bg && !target.photos[c.p]);
+    if (empty >= 0) {
+      replace(si, empty, name);
+      return "";
+    }
+    if (target.photos.filter(Boolean).length >= MAX_SLIDE_PHOTOS) return t(`Na slajdzie mieści się najwyżej ${MAX_SLIDE_PHOTOS} zdjęć – przeciągnij zdjęcie na ramkę, żeby je podmienić.`, `A slide holds at most ${MAX_SLIDE_PHOTOS} photos – drag a photo onto a frame to replace one.`);
     const next: Slide[] = [];
     for (const x of slides) {
       if (x === target) next.push(relayout(x, [...x.photos, name])!);
@@ -261,15 +269,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
     applySlides(next);
     return "";
   };
-  // usuwa zdjęcie ze slajdu – pozostałe układają się od nowa (ostatnie zdjęcie = usunięcie slajdu)
-  const removeFromSlide = (si: number, c: number) => {
-    const x = slides[si];
-    const cell = x && slideLayout(x).cells[c];
-    if (!cell) return;
-    const name = x.photos[cell.p];
-    const r = relayout(x, x.photos.filter((p) => p !== name));
-    applySlides(slides.flatMap((y, k) => (k === si ? (r ? [r] : []) : [y])));
-  };
+
 
   // wstawia zdjęcie do ramki slajdu; jeśli było już w karuzeli – zamienia się miejscami z tym z ramki
   const replace = (si: number, c: number, n: string) => {
@@ -279,14 +279,38 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
     const pi = cell.p;
     const old = s.photos[pi];
     if (old === n) return;
-    setSlides((all) =>
-      all.map((x, k) => ({
-        ...x,
-        photos: x.photos.map((p, j) => (k === si && j === pi ? n : p === n ? old : p)),
-        crops: k === si ? { ...x.crops, [c]: { ox: 0, oy: 0, z: 1 } } : x.crops,
-      })),
-    );
-    setSel((cur) => cur.map((p) => (p === old ? n : p === n ? old : p)));
+    const next = slides.map((x, k) => ({
+      ...x,
+      photos: x.photos.map((p, j) => (k === si && j === pi ? n : p === n ? old : p)),
+      crops: k === si ? { ...x.crops, [c]: { ox: 0, oy: 0, z: 1 } } : x.crops,
+    }));
+    setSlides(next);
+    setSel(next.flatMap((x) => x.photos.filter(Boolean)));
+  };
+  // usuwa całą ramkę ze slajdu (razem ze zdjęciem); reszta zostaje na miejscu
+  const dropCell = (si: number, c: number) => {
+    const x = slides[si];
+    if (!x) return;
+    const cells = freeCells(x, opts);
+    const cell = cells[c];
+    if (!cell) return;
+    const rest = cells.filter((_, k) => k !== c);
+    const shift = <T,>(m?: Record<number, T>) => (m ? Object.fromEntries(Object.entries(m).flatMap(([k, v]) => (Number(k) === c ? [] : [[Number(k) > c ? Number(k) - 1 : Number(k), v]]))) : m);
+    const photos = x.photos.map((p, j) => (j === cell.p ? "" : p));
+    const keep = rest.some((y) => !y.bg);
+    const next = slides.flatMap((y, k) => (k !== si ? [y] : keep ? [{ ...x, cells: rest, photos, pos: undefined, crops: shift(x.crops), bw: shift(x.bw) }] : []));
+    setSlides(next);
+    setSel(next.flatMap((y) => y.photos.filter(Boolean)));
+    if (!keep) setEditing(null);
+  };
+  // usuwa zdjęcie z ramki – ramka zostaje pusta (można wstawić inne)
+  const emptyCell = (si: number, c: number) => {
+    const x = slides[si];
+    const cell = x && slideLayout(x).cells[c];
+    if (!cell || !x.photos[cell.p]) return;
+    const next = slides.map((y, k) => (k === si ? { ...y, photos: y.photos.map((p, j) => (j === cell.p ? "" : p)), crops: { ...y.crops, [c]: { ox: 0, oy: 0, z: 1 } } } : y));
+    setSlides(next);
+    setSel(next.flatMap((y) => y.photos.filter(Boolean)));
   };
 
   const toggle = (n: string) => {
@@ -348,7 +372,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
     const layout = layoutById(s.layout);
     const wide = layout.wide ?? 1;
     const big = document.createElement("canvas");
-    drawSlide(big, SLIDE_W * wide, SLIDE_H, { ...s, text: s.text ?? defText }, opts, bmps as never, font);
+    drawSlide(big, SLIDE_W * wide, SLIDE_H, { ...s, text: s.text ?? defText }, opts, bmps as never, font, true);
     const parts: Blob[] = [];
     for (let k = 0; k < wide; k++) {
       const c = document.createElement("canvas");
@@ -598,10 +622,8 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
           poolLabel={poolSel ? `♥ ${poolSel.name || t("Wybór klienta", "Client selection")}` : t("Wszystkie zdjęcia", "All photos")}
           onReplace={(c, name) => replace(editing, c, name)}
           onAdd={(name) => addToSlide(editing, name)}
-          onRemove={(c) => {
-            if (slides[editing].photos.length <= 1) setEditing(null);
-            removeFromSlide(editing, c);
-          }}
+          onRemove={(c) => dropCell(editing, c)}
+          onEmpty={(c) => emptyCell(editing, c)}
           nav={{
             index: editing,
             total: slides.length,

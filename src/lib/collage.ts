@@ -169,7 +169,8 @@ export function initials(title: string) {
 }
 
 // Rysuje cały slajd (przy panoramie – podwójną szerokość)
-export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide: Slide, opts: Opts, imgs: Map<string, Img>, font: string) {
+// skipEmpty: przy pobieraniu puste ramki (bez zdjęcia) nie są rysowane
+export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide: Slide, opts: Opts, imgs: Map<string, Img>, font: string, skipEmpty = false) {
   const layout = slideLayout(slide);
   canvas.width = W;
   canvas.height = H;
@@ -181,11 +182,27 @@ export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide
   layout.cells.forEach((cell, i) => {
     const name = slide.photos[cell.p];
     const img = name ? imgs.get(name) : undefined;
+    if (skipEmpty && !name) return;
     const r = cellRect(layout, cell, slide, opts, W, H);
     if (cell.frame) {
       const f = cell.frame * s;
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(r.x - f, r.y - f, r.w + 2 * f, r.h + 2 * f);
+    }
+    if (!img && slide.photos.length && !name && !cell.bg) {
+      // pusta ramka (zdjęcie usunięte) – jasne pole z krzyżykiem do podmiany
+      ctx.fillStyle = opts.bg === "#111111" ? "#2a2623" : "#e8e1d8";
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = opts.bg === "#111111" ? "#5a514a" : "#b9ab9b";
+      ctx.lineWidth = Math.max(2, 3 * s);
+      const c = Math.min(r.w, r.h) * 0.12;
+      ctx.beginPath();
+      ctx.moveTo(r.x + r.w / 2 - c, r.y + r.h / 2);
+      ctx.lineTo(r.x + r.w / 2 + c, r.y + r.h / 2);
+      ctx.moveTo(r.x + r.w / 2, r.y + r.h / 2 - c);
+      ctx.lineTo(r.x + r.w / 2, r.y + r.h / 2 + c);
+      ctx.stroke();
+      return;
     }
     if (!img) {
       // podgląd bez zdjęć: odcienie Lenslie

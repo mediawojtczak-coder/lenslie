@@ -29,6 +29,7 @@ export default function CollageEditor({
   onReplace,
   onAdd,
   onRemove,
+  onEmpty,
 }: {
   slide: Slide;
   opts: Opts;
@@ -44,7 +45,8 @@ export default function CollageEditor({
   onReplace: (cell: number, name: string) => void;
   // dodanie / usunięcie zdjęcia – układ slajdu dobiera się od nowa
   onAdd: (name: string) => string;
-  onRemove: (cell: number) => void;
+  onRemove: (cell: number) => void; // usuwa całą ramkę
+  onEmpty: (cell: number) => void; // usuwa zdjęcie z ramki (ramka zostaje pusta)
 }) {
   const [note, setNote] = useState("");
   const lang = useLang();
@@ -194,6 +196,17 @@ export default function CollageEditor({
     setSel(cell);
   }
   const [shown, setShown] = useState(120);
+  // nowa pusta ramka (pion 2:3) na środku slajdu
+  function addEmpty() {
+    remember();
+    const ed = editable(cur.current);
+    const h = 0.42;
+    const w = (h * H * (2 / 3)) / W;
+    const photos = [...ed.photos, ""];
+    const cell: Cell = { x: 0.5 - w / 2, y: 0.5 - h / 2, w, h, p: photos.length - 1 };
+    onChange({ ...ed, photos, cells: [...ed.cells!, cell] });
+    setSel(ed.cells!.length);
+  }
   function add(name: string) {
     if (slide.photos.includes(name)) return;
     remember();
@@ -407,6 +420,21 @@ export default function CollageEditor({
           <button type="button" disabled={!s || s.bg} onClick={() => reorder(false)}>
             {t("Pod spód", "Send to back")}
           </button>
+          <button type="button" onClick={addEmpty} title={t("Nowa pusta ramka na slajdzie – przeciągnij do niej zdjęcie", "A new empty frame on the slide – drag a photo into it")}>
+            + {t("Pusta ramka", "Empty frame")}
+          </button>
+          <button
+            type="button"
+            disabled={!s || s.bg || !slide.photos[s.p]}
+            onClick={() => {
+              if (sel === null) return;
+              remember();
+              onEmpty(sel);
+            }}
+            title={t("Zdjęcie znika, a ramka zostaje pusta", "The photo goes, the frame stays empty")}
+          >
+            {t("Usuń zdjęcie z ramki", "Remove photo from frame")}
+          </button>
           <button
             type="button"
             disabled={!s || s.bg}
@@ -417,7 +445,7 @@ export default function CollageEditor({
               setSel(null);
             }}
           >
-            {t("Usuń zdjęcie", "Remove photo")}
+            {t("Usuń ramkę", "Delete frame")}
           </button>
           <label className="spe-zoom">
             <input
