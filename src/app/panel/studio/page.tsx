@@ -48,7 +48,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const { user } = await getUser();
   if (!user || !studioAllowed(user)) notFound();
   const { tab, m, klient, opinia } = await searchParams;
-  const [clients, settings] = await Promise.all([listClientSummaries(user.id), getSettings(user.id)]);
+  const [clients, settings, leadsPromo] = await Promise.all([listClientSummaries(user.id), getSettings(user.id), showLeadsPromo(user.id).catch(() => false)]);
   const L = await studioLangFor(user.email);
   const t = studioT(L);
   const en = L === "en";
@@ -174,7 +174,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
         <SideLogout />
       </aside>
       <main className="app-main">
-        {!en && clientsTab && (await showLeadsPromo(user.id).catch(() => false)) && <LeadsPromo />}
+        {!en && clientsTab && leadsPromo && <LeadsPromo />}
         <div className="app-head">
           <h1>{settingsTab ? t("Twoje dane i umowy", "Your details & contracts") : calTab ? t("Kalendarz zleceń", "Job calendar") : vouchersTab ? t("Bony podarunkowe", "Gift vouchers") : invoicesTab ? "Faktury" : tasksTab ? t("Zadania", "Tasks") : teamTab ? t("Ekipa", "Crew") : deliveryTab ? t("Do wydania", "To deliver") : disksTab ? t("Dyski", "Disks") : "Lenslie Studio"}</h1>
         </div>

@@ -44,12 +44,18 @@ export default async function PanelLayout({ children }: { children: React.ReactN
 
   const initial = (user.email ?? "?").charAt(0).toUpperCase();
   // nowe konto: 20 zł na start (raz; przy pierwszym wejściu do panelu, czyli po potwierdzeniu e-maila)
-  const [current, lang, jar] = await Promise.all([getWallet(user.id).catch(() => ({ balance: 0, history: [] })), getLang(), cookies()]);
+  // Polecenia (przełącznik „Zlecenia”) czytamy równolegle z saldem – bez dodatkowego czekania
+  const [current, lang, jar, leadsPro] = await Promise.all([
+    getWallet(user.id).catch(() => ({ balance: 0, history: [] })),
+    getLang(),
+    cookies(),
+    studioAllowed(user) ? getPro(user.id).catch(() => null) : Promise.resolve(null),
+  ]);
   const look = jar.get("lenslie_look")?.value === "dark" ? "dark" : "classic";
   // wersja angielska z płatnościami kartą: bez salda w zł – zamiast 20 zł na start pierwsza galeria gratis
   const card = cardMode(user.email, lang);
   // „Zlecenia” w przełączniku – po włączeniu Poleceń (tylko polska wersja, fotograf ze Studio)
-  const leadsOn = lang !== "en" && studioAllowed(user) ? Boolean((await getPro(user.id).catch(() => null))?.enabled) : false;
+  const leadsOn = lang !== "en" && Boolean(leadsPro?.enabled);
   const welcomed = card ? null : await grantWelcome(user.id, user.created_at, current).catch(() => null);
   // pierwszy mail powitalny – razem z prezentem na start (raz)
   if (welcomed && user.email) await sendOnboarding(user.id, user.email, "welcome", lang).catch(() => undefined);

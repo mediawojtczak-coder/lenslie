@@ -45,13 +45,9 @@ export async function announceRecipients() {
     const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
     for (const u of data?.users ?? []) if (u.email && STUDIO_BETA.includes(u.email.toLowerCase())) list.set(u.id, u.email);
   }
-  const out: { uid: string; email: string }[] = [];
-  for (const [uid, email] of list) {
-    if (isAdminEmail(email) || sent.uids.includes(uid)) continue;
-    if ((await getPro(uid))?.enabled) continue;
-    out.push({ uid, email });
-  }
-  return out;
+  const cand = [...list].filter(([uid, email]) => !isAdminEmail(email) && !sent.uids.includes(uid));
+  const pros = await Promise.all(cand.map(([uid]) => getPro(uid).catch(() => null)));
+  return cand.filter((_, i) => !pros[i]?.enabled).map(([uid, email]) => ({ uid, email }));
 }
 
 function mailHtml() {

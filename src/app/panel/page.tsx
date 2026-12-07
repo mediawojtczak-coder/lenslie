@@ -86,9 +86,11 @@ export default async function Panel({
   const { supabase, user: me } = await getUser();
   const showLr = lrAllowed(me?.email);
   const showAlbum = albumAllowed(me?.email);
-  const [proSub, { data }] = await Promise.all([
+  const [proSub, { data }, leadsPromo] = await Promise.all([
     me ? getProSub(me.id).catch(() => null) : Promise.resolve(null),
     supabase.from("galleries").select("id, title, created_at").order("created_at", { ascending: false }),
+    // baner „Nowość: Polecenia” – sprawdzany równolegle z listą galerii
+    !q.trim() && me && lang !== "en" && studioAllowed(me) ? showLeadsPromo(me.id).catch(() => false) : Promise.resolve(false),
   ]);
   const proOn = proActive(proSub);
   const rows = (data ?? []) as GalleryRow[];
@@ -229,7 +231,7 @@ export default async function Panel({
           <GiftNotice key={n.at} id={n.at} title={n.title} text={n.text} lang={lang === "en" ? "en" : "pl"} />
         ))}
         {studioPromoLeft > 0 && <StudioPromo left={studioPromoLeft} lang={lang === "en" ? "en" : "pl"} />}
-        {!query && me && lang !== "en" && studioAllowed(me) && (await showLeadsPromo(me.id).catch(() => false)) && <LeadsPromo />}
+        {leadsPromo && <LeadsPromo />}
         {!query && me && !studioPromoLeft && (await getUserPush(me.id).then((p) => !p.nudged && p.subs.length === 0).catch(() => false)) && <PushNudge lang={lang === "en" ? "en" : "pl"} />}
         {!query && me && (me.user_metadata as { marketing?: unknown } | undefined)?.marketing === undefined && <NewsAsk lang={lang === "en" ? "en" : "pl"} />}
         {query && (

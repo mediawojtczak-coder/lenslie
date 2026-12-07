@@ -55,8 +55,9 @@ export default async function Polecenia({ searchParams }: { searchParams: Promis
   // licznik nieprzeczytanych wiadomości (zakładka „Rozmowy”)
   const convs: ConvItem[] = [];
   if (pro?.enabled && (v === "rozmowy" || v === "zlecenia")) {
-    for (const s of mine.slice(0, 40)) {
-      const [l, c] = await Promise.all([getLead(s.id), getChat(s.id, user.id)]);
+    // wszystkie rozmowy wczytujemy równolegle (nie jedna po drugiej)
+    const loaded = await Promise.all(mine.slice(0, 40).map((s) => Promise.all([getLead(s.id), getChat(s.id, user.id)])));
+    for (const [l, c] of loaded) {
       if (!l) continue;
       const t = l.takers.find((x) => x.uid === user.id);
       const last = c.msgs[c.msgs.length - 1];
