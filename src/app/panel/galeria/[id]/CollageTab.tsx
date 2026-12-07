@@ -134,11 +134,19 @@ function SlideCanvas({
 }
 
 // Podgląd wszystkich układów, zanim fotograf wybierze zdjęcia
-function Showcase({ opts, font, lang }: { opts: Opts; font: string; lang: string }) {
+function Showcase({ opts, font, lang, onPick }: { opts: Opts; font: string; lang: string; onPick: (id: string) => void }) {
   return (
     <div className="ig-show">
       {LAYOUTS.map((l) => (
-        <figure key={l.id} className={l.wide ? "wide" : ""}>
+        <figure
+          key={l.id}
+          className={l.wide ? "wide ig-show-pick" : "ig-show-pick"}
+          role="button"
+          tabIndex={0}
+          title={lang === "en" ? "Click to start a slide with this layout" : "Kliknij, żeby zacząć slajd w tym układzie"}
+          onClick={() => onPick(l.id)}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(l.id))}
+        >
           <canvas
             ref={(c) => {
               if (c) drawSlide(c, 200 * (l.wide ?? 1), 250, { layout: l.id, photos: [], text: "J | M" }, opts, new Map(), font);
@@ -464,7 +472,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
           <button type="button" className="btn btn-ghost btn-small" disabled={sel.length < 2} onClick={rebuild}>
             {t("Ułóż inaczej", "Shuffle layouts")}
           </button>
-          {sel.length > 0 && (
+          {(sel.length > 0 || slides.length > 0) && (
             <button
               type="button"
               className="link-quiet st-text"
@@ -481,15 +489,24 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
         {err && <p className="st-err">{err}</p>}
       </section>
 
-      {sel.length === 0 && (
-        <section className="settings-card ig-empty">
-          <h3>{t("22 układy – generator dobiera je sam", "22 layouts – picked for you automatically")}</h3>
-          <p className="hint-inline">{t("Zaznacz zdjęcia poniżej. Pionowe i poziome trafią do pasujących ramek.", "Select photos below. Portraits and landscapes go into matching frames.")}</p>
-          <Showcase opts={opts} font={font} lang={lang} />
+          </p>
+          <Showcase
+            opts={opts}
+            font={font}
+            lang={lang}
+            onPick={(lid) => {
+              // nowy slajd w wybranym układzie – puste ramki do przeciągnięcia zdjęć, od razu w edytorze
+              const l = layoutById(lid);
+              const next = [...slides, { layout: l.id, photos: Array.from({ length: l.n }, () => "") }];
+              setSlides(next);
+              setAct(null);
+              setEditing(next.length - 1);
+            }}
+          />
         </section>
       )}
 
-      {sel.length > 0 && (
+      {slides.length > 0 && (
         <section className="ig-strip" aria-label={t("Karuzela", "Carousel")}>
           {!ready && <p className="hint-inline">{t(`Wczytuję zdjęcia… ${loadedCount}/${sel.length}`, `Loading photos… ${loadedCount}/${sel.length}`)}</p>}
           {ready && failed.size > 0 && sel.some((n) => failed.has(n)) && <p className="st-err">{t("Części zdjęć nie udało się wczytać. Odśwież stronę.", "Some photos could not be loaded. Refresh the page.")}</p>}
@@ -581,6 +598,15 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
             })}
         </section>
       )}
+
+      {(
+        <section className="settings-card ig-empty">
+          <h3>{slides.length ? t("Dodaj slajd w wybranym układzie", "Add a slide in a chosen layout") : t("22 układy – generator dobiera je sam", "22 layouts – picked for you automatically")}</h3>
+          <p className="hint-inline">
+            {t(
+              "Zaznacz zdjęcia poniżej – pionowe i poziome trafią do pasujących ramek. Albo kliknij układ, a otworzy się pusty slajd: przeciągnij zdjęcia w ramki.",
+              "Select photos below – portraits and landscapes go into matching frames. Or click a layout to open an empty slide and drag photos into its frames.",
+            )}
 
       {act && actCell && actSlide && (
         <div className="ig-tools" role="status">

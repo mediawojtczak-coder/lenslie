@@ -4968,3 +4968,7 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ce-main .ce-stage { min-width: 0; }
 .spe-thumbs .spe-more { grid-column: 1 / -1; padding: 8px; border-radius: 8px; border: 1px solid #4a433e; background: none; color: #f3eee9; cursor: pointer; font: inherit; font-size: .8rem; }
 @media (max-width: 900px) { .ce-main { flex-direction: column-reverse; } }
+.ig-show-pick { cursor: pointer; border-radius: 6px; transition: transform .15s; }
+.ig-show-pick:hover { transform: translateY(-2px); }
+.ig-show-pick:hover canvas { outline: 2px solid #c9a87c; outline-offset: 2px; }
+.ig-show-pick:focus-visible { outline: 2px solid #c9a87c; outline-offset: 4px; }
