@@ -23,6 +23,12 @@ export default function CollageEditor({
   onChange,
   onClose,
   nav,
+  pool,
+  used,
+  poolLabel,
+  onReplace,
+  onAdd,
+  onRemove,
 }: {
   slide: Slide;
   opts: Opts;
@@ -31,7 +37,16 @@ export default function CollageEditor({
   onChange: (s: Slide) => void;
   onClose: () => void;
   nav: { index: number; total: number; onPrev?: () => void; onNext?: () => void };
+  // zdjęcia do podmiany (panel po lewej): kliknięcie wstawia do zaznaczonej ramki, przeciągnięcie – do dowolnej
+  pool: { name: string; url: string }[];
+  used: string[];
+  poolLabel: string;
+  onReplace: (cell: number, name: string) => void;
+  // dodanie / usunięcie zdjęcia – układ slajdu dobiera się od nowa
+  onAdd: (name: string) => string;
+  onRemove: (cell: number) => void;
 }) {
+  const [note, setNote] = useState("");
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const base = layoutById(slide.layout);
@@ -158,6 +173,33 @@ export default function CollageEditor({
       if (x >= c.x + c.w * 0.2 && x <= c.x + c.w * 0.8 && y >= c.y + c.h * 0.2 && y <= c.y + c.h * 0.8) best = k;
     });
     return best;
+  }
+
+  // ramka pod kursorem (ta na wierzchu), do upuszczenia miniatury
+  function cellUnder(clientX: number, clientY: number): number | null {
+    const el = box.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = (clientX - r.left) / r.width;
+    const y = (clientY - r.top) / r.height;
+    let best: number | null = null;
+    cells.forEach((c, k) => {
+      if (!c.bg && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) best = k;
+    });
+    return best;
+  }
+  function put(cell: number, name: string) {
+    remember();
+    onReplace(cell, name);
+    setSel(cell);
+  }
+  const [shown, setShown] = useState(120);
+  function add(name: string) {
+    if (slide.photos.includes(name)) return;
+    remember();
+    const msg = onAdd(name);
+    setNote(msg);
+    setSel(null);
   }
 
   function start(i: number, e: RPointerEvent<HTMLElement>) {
@@ -365,6 +407,18 @@ export default function CollageEditor({
           <button type="button" disabled={!s || s.bg} onClick={() => reorder(false)}>
             {t("Pod spód", "Send to back")}
           </button>
+          <button
+            type="button"
+            disabled={!s || s.bg}
+            onClick={() => {
+              if (sel === null) return;
+              remember();
+              onRemove(sel);
+              setSel(null);
+            }}
+          >
+            {t("Usuń zdjęcie", "Remove photo")}
+          </button>
           <label className="spe-zoom">
             <input
               type="checkbox"
@@ -394,10 +448,71 @@ export default function CollageEditor({
           {t("Gotowe", "Done")}
         </button>
       </div>
+      <div className="ce-main">
+      <aside className="spe-photos">
+        <p className="spe-photos-hint">
+          <b>{poolLabel}</b>
+          <br />
+          {t(
+            "Przeciągnij zdjęcie na ramkę, żeby je podmienić, albo na wolne miejsce, żeby je dodać (układ dopasuje się sam). Kliknięcie wstawia do zaznaczonej ramki, a bez zaznaczenia – dodaje.",
+            "Drag a photo onto a frame to replace it, or onto empty space to add it (the layout adapts). A click puts it in the selected frame, or adds it if nothing is selected.",
+          )}
+        </p>
+        <div className="spe-thumbs">
+          {pool.slice(0, shown).map((p) => (
+            <button
+              key={p.name}
+              type="button"
+              className={slide.photos.includes(p.name) ? "spe-thumb here" : used.includes(p.name) ? "spe-thumb used" : "spe-thumb free"}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData("text/x-lenslie-photo", p.name);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onClick={() => {
+                if (sel !== null && !cells[sel]?.bg) put(sel, p.name);
+                else add(p.name);
+              }}
+              title={sel === null ? t("Kliknij, żeby dodać zdjęcie na slajd (układ dopasuje się sam)", "Click to add the photo to the slide (the layout adapts)") : t("Kliknij, żeby wstawić do zaznaczonej ramki", "Click to put it in the selected frame")}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt="" loading="lazy" draggable={false} />
+            </button>
+          ))}
+          {shown < pool.length && (
+            <button type="button" className="spe-more" onClick={() => setShown((n) => n + 200)}>
+              {t("Więcej", "More")} ({pool.length - shown})
+            </button>
+          )}
+        </div>
+      </aside>
       <div className="ce-stage" onPointerDown={() => setSel(null)}>
         <div className="ce-wrap" style={{ width: shownW, aspectRatio: `${W} / ${H}` }}>
           <canvas ref={canvas} className="ce-canvas" />
-          <div ref={box} className="ce-hits" onPointerMove={onMove} onPointerUp={end} onPointerCancel={end}>
+          <div
+            ref={box}
+            className="ce-hits"
+            onPointerMove={onMove}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes("text/x-lenslie-photo")) return;
+              e.preventDefault();
+              const k = cellUnder(e.clientX, e.clientY);
+              if (k !== dropOn) setDropOn(k);
+            }}
+            onDragLeave={() => setDropOn(null)}
+            onDrop={(e) => {
+              const name = e.dataTransfer.getData("text/x-lenslie-photo");
+              const k = cellUnder(e.clientX, e.clientY);
+              setDropOn(null);
+              if (!name) return;
+              e.preventDefault();
+              // na ramkę – podmiana; na wolne miejsce – dodanie zdjęcia (nowy układ)
+              if (k === null) add(name);
+              else put(k, name);
+            }}
+          >
             {cells.map((c, i) =>
               c.bg ? null : (
                 <div
@@ -422,6 +537,8 @@ export default function CollageEditor({
           </div>
         </div>
       </div>
+      </div>
+      {note && <p className="spe-help" style={{ color: "#e3b5a8" }}>{note}</p>}
       <p className="spe-help">
         {t(
           "Kliknij zdjęcie, żeby je zaznaczyć. Przeciągnij, aby je przesunąć (przyciąga się do krawędzi i środka), albo upuść na środek innego zdjęcia, żeby zamienić je miejscami. Narożniki zmieniają rozmiar – z Shift zachowują proporcje. Kadr przesuniesz przyciskiem „Przesuń kadr” albo z Alt. Cmd+Z cofa.",

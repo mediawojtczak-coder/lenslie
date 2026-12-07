@@ -5,7 +5,7 @@ import CollageEditor from "./CollageEditor";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
 import { coverFont } from "@/lib/album-cover";
-import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, layoutById, slideLayout, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
+import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, MAX_SLIDE_PHOTOS, bestLayout, layoutById, slideLayout, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
 
 type Photo = { name: string; url: string };
 type Bmp = ImageBitmap;
@@ -46,6 +46,7 @@ function SlideCanvas({
   active,
   onPick,
   onPan,
+  onDropPhoto,
   label,
 }: {
   slide: Slide;
@@ -55,8 +56,10 @@ function SlideCanvas({
   active: number | null;
   onPick: (cell: number) => void;
   onPan: (cell: number, dx: number, dy: number) => void;
+  onDropPhoto?: (cell: number, name: string) => void;
   label: string;
 }) {
+  const [over, setOver] = useState<number | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = slideLayout(slide);
   const wide = layout.wide ?? 1;
@@ -65,14 +68,15 @@ function SlideCanvas({
   useEffect(() => {
     if (!ref.current) return;
     drawSlide(ref.current, W * 2, H * 2, slide, opts, bmps as never, font);
-    if (active !== null && layout.cells[active]) {
+    for (const [k, color] of [[active, "#c9a87c"], [over, "#e0567a"]] as const) {
+      if (k === null || !layout.cells[k]) continue;
       const ctx = ref.current.getContext("2d")!;
-      const r = cellRect(layout, layout.cells[active], slide, opts, W * 2, H * 2);
-      ctx.strokeStyle = "#c9a87c";
+      const r = cellRect(layout, layout.cells[k], slide, opts, W * 2, H * 2);
+      ctx.strokeStyle = color;
       ctx.lineWidth = 6;
       ctx.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
     }
-  }, [slide, opts, bmps, font, active, layout, W]);
+  }, [slide, opts, bmps, font, active, over, layout, W]);
 
   const drag = useRef<{ cell: number; x: number; y: number; moved: boolean } | null>(null);
   const pt = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -85,6 +89,23 @@ function SlideCanvas({
       className="ig-canvas"
       style={{ aspectRatio: `${4 * wide} / 5` }}
       aria-label={label}
+      onDragOver={(e) => {
+        if (!onDropPhoto || !e.dataTransfer.types.includes("text/x-lenslie-photo")) return;
+        e.preventDefault();
+        const b = e.currentTarget.getBoundingClientRect();
+        const c = cellAt(slide, opts, W * 2, H * 2, ((e.clientX - b.left) / b.width) * W * 2, ((e.clientY - b.top) / b.height) * H * 2);
+        setOver(c >= 0 ? c : null);
+      }}
+      onDragLeave={() => setOver(null)}
+      onDrop={(e) => {
+        const name = e.dataTransfer.getData("text/x-lenslie-photo");
+        setOver(null);
+        if (!onDropPhoto || !name) return;
+        e.preventDefault();
+        const b = e.currentTarget.getBoundingClientRect();
+        const c = cellAt(slide, opts, W * 2, H * 2, ((e.clientX - b.left) / b.width) * W * 2, ((e.clientY - b.top) / b.height) * H * 2);
+        onDropPhoto(c, name);
+      }}
       onPointerDown={(e) => {
         const p = pt(e);
         const c = cellAt(slide, opts, W * 2, H * 2, p.x, p.y);
@@ -213,23 +234,64 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
     setSlides(autoBuild(sel, ratio, s));
   };
 
+  // slajd z nowym zestawem zdjęć – układ dobiera się sam (null = slajd do usunięcia)
+  const relayout = (x: Slide, names: string[]): Slide | null => {
+    if (!names.length) return null;
+    const l = bestLayout(names, ratio, x.layout);
+    return l ? { layout: l.id, photos: names, text: x.text } : { ...x, photos: names };
+  };
+  const applySlides = (list: Slide[]) => {
+    setSlides(list);
+    setSel(list.flatMap((x) => x.photos));
+    setAct(null);
+  };
+  // dodaje zdjęcie na slajd (więcej zdjęć = inny układ); jeśli było na innym slajdzie – przenosi je
+  const addToSlide = (si: number, name: string): string => {
+    const target = slides[si];
+    if (!target || target.photos.includes(name)) return "";
+    if (target.photos.length >= MAX_SLIDE_PHOTOS) return t(`Na slajdzie mieści się najwyżej ${MAX_SLIDE_PHOTOS} zdjęć – przeciągnij zdjęcie na ramkę, żeby je podmienić.`, `A slide holds at most ${MAX_SLIDE_PHOTOS} photos – drag a photo onto a frame to replace one.`);
+    const next: Slide[] = [];
+    for (const x of slides) {
+      if (x === target) next.push(relayout(x, [...x.photos, name])!);
+      else if (x.photos.includes(name)) {
+        const r = relayout(x, x.photos.filter((p) => p !== name));
+        if (r) next.push(r);
+      } else next.push(x);
+    }
+    applySlides(next);
+    return "";
+  };
+  // usuwa zdjęcie ze slajdu – pozostałe układają się od nowa (ostatnie zdjęcie = usunięcie slajdu)
+  const removeFromSlide = (si: number, c: number) => {
+    const x = slides[si];
+    const cell = x && slideLayout(x).cells[c];
+    if (!cell) return;
+    const name = x.photos[cell.p];
+    const r = relayout(x, x.photos.filter((p) => p !== name));
+    applySlides(slides.flatMap((y, k) => (k === si ? (r ? [r] : []) : [y])));
+  };
+
+  // wstawia zdjęcie do ramki slajdu; jeśli było już w karuzeli – zamienia się miejscami z tym z ramki
+  const replace = (si: number, c: number, n: string) => {
+    const s = slides[si];
+    const cell = s && slideLayout(s).cells[c];
+    if (!cell) return;
+    const pi = cell.p;
+    const old = s.photos[pi];
+    if (old === n) return;
+    setSlides((all) =>
+      all.map((x, k) => ({
+        ...x,
+        photos: x.photos.map((p, j) => (k === si && j === pi ? n : p === n ? old : p)),
+        crops: k === si ? { ...x.crops, [c]: { ox: 0, oy: 0, z: 1 } } : x.crops,
+      })),
+    );
+    setSel((cur) => cur.map((p) => (p === old ? n : p === n ? old : p)));
+  };
+
   const toggle = (n: string) => {
     if (act) {
-      // zamiana zdjęcia w wybranej ramce
-      const s = slides[act.s];
-      const layout = slideLayout(s);
-      const pi = layout.cells[act.c].p;
-      const old = s.photos[pi];
-      if (old === n) return;
-      setSlides((all) =>
-        all.map((x, k) => ({
-          ...x,
-          photos: x.photos.map((p, j) => (k === act.s && j === pi ? n : p === n ? old : p)),
-          crops: k === act.s ? { ...x.crops, [act.c]: { ox: 0, oy: 0, z: 1 } } : x.crops,
-        })),
-      );
-      // zdjęcie było już w karuzeli – zamienia się miejscami
-      setSel((cur) => cur.map((p) => (p === old ? n : p === n ? old : p)));
+      replace(act.s, act.c, n);
       return;
     }
     setSel((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
@@ -432,6 +494,14 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
                     active={act?.s === i ? act.c : null}
                     onPick={(c) => setAct(act?.s === i && act.c === c ? null : { s: i, c })}
                     onPan={(c, dx, dy) => pan(i, c, dx, dy)}
+                    onDropPhoto={(c, name) => {
+                      // na ramkę – podmiana; na wolne miejsce – dodanie zdjęcia na slajd (układ dobierze się sam)
+                      if (c >= 0) replace(i, c, name);
+                      else {
+                        const msg = addToSlide(i, name);
+                        if (msg) setErr(msg);
+                      }
+                    }}
                     label={`${t("Slajd", "Slide")} ${first}`}
                   />
                   <div className="ig-slide-bar">
@@ -523,6 +593,15 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
           font={font}
           onChange={(next) => patch(editing, () => next)}
           onClose={() => setEditing(null)}
+          pool={poolPhotos}
+          used={sel}
+          poolLabel={poolSel ? `♥ ${poolSel.name || t("Wybór klienta", "Client selection")}` : t("Wszystkie zdjęcia", "All photos")}
+          onReplace={(c, name) => replace(editing, c, name)}
+          onAdd={(name) => addToSlide(editing, name)}
+          onRemove={(c) => {
+            if (slides[editing].photos.length <= 1) setEditing(null);
+            removeFromSlide(editing, c);
+          }}
           nav={{
             index: editing,
             total: slides.length,
@@ -563,7 +642,19 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
           {poolPhotos.slice(0, shown).map((p) => {
             const k = sel.indexOf(p.name);
             return (
-              <button key={p.name} type="button" className={k >= 0 ? "ig-ph on" : "ig-ph"} onClick={() => toggle(p.name)} aria-pressed={k >= 0}>
+              <button
+                key={p.name}
+                type="button"
+                className={k >= 0 ? "ig-ph on" : "ig-ph"}
+                onClick={() => toggle(p.name)}
+                aria-pressed={k >= 0}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/x-lenslie-photo", p.name);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                title={t("Kliknij, żeby dodać – albo przeciągnij na ramkę slajdu, żeby podmienić", "Click to add – or drag onto a slide frame to replace")}
+              >
                 <img src={p.url} alt="" loading="lazy" draggable={false} />
                 {k >= 0 && <span className="ig-num">{k + 1}</span>}
               </button>

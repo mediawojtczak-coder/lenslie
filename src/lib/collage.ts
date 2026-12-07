@@ -233,6 +233,27 @@ export function cellAt(slide: Slide, opts: Opts, W: number, H: number, px: numbe
   return -1;
 }
 
+// Najlepszy gotowy układ dla dokładnie tych zdjęć (dodanie / usunięcie zdjęcia na slajdzie)
+export const MAX_SLIDE_PHOTOS = Math.max(...LAYOUTS.map((l) => l.n));
+export function bestLayout(names: string[], ratio: (n: string) => number, avoid?: string): Layout | null {
+  let best: { l: Layout; score: number } | null = null;
+  for (const l of LAYOUTS) {
+    if (l.n !== names.length || l.wide) continue;
+    const cells = l.cells.filter((c) => !c.bg);
+    const fits = cells.map((c) => {
+      const ca = (c.w * SLIDE_W) / (c.h * SLIDE_H);
+      const pa = ratio(names[c.p]) || 0.8;
+      return Math.min(ca, pa) / Math.max(ca, pa);
+    });
+    const fit = fits.reduce((a, b) => a + b, 0) / (fits.length || 1);
+    let score = Math.pow(fit, 3) * Math.pow(Math.min(...fits, 1), 1.5) * (l.weight ?? 1);
+    if (l.text !== undefined) score -= 0.3;
+    if (l.id === avoid) score -= 0.05;
+    if (!best || score > best.score) best = { l, score };
+  }
+  return best?.l ?? null;
+}
+
 // Automatyczne układanie: dobiera układy do kolejnych zdjęć (pion/poziom) i dba o różnorodność
 export function autoBuild(names: string[], ratio: (n: string) => number, seed = 0, start: Slide[] = []): Slide[] {
   let rnd = seed * 9301 + 49297;
