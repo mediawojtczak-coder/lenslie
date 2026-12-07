@@ -16,6 +16,12 @@ import {
   cancelReservation,
 } from "@/lib/bookings";
 import { mailCancelledByOwner } from "@/lib/bookings-mail";
+import { randomBytes } from "crypto";
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { r2, BUCKET } from "@/lib/r2";
+
+const COVER_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 export const runtime = "nodejs";
 
@@ -85,7 +91,33 @@ export async function POST(req: Request) {
       await mailCancelledByOwner(e, slot, r, brand?.studioName ?? null);
       return NextResponse.json({ ok: true });
     }
+    // zdjęcie okładki (miniaturka): link do wysłania pliku → zapis → usunięcie
+    case "cover-url": {
+      const ext = COVER_TYPES[String(body.type)];
+      if (!ext) return NextResponse.json({ error: await E("Zdjęcie musi być plikiem JPG, PNG lub WebP.") }, { status: 400 });
+      if (!Number(body.size) || Number(body.size) > 15 * 1024 * 1024) return NextResponse.json({ error: await E("Zdjęcie może mieć najwyżej 15 MB.") }, { status: 400 });
+      const key = `bookings/covers/${e.id}-${randomBytes(4).toString("hex")}.${ext}`;
+      const url = await getSignedUrl(r2, new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: String(body.type) }), { expiresIn: 600 });
+      return NextResponse.json({ url, key });
+    }
+    case "cover-done": {
+      const key = String(body.key ?? "");
+      if (!key.startsWith(`bookings/covers/${e.id}-`)) return NextResponse.json({ error: await E("Nieprawidłowy plik.") }, { status: 400 });
+      const old = e.cover;
+      e.cover = key;
+      await saveEvent(e);
+      if (old && old !== key) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: old })).catch(() => undefined);
+      return NextResponse.json({ ok: true });
+    }
+    case "cover-remove": {
+      const old = e.cover;
+      e.cover = undefined;
+      await saveEvent(e);
+      if (old) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: old })).catch(() => undefined);
+      return NextResponse.json({ ok: true });
+    }
     case "delete": {
+      if (e.cover) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: e.cover })).catch(() => undefined);
       await deleteEvent(e);
       return NextResponse.json({ ok: true });
     }

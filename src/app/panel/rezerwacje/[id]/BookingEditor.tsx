@@ -16,7 +16,7 @@ async function api(body: Record<string, unknown>) {
   return data;
 }
 
-export default function BookingEditor({ event, slots, publicUrl }: { event: Ev; slots: SlotRow[]; publicUrl: string }) {
+export default function BookingEditor({ event, slots, publicUrl, cover }: { event: Ev; slots: SlotRow[]; publicUrl: string; cover: string | null }) {
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const router = useRouter();
@@ -25,6 +25,24 @@ export default function BookingEditor({ event, slots, publicUrl }: { event: Ev; 
   const [msg, setMsg] = useState<{ where: string; ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [showPast, setShowPast] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+
+  // Okładka strony rezerwacji: plik idzie prosto do R2, potem zapis w kalendarzu
+  async function uploadCover(file: File) {
+    setCoverBusy(true);
+    setMsg(null);
+    try {
+      const { url, key } = await api({ id: ev.id, action: "cover-url", type: file.type, size: file.size });
+      const put = await fetch(url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      if (!put.ok) throw new Error(t("Nie udało się wysłać zdjęcia.", "Could not upload the photo."));
+      await api({ id: ev.id, action: "cover-done", key });
+      router.refresh();
+    } catch (err) {
+      setMsg({ where: "cover", ok: false, text: err instanceof Error ? err.message : "Error" });
+    } finally {
+      setCoverBusy(false);
+    }
+  }
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
   const [date, setDate] = useState(today);
   const [from, setFrom] = useState("10:00");
@@ -199,6 +217,42 @@ export default function BookingEditor({ event, slots, publicUrl }: { event: Ev; 
         }}
       >
         <h2>{t("Opis dla klientów", "Details for clients")}</h2>
+        <div className="be-cover">
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover} alt="" />
+          ) : (
+            <span className="be-cover-empty">{t("Brak zdjęcia", "No photo")}</span>
+          )}
+          <div>
+            <p className="share-label">{t("Zdjęcie na górze strony", "Cover photo")}</p>
+            <p className="hint-inline">
+              {t("Pokaże się na stronie rezerwacji i jako miniaturka linku w Messengerze czy na Instagramie.", "Shown on the booking page and as the link preview in Messenger or Instagram.")}
+            </p>
+            <div className="be-cover-actions">
+              <label className="btn btn-small">
+                {coverBusy ? t("Wysyłam…", "Uploading…") : cover ? t("Zmień zdjęcie", "Change photo") : t("Dodaj zdjęcie", "Add photo")}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  disabled={coverBusy}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) uploadCover(f);
+                  }}
+                />
+              </label>
+              {cover && (
+                <button type="button" className="btn btn-ghost btn-small" disabled={coverBusy} onClick={() => run("cover", { action: "cover-remove" })}>
+                  {t("Usuń", "Remove")}
+                </button>
+              )}
+            </div>
+            {note("cover")}
+          </div>
+        </div>
         <label className="check">
           <input type="checkbox" checked={ev.open} onChange={(e) => setEv({ ...ev, open: e.target.checked })} />
           {t("Zapisy otwarte – klienci mogą rezerwować terminy", "Bookings open – clients can book time slots")}

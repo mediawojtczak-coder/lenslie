@@ -32,6 +32,7 @@ export default async function Kalendarz({ params }: { params: Promise<{ id: stri
       </aside>
       <main className="app-main">
         <BookingEditor
+          cover={e.cover ? `/api/rezerwacje/${e.id}/cover?v=${encodeURIComponent(e.cover.slice(-13))}` : null}
           event={{ id: e.id, title: e.title, description: e.description, location: e.location, price: e.price, duration: e.duration, lang: e.lang, open: e.open }}
           slots={e.slots.map((s) => {
             const r = res.get(s.id);

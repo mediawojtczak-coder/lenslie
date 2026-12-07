@@ -20,6 +20,7 @@ export type BookingEvent = {
   open: boolean;
   slots: Slot[];
   createdAt: string;
+  cover?: string; // R2: zdjęcie okładki (miniaturka strony i podglądu linku)
 };
 export type Reservation = {
   slot: string;

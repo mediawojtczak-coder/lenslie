@@ -1,13 +1,38 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { dayLabel, slotLabel } from "@/lib/booking-format";
+import { slotLabel } from "@/lib/booking-format";
+import "./rezerwacja.css";
 
 type Ev = { id: string; title: string; description: string; location: string; price: string; duration: number; lang: "pl" | "en"; open: boolean };
 type S = { id: string; date: string; time: string; free: boolean };
 type Cancel = { slot: string; date: string; time: string; token: string; active: boolean };
 
-export default function BookingPage({ event, slots: initial, studio, logo, cancel }: { event: Ev; slots: S[]; studio: string | null; logo: string | null; cancel: Cancel | null }) {
+// "350" → "350 zł"; gdy fotograf wpisał już walutę lub tekst, zostawiamy bez zmian
+function priceLabel(p: string, lang: "pl" | "en") {
+  const v = p.trim();
+  if (!v) return "";
+  return /^\d[\d\s.,]*$/.test(v) ? `${v} ${lang === "en" ? "PLN" : "zł"}` : v;
+}
+
+function dayParts(date: string, lang: "pl" | "en") {
+  const d = new Date(`${date}T12:00:00Z`);
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "pl-PL", { ...o, timeZone: "UTC" }).format(d);
+  return { wd: f({ weekday: "short" }).replace(".", ""), num: f({ day: "numeric" }), mon: f({ month: "short" }).replace(".", "") };
+}
+
+const Icon = ({ d }: { d: string }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+const IC = {
+  clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  pin: "M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+  tag: "M3 12V4h8l10 10-8 8L3 12Zm5-4h.01",
+};
+
+export default function BookingPage({ event, slots: initial, studio, logo, cover, cancel }: { event: Ev; slots: S[]; studio: string | null; logo: string | null; cover: string | null; cancel: Cancel | null }) {
   const lang = event.lang;
   const t = (pl: string, en: string) => (lang === "en" ? en : pl);
   const [slots, setSlots] = useState(initial);
@@ -65,22 +90,46 @@ export default function BookingPage({ event, slots: initial, studio, logo, cance
     setCancelState(res?.ok ? "done" : "error");
   }
 
+  const price = priceLabel(event.price, lang);
   const head = (
-    <header className="bk-head">
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt={studio ?? ""} className="bk-logo" />
-      ) : (
-        <p className="wordmark">{studio ?? "Lenslie"}</p>
+    <header className={cover ? "bk-hero has-cover" : "bk-hero"}>
+      {cover && (
+        <div className="bk-cover">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={cover} alt="" />
+        </div>
       )}
-      <p className="bk-kicker">{t("Rezerwacja sesji", "Book a session")}</p>
-      <h1>{event.title}</h1>
-      {event.description && <p className="bk-desc">{event.description}</p>}
-      <p className="bk-meta">
-        {[`${event.duration} min`, event.location, event.price].filter(Boolean).map((x, i) => (
-          <span key={i}>{x}</span>
-        ))}
-      </p>
+      <div className="bk-intro">
+        <div className="bk-brand">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt={studio ?? ""} className="bk-logo" />
+          ) : (
+            <p className="bk-studio">{studio ?? "Lenslie"}</p>
+          )}
+        </div>
+        <p className="bk-kicker">{t("Rezerwacja sesji", "Book a session")}</p>
+        <h1>{event.title}</h1>
+        <ul className="bk-meta">
+          <li>
+            <Icon d={IC.clock} />
+            {event.duration} min
+          </li>
+          {event.location && (
+            <li>
+              <Icon d={IC.pin} />
+              {event.location}
+            </li>
+          )}
+          {price && (
+            <li className="bk-price">
+              <Icon d={IC.tag} />
+              {price}
+            </li>
+          )}
+        </ul>
+        {event.description && <p className="bk-desc">{event.description}</p>}
+      </div>
     </header>
   );
 
@@ -148,7 +197,10 @@ export default function BookingPage({ event, slots: initial, studio, logo, cance
         </section>
       ) : (
         <section className="bk-card">
-          <h2>{t("Wybierz dzień", "Choose a day")}</h2>
+          <h2>
+            <span className="bk-step">1</span>
+            {t("Wybierz dzień", "Choose a day")}
+          </h2>
           <div className="bk-days" role="tablist">
             {days.map(([d, list]) => {
               const n = list.filter((s) => s.free).length;
@@ -165,14 +217,19 @@ export default function BookingPage({ event, slots: initial, studio, logo, cance
                     setPicked(null);
                   }}
                 >
-                  <span>{dayLabel(d, lang, false)}</span>
-                  <small>{n === 0 ? t("brak miejsc", "full") : `${n} ${t(n === 1 ? "wolny" : "wolne", "free")}`}</small>
+                  <span className="bk-wd">{dayParts(d, lang).wd}</span>
+                  <strong>{dayParts(d, lang).num}</strong>
+                  <span className="bk-mon">{dayParts(d, lang).mon}</span>
+                  <small>{n === 0 ? t("brak", "full") : `${n} ${t(n === 1 ? "wolny" : n < 5 ? "wolne" : "wolnych", "free")}`}</small>
                 </button>
               );
             })}
           </div>
 
-          <h2>{t("Wybierz godzinę", "Choose a time")}</h2>
+          <h2>
+            <span className="bk-step">2</span>
+            {t("Wybierz godzinę", "Choose a time")}
+          </h2>
           <div className="bk-times">
             {daySlots.map((s) => (
               <button
@@ -192,7 +249,14 @@ export default function BookingPage({ event, slots: initial, studio, logo, cance
 
           {picked && (
             <form className="bk-form" onSubmit={submit}>
-              <p className="bk-when">{slotLabel(picked, lang)}</p>
+              <h2>
+                <span className="bk-step">3</span>
+                {t("Twoje dane", "Your details")}
+              </h2>
+              <p className="bk-when">
+                <Icon d={IC.clock} />
+                {slotLabel(picked, lang)}
+              </p>
               <label htmlFor="bk-name">{t("Imię i nazwisko", "Full name")}</label>
               <input id="bk-name" name="name" required maxLength={80} autoComplete="name" />
               <label htmlFor="bk-email">{t("E-mail", "Email")}</label>
@@ -214,7 +278,9 @@ export default function BookingPage({ event, slots: initial, studio, logo, cance
         </section>
       )}
       <footer className="bk-foot">
-        <a href="https://www.lenslie.com">{t("Rezerwacje w Lenslie", "Bookings by Lenslie")}</a>
+        <a href="https://www.lenslie.com">
+          {t("Rezerwacje przez", "Bookings by")} <span>Lenslie</span>
+        </a>
       </footer>
     </main>
   );

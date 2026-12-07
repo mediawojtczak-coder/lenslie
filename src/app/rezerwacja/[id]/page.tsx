@@ -1,10 +1,26 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getEvent, listReservations, slotPast } from "@/lib/bookings";
 import { getUserBrand } from "@/lib/profiles";
 import BookingPage from "./BookingPage";
 
 export const dynamic = "force-dynamic";
-export const metadata = { robots: { index: false, follow: false } };
+
+// Podgląd linku (Messenger, Instagram, WhatsApp): tytuł, opis i okładka sesji
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const e = await getEvent(id);
+  if (!e) return { robots: { index: false, follow: false } };
+  const desc = e.description.slice(0, 160) || (e.lang === "en" ? "Choose a time and book your session." : "Wybierz termin i zarezerwuj sesję.");
+  const images = e.cover ? [`/api/rezerwacje/${e.id}/cover`] : undefined;
+  return {
+    title: e.title,
+    description: desc,
+    robots: { index: false, follow: false },
+    openGraph: { title: e.title, description: desc, images },
+    twitter: { card: e.cover ? "summary_large_image" : "summary", title: e.title, description: desc, images },
+  };
+}
 
 // Publiczna strona rezerwacji terminu sesji
 export default async function Rezerwacja({
@@ -27,6 +43,7 @@ export default async function Rezerwacja({
       slots={e.slots.filter((s) => !slotPast(s)).map((s) => ({ id: s.id, date: s.date, time: s.time, free: !res.has(s.id) }))}
       studio={brand?.studioName ?? null}
       logo={brand?.logoUrl ?? null}
+      cover={e.cover ? `/api/rezerwacje/${e.id}/cover` : null}
       cancel={cancelSlot && sp.t ? { slot: cancelSlot.id, date: cancelSlot.date, time: cancelSlot.time, token: sp.t, active: res.get(cancelSlot.id)?.token === sp.t } : null}
     />
   );
