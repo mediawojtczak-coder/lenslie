@@ -131,7 +131,7 @@ function Showcase({ opts, font, lang }: { opts: Opts; font: string; lang: string
   );
 }
 
-export default function CollageTab({ id, title, photos }: { id: string; title: string; photos: Photo[] }) {
+export default function CollageTab({ id, title, photos, selections = [] }: { id: string; title: string; photos: Photo[]; selections?: { id: string; name: string; photos: string[] }[] }) {
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const byName = useMemo(() => new Map(photos.map((p) => [p.name, p])), [photos]);
@@ -146,6 +146,10 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
   const [font, setFont] = useState("Georgia, serif");
   const [shown, setShown] = useState(60);
   const [editing, setEditing] = useState<number | null>(null);
+  // które zdjęcia pokazać poniżej: wszystkie albo zaznaczone serduszkiem w galerii (wybór klienta)
+  const [pool, setPool] = useState<string>(selections.length ? selections[0].id : "all");
+  const poolSel = selections.find((x) => x.id === pool) ?? null;
+  const poolPhotos = poolSel ? photos.filter((p) => poolSel.photos.includes(p.name)) : photos;
   const loaded = useRef(false);
   const defText = initials(title);
 
@@ -533,8 +537,30 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
           <h3>{t("Zdjęcia z galerii", "Gallery photos")}</h3>
           <span>{sel.length ? t(`Wybrano ${sel.length}`, `${sel.length} selected`) : t("Kliknij, żeby dodać do karuzeli", "Click to add to the carousel")}</span>
         </div>
+        {selections.length > 0 && (
+          <div className="ig-pool">
+            <button type="button" className={pool === "all" ? "ig-chip on" : "ig-chip"} onClick={() => setPool("all")}>
+              {t("Wszystkie", "All")} ({photos.length})
+            </button>
+            {selections.map((x) => (
+              <button key={x.id} type="button" className={pool === x.id ? "ig-chip on" : "ig-chip"} onClick={() => setPool(x.id)}>
+                ♥ {x.name || t("Wybór klienta", "Client selection")} ({photos.filter((p) => x.photos.includes(p.name)).length})
+              </button>
+            ))}
+            {poolSel && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                disabled={poolPhotos.every((p) => sel.includes(p.name))}
+                onClick={() => setSel((cur) => [...cur, ...poolPhotos.map((p) => p.name).filter((n) => !cur.includes(n))])}
+              >
+                {t("Dodaj wszystkie z serduszkiem do karuzeli", "Add all hearted photos to the carousel")}
+              </button>
+            )}
+          </div>
+        )}
         <div className="ig-grid">
-          {photos.slice(0, shown).map((p) => {
+          {poolPhotos.slice(0, shown).map((p) => {
             const k = sel.indexOf(p.name);
             return (
               <button key={p.name} type="button" className={k >= 0 ? "ig-ph on" : "ig-ph"} onClick={() => toggle(p.name)} aria-pressed={k >= 0}>
@@ -544,9 +570,9 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
             );
           })}
         </div>
-        {shown < photos.length && (
+        {shown < poolPhotos.length && (
           <button type="button" className="btn btn-ghost ig-more" onClick={() => setShown((n) => n + 120)}>
-            {t(`Pokaż więcej zdjęć (${photos.length - shown})`, `Show more photos (${photos.length - shown})`)}
+            {t(`Pokaż więcej zdjęć (${poolPhotos.length - shown})`, `Show more photos (${poolPhotos.length - shown})`)}
           </button>
         )}
       </section>

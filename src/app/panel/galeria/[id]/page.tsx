@@ -292,7 +292,14 @@ export default async function ZarzadzanieGalerii({
             );
           })()
         ) : tab === "kolaze" ? (
-          <CollageTab id={id} title={gallery.title} photos={photos.map((p) => ({ name: p.name, url: p.webUrl }))} />
+          await (async () => {
+            // zdjęcia zaznaczone serduszkiem w galerii – do szybkiego wyboru w kolażach
+            const sels = await supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false });
+            const selections = ((sels.data ?? []) as { id: string; client_name: string | null; photos: string[] | null }[])
+              .filter((s) => (s.photos ?? []).length > 0)
+              .map((s) => ({ id: s.id, name: s.client_name ?? "", photos: s.photos ?? [] }));
+            return <CollageTab id={id} title={gallery.title} photos={photos.map((p) => ({ name: p.name, url: p.webUrl }))} selections={selections} />;
+          })()
         ) : tab === "sprzedaz" ? (
           <>
             <SaleCard id={id} sale={meta?.sale ?? null} watermark={watermarkOn(meta)} hasPayout={hasPayout} card={cardSale ? { ready: cardReady } : null} />
