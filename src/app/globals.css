@@ -2497,7 +2497,7 @@ main.pf { max-width: none; margin: 0; padding: 0; min-height: 100vh; }
 .spe-main .spe-stage { min-width: 0; }
 .spe-photos { width: 210px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #34302c; min-height: 0; }
 .spe-photos-hint { margin: 0; padding: 12px 14px 8px; font-size: .74rem; line-height: 1.45; color: #a59d95; }
-.spe-thumbs { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 12px 14px; align-content: start; }
+.spe-thumbs { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 6px; padding: 4px 12px 14px; align-content: start; }
 .spe-thumb { position: relative; padding: 0; border: 2px solid transparent; border-radius: 4px; background: #2a2623; cursor: grab; aspect-ratio: 1; overflow: hidden; }
 .spe-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .spe-thumb.used img { opacity: .55; }
