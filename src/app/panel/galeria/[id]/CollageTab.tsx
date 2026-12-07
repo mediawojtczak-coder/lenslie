@@ -489,22 +489,6 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
         {err && <p className="st-err">{err}</p>}
       </section>
 
-          </p>
-          <Showcase
-            opts={opts}
-            font={font}
-            lang={lang}
-            onPick={(lid) => {
-              // nowy slajd w wybranym układzie – puste ramki do przeciągnięcia zdjęć, od razu w edytorze
-              const l = layoutById(lid);
-              const next = [...slides, { layout: l.id, photos: Array.from({ length: l.n }, () => "") }];
-              setSlides(next);
-              setAct(null);
-              setEditing(next.length - 1);
-            }}
-          />
-        </section>
-      )}
 
       {slides.length > 0 && (
         <section className="ig-strip" aria-label={t("Karuzela", "Carousel")}>
@@ -607,6 +591,22 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
               "Zaznacz zdjęcia poniżej – pionowe i poziome trafią do pasujących ramek. Albo kliknij układ, a otworzy się pusty slajd: przeciągnij zdjęcia w ramki.",
               "Select photos below – portraits and landscapes go into matching frames. Or click a layout to open an empty slide and drag photos into its frames.",
             )}
+          </p>
+          <Showcase
+            opts={opts}
+            font={font}
+            lang={lang}
+            onPick={(lid) => {
+              // nowy slajd w wybranym układzie – puste ramki do przeciągnięcia zdjęć, od razu w edytorze
+              const l = layoutById(lid);
+              const next = [...slides, { layout: l.id, photos: Array.from({ length: l.n }, () => "") }];
+              setSlides(next);
+              setAct(null);
+              setEditing(next.length - 1);
+            }}
+          />
+        </section>
+      )}
 
       {act && actCell && actSlide && (
         <div className="ig-tools" role="status">
