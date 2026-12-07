@@ -868,6 +868,10 @@ export default function AlbumTab({
                 }),
               }));
             }}
+            onShuffle={() => {
+              const r = relayout(sp, sp.slots.map((x) => x.photo), sp.variant + 1);
+              if (r) setSpreads((list) => list.map((x) => (x.id === sp.id ? { ...r, bgPhoto: x.bgPhoto } : x)));
+            }}
             onClose={() => setEditing(null)}
           />
         );

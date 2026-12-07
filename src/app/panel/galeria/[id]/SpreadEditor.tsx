@@ -33,6 +33,7 @@ export default function SpreadEditor({
   onRemovePhoto,
   onSetSpreads,
   onAddPhoto,
+  onShuffle,
   maxSlots,
   photos,
   onNeedAspect,
@@ -49,6 +50,8 @@ export default function SpreadEditor({
   onSetSpreads: (list: Spread[]) => void;
   // dodaje zdjęcie do rozkładówki – układ dopasowuje się od nowa
   onAddPhoto: (name: string) => void;
+  // „Tasuj układ”: te same zdjęcia w innym ułożeniu (kolejna propozycja)
+  onShuffle: () => void;
   maxSlots: number;
   // zdjęcia do albumu (panel z miniaturami po lewej)
   photos: string[];
@@ -356,13 +359,15 @@ export default function SpreadEditor({
   }
 
   const s = sel !== null ? spread.slots[sel] : null;
+  // proporcje ramki na stronie (szerokość / wysokość w prawdziwych wymiarach)
+  const frameAspect = (sl: Slot) => (sl.frame.w * ratio) / sl.frame.h;
   const maxLayer = Math.max(0, ...spread.slots.map((x) => x.layer ?? 0));
   const minLayer = Math.min(0, ...spread.slots.map((x) => x.layer ?? 0));
 
-  // ramka dopasowana do proporcji zdjęcia (bez przycinania), w środku obecnej ramki
-  function fitToPhoto() {
+  // ramka o podanych proporcjach (szerokość / wysokość), o podobnej powierzchni, w środku obecnej ramki
+  function fitToPhoto(target?: number) {
     if (!s || sel === null) return;
-    const a = project.aspects[s.photo] ?? 1.5;
+    const a = target ?? project.aspects[s.photo] ?? 1.5;
     const area = s.frame.w * ratio * s.frame.h;
     let h = Math.sqrt(area / a);
     let w = (h * a) / ratio;
@@ -407,7 +412,16 @@ export default function SpreadEditor({
               onChange={(e) => sel !== null && setSlot(sel, { zoom: Number(e.target.value) })}
             />
           </label>
-          <button type="button" disabled={!s} onClick={fitToPhoto}>{t("Ramka jak zdjęcie", "Fit frame to photo")}</button>
+          <button type="button" disabled={!spread.slots.length} onClick={() => {
+            remember();
+            onShuffle();
+            setSel(null);
+          }} title={t("Te same zdjęcia w innym ułożeniu – klikaj, aż trafisz na układ, który Ci pasuje", "Same photos, different arrangement – keep clicking until you like it")}>🔀 {t("Tasuj układ", "Shuffle layout")}</button>
+          <button type="button" disabled={!s} onClick={() => fitToPhoto()}>{t("Ramka jak zdjęcie", "Fit frame to photo")}</button>
+          <span className="spe-orient" role="group" aria-label={t("Kształt ramki", "Frame shape")}>
+            <button type="button" disabled={!s} className={s && frameAspect(s) < 0.95 ? "on" : ""} onClick={() => fitToPhoto(2 / 3)} title={t("Pionowa ramka (2:3)", "Portrait frame (2:3)")}>▯ {t("Pion", "Portrait")}</button>
+            <button type="button" disabled={!s} className={s && frameAspect(s) > 1.05 ? "on" : ""} onClick={() => fitToPhoto(3 / 2)} title={t("Pozioma ramka (3:2)", "Landscape frame (3:2)")}>▭ {t("Poziom", "Landscape")}</button>
+          </span>
           <button type="button" disabled={!s} onClick={() => {
             if (sel === null) return;
             remember();
