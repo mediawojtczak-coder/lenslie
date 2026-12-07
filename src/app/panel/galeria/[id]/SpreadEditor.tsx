@@ -642,7 +642,7 @@ export default function SpreadEditor({
       <p className="spe-help">
         {t(
           "Przeciągnij zdjęcie, aby je przesunąć (przyciąga się do krawędzi, środka i grzbietu), albo upuść je na środek innego zdjęcia, żeby zamienić je miejscami. Narożniki zmieniają rozmiar – z Shift zachowują proporcje. Kadr w ramce przesuniesz przyciskiem „Przesuń kadr” albo z wciśniętym Alt, a suwakiem go powiększysz. Cmd+Z (Ctrl+Z) cofa ruch, Cmd+Shift+Z ponawia.",
-          "Drag a photo to move it (it snaps to edges, centre and the spine). Corners resize – hold Shift to keep proportions. Move the crop with “Move the crop” or by holding Alt, and zoom it with the slider. Cmd+Z (Ctrl+Z) undoes, Cmd+Shift+Z redoes.",
+          "Drag a photo to move it (it snaps to edges, centre and the spine), or drop it on the middle of another photo to swap them. Corners resize – hold Shift to keep proportions. Move the crop with “Move the crop” or by holding Alt, and zoom it with the slider. Cmd+Z (Ctrl+Z) undoes, Cmd+Shift+Z redoes.",
         )}
       </p>
     </div>
