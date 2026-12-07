@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import CollageEditor from "./CollageEditor";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
 import { coverFont } from "@/lib/album-cover";
-import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, layoutById, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
+import { LAYOUTS, BG_COLORS, SLIDE_W, SLIDE_H, layoutById, slideLayout, drawSlide, cellAt, cellRect, coverSrc, autoBuild, initials, type Slide, type Opts } from "@/lib/collage";
 
 type Photo = { name: string; url: string };
 type Bmp = ImageBitmap;
@@ -57,7 +58,7 @@ function SlideCanvas({
   label: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const layout = layoutById(slide.layout);
+  const layout = slideLayout(slide);
   const wide = layout.wide ?? 1;
   const W = 300 * wide;
   const H = 375;
@@ -144,6 +145,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
   const [err, setErr] = useState("");
   const [font, setFont] = useState("Georgia, serif");
   const [shown, setShown] = useState(60);
+  const [editing, setEditing] = useState<number | null>(null);
   const loaded = useRef(false);
   const defText = initials(title);
 
@@ -211,7 +213,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
     if (act) {
       // zamiana zdjęcia w wybranej ramce
       const s = slides[act.s];
-      const layout = layoutById(s.layout);
+      const layout = slideLayout(s);
       const pi = layout.cells[act.c].p;
       const old = s.photos[pi];
       if (old === n) return;
@@ -233,7 +235,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
 
   const pan = (si: number, c: number, dx: number, dy: number) => {
     const s = slides[si];
-    const layout = layoutById(s.layout);
+    const layout = slideLayout(s);
     const W = 600 * (layout.wide ?? 1);
     const H = 750;
     const r = cellRect(layout, layout.cells[c], s, opts, W, H);
@@ -323,7 +325,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
 
   const files = slides.reduce((a, s) => a + (layoutById(s.layout).wide ?? 1), 0);
   const actSlide = act ? slides[act.s] : null;
-  const actLayout = actSlide ? layoutById(actSlide.layout) : null;
+  const actLayout = actSlide ? slideLayout(actSlide) : null;
   const actCell = act && actLayout ? actLayout.cells[act.c] : null;
 
   return (
@@ -410,7 +412,7 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
                 <div key={i} className={layout.wide ? "ig-slide wide" : "ig-slide"}>
                   <div className="ig-slide-top">
                     <b>{layout.wide ? `${first}–${first + 1}` : first}</b>
-                    <select value={s.layout} onChange={(e) => (setAct(null), patch(i, (x) => ({ ...x, layout: e.target.value, crops: {}, bw: {}, pos: undefined })))} aria-label={t("Układ", "Layout")}>
+                    <select value={s.layout} onChange={(e) => (setAct(null), patch(i, (x) => ({ ...x, layout: e.target.value, crops: {}, bw: {}, pos: undefined, cells: undefined })))} aria-label={t("Układ", "Layout")}>
                       {same.map((l) => (
                         <option key={l.id} value={l.id}>
                           {lang === "en" ? l.en : l.pl}
@@ -434,6 +436,9 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
                     </button>
                     <button type="button" aria-label={t("W prawo", "Move right")} disabled={i === slides.length - 1} onClick={() => move(i, 1)}>
                       →
+                    </button>
+                    <button type="button" className="ig-edit" onClick={() => (setAct(null), setEditing(i))}>
+                      {t("Edytuj", "Edit")}
                     </button>
                     <button type="button" onClick={() => downloadOne(i)}>
                       {t("Pobierz", "Download")}
@@ -504,6 +509,23 @@ export default function CollageTab({ id, title, photos }: { id: string; title: s
             {t("Gotowe", "Done")}
           </button>
         </div>
+      )}
+
+      {editing !== null && slides[editing] && (
+        <CollageEditor
+          slide={{ ...slides[editing], text: slides[editing].text ?? defText }}
+          opts={opts}
+          bmps={bmps}
+          font={font}
+          onChange={(next) => patch(editing, () => next)}
+          onClose={() => setEditing(null)}
+          nav={{
+            index: editing,
+            total: slides.length,
+            onPrev: editing > 0 ? () => setEditing(editing - 1) : undefined,
+            onNext: editing < slides.length - 1 ? () => setEditing(editing + 1) : undefined,
+          }}
+        />
       )}
 
       <section className="settings-card ig-pick">

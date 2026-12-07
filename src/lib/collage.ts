@@ -62,6 +62,24 @@ export const LAYOUTS: Layout[] = [
 
 export const layoutById = (id: string) => LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];
 
+// Układ slajdu z uwzględnieniem własnego ułożenia ramek z edytora (wtedy bez odstępów i marginesu – ramki są już na swoich miejscach)
+export function slideLayout(slide: { layout: string; cells?: Cell[] }): Layout {
+  const base = layoutById(slide.layout);
+  return slide.cells?.length ? { ...base, cells: slide.cells, grid: false } : base;
+}
+
+// Zamienia ramki układu (z odstępami, marginesem i przesunięciem) na swobodne ramki do edycji
+export function freeCells(slide: Slide, opts: Opts): Cell[] {
+  const l = slideLayout(slide);
+  if (slide.cells?.length) return slide.cells.map((c) => ({ ...c }));
+  const W = SLIDE_W * (l.wide ?? 1);
+  const H = SLIDE_H;
+  return l.cells.map((c) => {
+    const r = cellRect(l, c, slide, opts, W, H);
+    return { x: r.x / W, y: r.y / H, w: r.w / W, h: r.h / H, p: c.p, bg: c.bg, frame: c.frame };
+  });
+}
+
 export type Crop = { ox: number; oy: number; z: number };
 export type Slide = {
   layout: string;
@@ -71,6 +89,7 @@ export type Slide = {
   pos?: { x: number; y: number }; // przesunięcie ramek na tle (-1…1)
   bgColor?: boolean; // tło w kolorze zamiast czarno-białego
   text?: string;
+  cells?: Cell[]; // własne ułożenie ramek (edytor) – zastępuje ramki układu
 };
 export type Opts = { bg: string; gap: number; margin: number };
 
@@ -151,7 +170,7 @@ export function initials(title: string) {
 
 // Rysuje cały slajd (przy panoramie – podwójną szerokość)
 export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide: Slide, opts: Opts, imgs: Map<string, Img>, font: string) {
-  const layout = layoutById(slide.layout);
+  const layout = slideLayout(slide);
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -206,7 +225,7 @@ export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide
 
 // Ramka pod wskazanym punktem (od góry – ostatnia rysowana wygrywa)
 export function cellAt(slide: Slide, opts: Opts, W: number, H: number, px: number, py: number) {
-  const layout = layoutById(slide.layout);
+  const layout = slideLayout(slide);
   for (let i = layout.cells.length - 1; i >= 0; i--) {
     const r = cellRect(layout, layout.cells[i], slide, opts, W, H);
     if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return i;
