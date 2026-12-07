@@ -7,7 +7,7 @@ import { tr } from "@/lib/lang";
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await getLang()) === "en";
   return {
-    title: en ? "Pixieset alternative – client galleries without a subscription | Lenslie" : "Alternatywa dla Pixieset po polsku – galerie online Lenslie",
+    title: en ? "Pixieset alternative – galleries without a subscription" : "Alternatywa dla Pixieset po polsku – galerie online Lenslie",
     description: en
       ? "Looking for a Pixieset alternative? Lenslie client galleries: pay per gallery instead of a monthly subscription, client proofing and photo sales with no commission, album designer and guest uploads."
       : "Szukasz alternatywy dla Pixieset? Lenslie to polska galeria zdjęć online dla fotografów: płacisz za galerię w złotówkach, BLIK, polski panel i galeria dla klienta, serwery w UE.",

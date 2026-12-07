@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import AltCompare from "@/components/AltCompare";
 
 export const metadata: Metadata = {
-  title: "Alternatywa dla Zalamo – galerie dla fotografów od 5 zł | Lenslie",
+  title: "Alternatywa dla Zalamo – galerie od 5 zł | Lenslie",
   description:
     "Szukasz alternatywy dla Zalamo? Lenslie: galeria z sesji od 5 zł, ślub do 15 GB na rok za 25 zł, bez kupowania pakietów z góry. Wybór i sprzedaż zdjęć, zdjęcia od gości, umowy i faktury KSeF.",
   alternates: { canonical: "/alternatywa-zalamo" },

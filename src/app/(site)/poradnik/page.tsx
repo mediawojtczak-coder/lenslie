@@ -8,7 +8,7 @@ import { GUIDES } from "@/lib/guides";
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await getLang()) === "en";
   return {
-    title: en ? "Guide for photographers – delivering photos to clients | Lenslie" : "Poradnik dla fotografów – jak oddawać zdjęcia klientom | Lenslie",
+    title: en ? "Photographer’s guide – delivering photos to clients" : "Poradnik dla fotografów – jak oddawać zdjęcia klientom",
     description: en
       ? "Practical articles for photographers: how to deliver photos to clients, run online galleries, let clients pick photos and design albums."
       : "Praktyczne artykuły dla fotografów: jak przekazać zdjęcia klientowi, jak prowadzić galerie online, wybór zdjęć przez klienta i albumy.",

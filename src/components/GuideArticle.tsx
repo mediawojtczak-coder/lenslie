@@ -1,6 +1,7 @@
 import Link from "@/components/SiteLink";
 import type { Metadata } from "next";
 import { langAlternates, toEn } from "@/lib/en-paths";
+import { fitTitle } from "@/lib/seo";
 import { ogImage } from "@/lib/og";
 import { usdify, type SiteLang as Lang } from "@/lib/lang";
 
@@ -34,7 +35,7 @@ export function guideMetadata(g: GuideDef, lang: Lang): Metadata {
   const en = lang === "en";
   const i = en ? 1 : 0;
   return {
-    title: `${pick(g.title, i)} | Lenslie`,
+    title: fitTitle(pick(g.title, i)),
     description: pick(g.description, i),
     alternates: langAlternates(`/poradnik/${g.slug}`, en ? "en" : "pl"),
     openGraph: { type: "article", siteName: "Lenslie", locale: en ? "en_GB" : "pl_PL", images: [ogImage(en ? "en" : "pl")] },

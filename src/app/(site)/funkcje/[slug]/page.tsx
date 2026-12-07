@@ -1,3 +1,4 @@
+import { fitTitle } from "@/lib/seo";
 import Link from "@/components/SiteLink";
 import { siteCur } from "@/lib/viewer-cur";
 import { localizeEnPrice } from "@/lib/foreign-prices";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // Druk albumów działa tylko w Polsce (polska drukarnia, InPost) – bez wersji angielskiej w Google
   const plOnly = PL_ONLY_FEATURES.includes(f.slug);
   return {
-    title: `${f.card.title[i]} – ${i ? "online galleries for photographers" : "galerie online dla fotografów"} | Lenslie`,
+    title: fitTitle(f.card.title[i], i ? "online galleries for photographers" : "galerie online dla fotografów"),
     description: f.card.text[i],
     alternates: plOnly ? { canonical: `/funkcje/${f.slug}` } : langAlternates(`/funkcje/${f.slug}`, lang),
     ...(plOnly && lang === "en" ? { robots: { index: false, follow: true } } : {}),
