@@ -183,6 +183,25 @@ export default function SpreadEditor({
     });
     return best;
   }
+  // ramka (inna niż przeciągana), nad której środkiem jest kursor – upuszczenie tam zamienia zdjęcia miejscami
+  const swapTarget = useRef<number | null>(null);
+  function swapAt(clientX: number, clientY: number, except: number): number | null {
+    const el = box.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = ((clientX - r.left) / r.width) * 2;
+    const y = (clientY - r.top) / r.height;
+    let best: number | null = null;
+    cur.current.slots.forEach((sl, k) => {
+      if (k === except) return;
+      const f = sl.frame;
+      const mx = f.w * 0.2;
+      const my = f.h * 0.2;
+      if (x >= f.x + mx && x <= f.x + f.w - mx && y >= f.y + my && y <= f.y + f.h - my) best = k;
+    });
+    return best;
+  }
+
   const undoRef = useRef(undo);
   const redoRef = useRef(redo);
   undoRef.current = undo;
@@ -273,6 +292,10 @@ export default function SpreadEditor({
     const dy = (e.clientY - d.sy) / rect.height; // 0–1
 
     if (d.kind === "move") {
+      // kursor nad środkiem innego zdjęcia: po puszczeniu zdjęcia zamienią się miejscami
+      const tgt = swapAt(e.clientX, e.clientY, d.i);
+      swapTarget.current = tgt;
+      setDropOn(tgt);
       let f = { ...d.start, x: d.start.x + dx, y: d.start.y + dy };
       const sn = snapFrame(f, d.i, true);
       f = sn.f;
@@ -353,7 +376,27 @@ export default function SpreadEditor({
   }
 
   function end() {
-    if (drag.current) commit();
+    const d = drag.current;
+    const tgt = swapTarget.current;
+    swapTarget.current = null;
+    if (d && d.kind === "move" && tgt !== null && cur.current.slots[tgt]) {
+      // zamiana zdjęć w ramkach: ramki zostają na miejscu, zamieniają się tylko zdjęcia (z kadrem od nowa)
+      const a = cur.current.slots[d.i];
+      const b = cur.current.slots[tgt];
+      const reset = { fx: 0.5, fy: 0.45, zoom: 1 };
+      onChange({
+        ...cur.current,
+        slots: cur.current.slots.map((sl, k) => (k === d.i ? { ...sl, frame: d.start, photo: b.photo, ...reset } : k === tgt ? { ...sl, photo: a.photo, ...reset } : sl)),
+      });
+      setSel(tgt);
+      setDropOn(null);
+      commit();
+      drag.current = null;
+      setGuides({ x: [], y: [] });
+      return;
+    }
+    setDropOn(null);
+    if (d) commit();
     drag.current = null;
     setGuides({ x: [], y: [] });
   }
@@ -598,7 +641,7 @@ export default function SpreadEditor({
 
       <p className="spe-help">
         {t(
-          "Przeciągnij zdjęcie, aby je przesunąć (przyciąga się do krawędzi, środka i grzbietu). Narożniki zmieniają rozmiar – z Shift zachowują proporcje. Kadr w ramce przesuniesz przyciskiem „Przesuń kadr” albo z wciśniętym Alt, a suwakiem go powiększysz. Cmd+Z (Ctrl+Z) cofa ruch, Cmd+Shift+Z ponawia.",
+          "Przeciągnij zdjęcie, aby je przesunąć (przyciąga się do krawędzi, środka i grzbietu), albo upuść je na środek innego zdjęcia, żeby zamienić je miejscami. Narożniki zmieniają rozmiar – z Shift zachowują proporcje. Kadr w ramce przesuniesz przyciskiem „Przesuń kadr” albo z wciśniętym Alt, a suwakiem go powiększysz. Cmd+Z (Ctrl+Z) cofa ruch, Cmd+Shift+Z ponawia.",
           "Drag a photo to move it (it snaps to edges, centre and the spine). Corners resize – hold Shift to keep proportions. Move the crop with “Move the crop” or by holding Alt, and zoom it with the slider. Cmd+Z (Ctrl+Z) undoes, Cmd+Shift+Z redoes.",
         )}
       </p>
