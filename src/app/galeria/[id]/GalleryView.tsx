@@ -63,7 +63,7 @@ export default async function GalleryView({
   const lang = meta?.lang ?? "pl";
   const t = T[lang];
   const theme: ThemeId = themeOverride ?? (isThemeId(meta?.theme) ? meta!.theme! : "classic");
-  const watermark = watermarkOn(meta) ? meta!.watermark!.text : null;
+  const watermark = watermarkOn(meta) ? meta!.watermark!.text.trim() || "©" : null;
 
   // Studio fotografa, zdjęcia i ulubione klienta pobieramy równolegle (wcześniej po kolei)
   const selling = saleOn(meta);

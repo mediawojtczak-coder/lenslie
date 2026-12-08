@@ -2,11 +2,13 @@
 
 import { useTr } from "@/components/LangProvider";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { watermarkFromUrl } from "@/lib/watermark-client";
+import { watermarkFromUrl, drawWatermark } from "@/lib/watermark-client";
 
 type Downloads = "all" | "web" | "none";
+type WmStyle = "text" | "stripes" | "both";
+const specOf = (style: WmStyle, text: string) => (style === "text" ? text.trim() : `${style}|${text.trim()}`);
 
 
 // Ochrona zdjęć: co klient może pobrać i znak wodny
@@ -16,12 +18,14 @@ export default function ProtectionCard({
   watermark: initialWm,
   wmMissing,
   photoCount,
+  sample = null,
 }: {
   id: string;
   downloads: Downloads;
-  watermark: { enabled: boolean; text: string };
+  watermark: { enabled: boolean; text: string; style?: WmStyle };
   wmMissing: string[];
   photoCount: number;
+  sample?: string | null;
 }) {
   const router = useRouter();
   const t = useTr();
@@ -33,6 +37,12 @@ export default function ProtectionCard({
   const [downloads, setDownloads] = useState(initialDownloads);
   const [enabled, setEnabled] = useState(initialWm.enabled);
   const [text, setText] = useState(initialWm.text);
+  const [style, setStyle] = useState<WmStyle>(initialWm.style ?? "text");
+  const STYLES: { value: WmStyle; title: string }[] = [
+    { value: "text", title: t("Napis", "Text") },
+    { value: "stripes", title: t("Paski ochronne", "Protective stripes") },
+    { value: "both", title: t("Paski i napis", "Stripes and text") },
+  ];
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [message, setMessage] = useState("");
@@ -72,15 +82,15 @@ export default function ProtectionCard({
     setError("");
     setMessage("");
     try {
-      if (enabled && !text.trim()) throw new Error(t("Wpisz tekst znaku wodnego, np. nazwę studia.", "Enter the watermark text, e.g. your studio name."));
+      if (enabled && style !== "stripes" && !text.trim()) throw new Error(t("Wpisz tekst znaku wodnego, np. nazwę studia.", "Enter the watermark text, e.g. your studio name."));
       const res = await fetch(`/api/galleries/${id}/protection`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save", downloads, watermark: { enabled, text } }),
+        body: JSON.stringify({ action: "save", downloads, watermark: { enabled, text, style } }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? t("Nie udało się zapisać.", "Could not save."));
-      if (data.regenerate?.length) await applyWatermark(data.regenerate, text.trim());
+      if (data.regenerate?.length) await applyWatermark(data.regenerate, specOf(style, text));
       setMessage(t("Zapisano.", "Saved."));
       router.refresh();
     } catch (err) {
@@ -95,7 +105,7 @@ export default function ProtectionCard({
     setBusy(true);
     setError("");
     try {
-      await applyWatermark(wmMissing, initialWm.text);
+      await applyWatermark(wmMissing, specOf(initialWm.style ?? "text", initialWm.text));
       setMessage(t("Znak wodny jest na wszystkich zdjęciach.", "The watermark is on all photos."));
       router.refresh();
     } catch (err) {
@@ -128,16 +138,33 @@ export default function ProtectionCard({
         {t("Znak wodny na zdjęciach w galerii klienta", "Watermark on photos in the client gallery")}
       </label>
       {enabled && (
-        <>
-          <label htmlFor="wm-text">{t("Tekst znaku wodnego", "Watermark text")}</label>
-          <input
-            id="wm-text"
-            value={text}
-            maxLength={60}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t("np. © Anna Nowak Fotografia", "e.g. © Anna Smith Photography")}
-          />
-        </>
+        <div className="wm-setup">
+          <div className="wm-form">
+            <p className="field-title">{t("Rodzaj ochrony", "Protection type")}</p>
+            <div className="wm-styles" role="radiogroup">
+              {STYLES.map((o) => (
+                <button key={o.value} type="button" role="radio" aria-checked={style === o.value} className={style === o.value ? "on" : ""} onClick={() => setStyle(o.value)}>
+                  {o.title}
+                </button>
+              ))}
+            </div>
+            {style === "stripes" ? (
+              <p className="hint-inline">{t("Ukośne, półprzezroczyste paski przez całe zdjęcie – trudno je usunąć ze zrzutu ekranu.", "Diagonal, semi-transparent stripes across the whole photo – hard to remove from a screenshot.")}</p>
+            ) : (
+              <>
+                <label htmlFor="wm-text">{t("Tekst znaku wodnego", "Watermark text")}</label>
+                <input
+                  id="wm-text"
+                  value={text}
+                  maxLength={60}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t("np. © Anna Nowak Fotografia", "e.g. © Anna Smith Photography")}
+                />
+              </>
+            )}
+          </div>
+          <WmPreview sample={sample} spec={specOf(style, text || t("© Twoje studio", "© Your studio"))} label={t("Podgląd na zdjęciu z galerii", "Preview on a photo from this gallery")} />
+        </div>
       )}
       <p className="hint">
         {t("Znak wodny trafia na podgląd i wersje do internetu. Oryginały w pełnej rozdzielczości zostają czyste, dlatego przy znaku wodnym zwykle wybiera się „Tylko do internetu” albo „Bez pobierania”.", "The watermark goes on previews and web versions. Full-resolution originals stay clean, so with a watermark you usually pick “Web only” or “No downloads”.")}
@@ -173,5 +200,52 @@ export default function ProtectionCard({
         {busy ? t("Zapisuję…", "Saving…") : t("Zapisz ochronę zdjęć", "Save photo protection")}
       </button>
     </div>
+  );
+}
+
+// Podgląd ochrony na pierwszym zdjęciu galerii (albo na neutralnym tle, gdy galeria jest pusta)
+function WmPreview({ sample, spec, label }: { sample: string | null; spec: string; label: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
+
+  useEffect(() => {
+    if (!sample) return;
+    let alive = true;
+    fetch(sample)
+      .then((r) => r.blob())
+      .then((b) => createImageBitmap(b))
+      .then((bm) => (alive ? setBitmap(bm) : bm.close()))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [sample]);
+
+  useEffect(() => {
+    const c = canvas.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return;
+    const max = 900;
+    const w0 = bitmap?.width ?? 1200;
+    const h0 = bitmap?.height ?? 800;
+    const k = Math.min(1, max / Math.max(w0, h0));
+    c.width = Math.round(w0 * k);
+    c.height = Math.round(h0 * k);
+    if (bitmap) ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+    else {
+      const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, "#c9b8a6");
+      g.addColorStop(1, "#6e5d50");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+    drawWatermark(ctx, c.width, c.height, spec);
+  }, [bitmap, spec]);
+
+  return (
+    <figure className="wm-preview">
+      <canvas ref={canvas} />
+      <figcaption>{label}</figcaption>
+    </figure>
   );
 }

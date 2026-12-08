@@ -1,6 +1,37 @@
-// Znak wodny rysowany w przeglądarce fotografa: powtarzany, ukośny, półprzezroczysty napis
+// Znak wodny rysowany w przeglądarce fotografa: powtarzany, ukośny, półprzezroczysty napis i/lub paski ochronne.
+// spec: „napis” (sam napis), „stripes|napis” (same paski) albo „both|napis” (paski i napis)
 
-export function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number, text: string) {
+export function parseWmSpec(spec: string): { style: "text" | "stripes" | "both"; text: string } {
+  const m = /^(stripes|both)\|([\s\S]*)$/.exec(spec);
+  return m ? { style: m[1] as "stripes" | "both", text: m[2] } : { style: "text", text: spec };
+}
+
+// Paski ochronne: ukośne, półprzezroczyste pasy przez całe zdjęcie (białe z cienkim ciemnym brzegiem – widać je na jasnym i ciemnym tle)
+export function drawStripes(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const short = Math.min(w, h);
+  const band = Math.max(6, Math.round(short / 34));
+  const gap = band * 5.5;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-Math.PI / 4);
+  const diag = Math.hypot(w, h);
+  for (let x = -diag / 2; x <= diag / 2; x += gap) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.30)";
+    ctx.fillRect(x, -diag / 2, band, diag);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.10)";
+    ctx.fillRect(x - 1, -diag / 2, 1, diag);
+    ctx.fillRect(x + band, -diag / 2, 1, diag);
+  }
+  ctx.restore();
+}
+
+export function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number, spec: string) {
+  const { style, text } = parseWmSpec(spec);
+  if (style !== "text") drawStripes(ctx, w, h);
+  if (style !== "stripes" && text.trim()) drawText(ctx, w, h, text.trim());
+}
+
+function drawText(ctx: CanvasRenderingContext2D, w: number, h: number, text: string) {
   const size = Math.max(16, Math.round(Math.min(w, h) / 14));
   ctx.save();
   ctx.font = `${size}px Georgia, "Times New Roman", serif`;

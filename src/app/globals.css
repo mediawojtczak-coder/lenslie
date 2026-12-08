@@ -4975,3 +4975,13 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ui-dark .theme-bar i { background: #4a413b; }
 .ui-dark .theme-dev button.on { background: #c9a87c; color: #1a1613; }
 @media (max-width: 600px) { .gtheme-minimal .client-grid { column-gap: 2px; } .gtheme-minimal .client-grid.even { gap: 2px; } }
+
+/* Ochrona zdjęć: wybór napis / paski i podgląd na zdjęciu z galerii */
+.wm-setup { display: grid; gap: 18px; margin: 4px 0 6px; }
+.wm-styles { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.wm-styles button { border: 1px solid var(--hair); background: transparent; color: var(--ink); font: inherit; font-size: .84rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.wm-styles button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ui-dark .wm-styles button.on { background: #c9a87c; border-color: #c9a87c; color: #1a1613; }
+.wm-preview { margin: 0; }
+.wm-preview canvas { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: 10px; background: #e9e3dd; }
+.wm-preview figcaption { font-size: .76rem; color: var(--taupe); margin-top: 6px; text-align: center; }

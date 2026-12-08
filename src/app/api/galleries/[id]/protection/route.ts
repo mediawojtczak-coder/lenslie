@@ -4,13 +4,13 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sd
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET, galleryPrefix } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
-import { getMeta, saveMeta, type Downloads } from "@/lib/galleries";
+import { getMeta, saveMeta, type Downloads, type WmStyle } from "@/lib/galleries";
 import { requireOwner } from "@/lib/owner";
 
 export const runtime = "nodejs";
 
 type Body =
-  | { action: "save"; downloads?: Downloads; watermark?: { enabled: boolean; text: string } }
+  | { action: "save"; downloads?: Downloads; watermark?: { enabled: boolean; text: string; style?: WmStyle } }
   | { action: "wm-urls"; names: string[] };
 
 // Ochrona zdjęć: zasady pobierania i znak wodny
@@ -50,10 +50,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   let regenerate = false;
   if (body.watermark) {
     const text = String(body.watermark.text ?? "").trim().slice(0, 60);
-    const enabled = Boolean(body.watermark.enabled) && text.length > 0;
+    const style: WmStyle = body.watermark.style === "stripes" || body.watermark.style === "both" ? body.watermark.style : "text";
+    const enabled = Boolean(body.watermark.enabled) && (style === "stripes" || text.length > 0);
     const before = meta.watermark;
-    regenerate = enabled && (!before?.enabled || before.text !== text);
-    meta.watermark = { enabled, text };
+    regenerate = enabled && (!before?.enabled || before.text !== text || (before.style ?? "text") !== style);
+    meta.watermark = { enabled, text, style };
 
     // Wyłączony znak wodny: usuwamy wersje ze znakiem, żeby nie zajmowały miejsca
     if (!enabled && before?.enabled) {

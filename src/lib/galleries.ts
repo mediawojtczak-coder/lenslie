@@ -53,7 +53,8 @@ export type GalleryMeta = {
   // Co klient może pobrać: wszystko, tylko wersje do internetu albo nic
   downloads?: Downloads;
   // Znak wodny na zdjęciach w galerii klienta (galleries/<id>/wm/)
-  watermark?: { enabled: boolean; text: string };
+  // style: „text” – napis (domyślnie), „stripes” – paski ochronne, „both” – paski i napis
+  watermark?: { enabled: boolean; text: string; style?: WmStyle };
   // Osobny link dla gości wesela
   guest?: GuestLink;
   // Zbieranie e-maili oglądających (klient / goście): „ask” – można pominąć, „require” – bez e-maila nie wejdą
@@ -82,8 +83,20 @@ export type GalleryMeta = {
 export type Downloads = "all" | "web" | "none";
 export type GuestLink = { enabled: boolean; token: string; sections: string[]; downloads: "web" | "none" };
 
+export type WmStyle = "text" | "stripes" | "both";
+
 export function watermarkOn(meta: GalleryMeta | null) {
-  return Boolean(meta?.watermark?.enabled && meta.watermark.text.trim());
+  const wm = meta?.watermark;
+  if (!wm?.enabled) return false;
+  return wm.style === "stripes" || Boolean(wm.text.trim());
+}
+
+// Zapis znaku wodnego przekazywany do przeglądarki fotografa, która go rysuje: „napis” albo „stripes|napis”, „both|napis”
+export function wmSpec(meta: GalleryMeta | null): string | null {
+  if (!watermarkOn(meta)) return null;
+  const wm = meta!.watermark!;
+  const style = wm.style ?? "text";
+  return style === "text" ? wm.text.trim() : `${style}|${wm.text.trim()}`;
 }
 
 export type Section = { id: string; name: string };

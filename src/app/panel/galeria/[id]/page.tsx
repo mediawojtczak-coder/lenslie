@@ -8,7 +8,7 @@ import { isValidGalleryId, galleryPrefix } from "@/lib/r2";
 import { getGalleryPhotosAndUsage, pickCover, applyOrder, customCoverUrl, type Photo } from "@/lib/photos";
 import CoverCard from "./CoverCard";
 import WelcomeCard from "./WelcomeCard";
-import { getMeta, watermarkOn, draftDeleteDate } from "@/lib/galleries";
+import { getMeta, watermarkOn, wmSpec, draftDeleteDate } from "@/lib/galleries";
 import ShareBar from "./ShareBar";
 import PublishBar from "./PublishBar";
 import PaymentNotice from "./PaymentNotice";
@@ -190,7 +190,7 @@ export default async function ZarzadzanieGalerii({
 
       <main className="app-main">
         {platnosc && <PaymentNotice sessionId={platnosc} galleryId={id} />}
-        {tab !== "ustawienia" && wmMissing.length > 0 && meta?.watermark?.text && <WmAutoFix id={id} names={wmMissing} text={meta.watermark.text} />}
+        {tab !== "ustawienia" && wmMissing.length > 0 && wmSpec(meta) && <WmAutoFix id={id} names={wmMissing} text={wmSpec(meta)!} />}
         {meta?.plan ? (
           <>
             <ShareBar
@@ -310,6 +310,7 @@ export default async function ZarzadzanieGalerii({
               watermark={meta?.watermark ?? { enabled: false, text: "" }}
               wmMissing={wmMissing}
               photoCount={photos.length}
+              sample={photos[0]?.webUrl ?? null}
             />
           </>
         ) : tab === "emaile" ? (
@@ -395,6 +396,7 @@ export default async function ZarzadzanieGalerii({
               watermark={meta?.watermark ?? { enabled: false, text: "" }}
               wmMissing={wmMissing}
               photoCount={photos.length}
+              sample={photos[0]?.webUrl ?? null}
             />
             <FacesCard
               id={id}

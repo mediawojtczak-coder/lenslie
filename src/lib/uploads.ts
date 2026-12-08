@@ -1,7 +1,7 @@
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET, safeFileName, baseName, galleryPrefix } from "@/lib/r2";
-import { getMeta, isExpired, watermarkOn } from "@/lib/galleries";
+import { getMeta, isExpired, watermarkOn, wmSpec } from "@/lib/galleries";
 import { getGalleryUsage, listKeys } from "@/lib/photos";
 import { galleryVideoBytes } from "@/lib/videos";
 import { getPlan, hardLimitBytes, formatBytes, planBytes, MAX_PLAN } from "@/lib/plans";
@@ -52,7 +52,7 @@ export async function prepareUploads(gallery: string, files: FileInfo[], lang: "
   }
   if (sub) {
     const fit = await proFits(owner!, sub, incoming);
-    if (fit.ok) return { ok: true, uploads: await sign(), watermark: wm ? (meta?.watermark?.text ?? null) : null };
+    if (fit.ok) return { ok: true, uploads: await sign(), watermark: wm ? wmSpec(meta) : null };
     const free = Math.max(0, proBytes(fit.tier) - fit.used);
     return {
       ok: false,
@@ -81,7 +81,7 @@ export async function prepareUploads(gallery: string, files: FileInfo[], lang: "
     };
   }
 
-  return { ok: true, uploads: await sign(), watermark: wm ? (meta?.watermark?.text ?? null) : null };
+  return { ok: true, uploads: await sign(), watermark: wm ? wmSpec(meta) : null };
 
   // Podpisane linki do wgrania oryginału, wersji do oglądania i (opcjonalnie) ze znakiem wodnym
   async function sign() {
