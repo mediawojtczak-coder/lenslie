@@ -219,3 +219,12 @@
 .lp-main > *, .lp-hero > *, .lp-setup > *, .lp-chat > * { min-width: 0; }
 @media (max-width: 1100px) { .lp-main, .lp-hero, .lp-setup, .lp-chat { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .lp-ev { max-width: 100vw; } .lp-bar { flex-direction: column; align-items: flex-start; } }
+
+/* Moje polecenia: ilu fotografów odpowiedziało klientowi */
+.lp-myrow { align-items: center; padding: 14px 0; }
+.lp-myrow > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lp-myrow > span small { font-size: 12.5px; color: #a89a8c; }
+.lp-takers { display: flex; flex-direction: column; align-items: flex-end; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 30px; line-height: 1; }
+.lp-takers em { font-style: normal; font-size: 16px; color: #a89a8c; margin-left: 1px; display: inline; }
+.lp-takers small { font-family: var(--font-body), system-ui, sans-serif; font-size: 11px; color: #a89a8c; margin-top: 5px; white-space: nowrap; }
+.app:not(.ui-dark) .lp-myrow > span small, .app:not(.ui-dark) .lp-takers em, .app:not(.ui-dark) .lp-takers small { color: #8a7e74; }

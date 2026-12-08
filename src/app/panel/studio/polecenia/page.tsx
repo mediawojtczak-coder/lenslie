@@ -19,7 +19,7 @@ import {
   LEAD_EVENTS,
   LEAD_SERVICES,
   LEAD_FEE,
-  LEAD_REWARD,
+  LEAD_REWARD, LEAD_MAX_TAKERS,
   type LeadSummary,
 } from "@/lib/leads";
 import SetupForm from "./SetupForm";
@@ -170,14 +170,25 @@ export default async function Polecenia({ searchParams }: { searchParams: Promis
               </div>
             ) : (
               <div className="lp-box" style={{ marginTop: 16 }}>
-                {my.map((x) => (
-                  <div className="lp-row" key={x.id}>
-                    <span>
-                      {LEAD_EVENTS.find((e) => e.id === x.type)?.label} · {fmtDate(x.date)} · {x.city}
-                    </span>
-                    <b>{x.dealUid ? `+${LEAD_REWARD} zł` : x.closed ? "wycofane" : x.takers.length ? `${x.takers.length} ${x.takers.length === 1 ? "fotograf rozmawia" : "fotografów rozmawia"}` : "szukamy fotografa"}</b>
-                  </div>
-                ))}
+                {my.map((x) => {
+                  const n = x.takers.length;
+                  const status = x.dealUid ? `Umowa podpisana · +${LEAD_REWARD} zł` : x.closed ? "Klient wycofał zgłoszenie" : n >= LEAD_MAX_TAKERS ? "Komplet – rozmawiają z klientem" : n ? "Klient rozmawia z fotografami" : "Czekamy na fotografów z wolnym terminem";
+                  return (
+                    <div className="lp-row lp-myrow" key={x.id}>
+                      <span>
+                        {LEAD_EVENTS.find((e) => e.id === x.type)?.label} · {fmtDate(x.date)} · {x.city}
+                        <small>{status}</small>
+                      </span>
+                      <b className="lp-takers">
+                        <span>
+                          {n}
+                          <em>/{LEAD_MAX_TAKERS}</em>
+                        </span>
+                        <small>{n === 1 ? "fotograf odpisał" : "fotografów odpisało"}</small>
+                      </b>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
