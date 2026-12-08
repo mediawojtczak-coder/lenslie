@@ -326,7 +326,7 @@ export default async function GalleryView({
         )}
       </main>
       {extendOffer && <ExtendAccess id={id} offer={extendOffer} lang={lang} cur={await ownerCardCur(id, meta).catch(() => null)} />}
-      {!preview && <Track galleryId={id} mode={mode} />}
+      {!preview && !themeOverride && <Track galleryId={id} mode={mode} />}
       <footer className="g-footer">
         {brand.studioName && <span>{brand.studioName} · </span>}
         <a href="https://www.lenslie.com">{t.footer}</a>

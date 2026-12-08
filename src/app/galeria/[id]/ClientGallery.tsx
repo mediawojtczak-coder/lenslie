@@ -62,9 +62,18 @@ export async function ClientGallery({ id, blad, motyw }: { id: string; blad?: st
     preview = true;
   }
 
+  // Fotograf może podejrzeć galerię w innym motywie (?motyw=noir)
+  let themeOverride: ThemeId | undefined;
+  if (motyw && isThemeId(motyw) && id === DEMO_GALLERY_ID) themeOverride = motyw; // galeria pokazowa: każdy może obejrzeć motywy
+  else if (motyw && isThemeId(motyw)) {
+    const { supabase, user } = await getUser().catch(() => ({ supabase: null, user: null }));
+    const own = user && supabase ? (await supabase.from("galleries").select("id").eq("id", id).maybeSingle()).data : null;
+    if (own) themeOverride = motyw;
+  }
+
   // Galeria chroniona hasłem: bez ważnego ciasteczka pokazujemy tylko okładkę z polem na hasło
   const cookieStore = await cookies();
-  if (!error && !preview && !hasAccess(id, meta, cookieStore.get(accessCookieName(id))?.value)) {
+  if (!error && !preview && !themeOverride && !hasAccess(id, meta, cookieStore.get(accessCookieName(id))?.value)) {
     const [summary, brand] = await Promise.all([
       getGallerySummary(id, meta?.cover, meta?.coverFile).catch(() => ({ count: 0, coverUrl: null })),
       getGalleryBrandOnce(id).catch(() => ({ studioName: null, logoUrl: null })),
@@ -94,14 +103,6 @@ export async function ClientGallery({ id, blad, motyw }: { id: string; blad?: st
         {meta?.lang === "en" ? "We couldn't load the gallery. Please refresh the page in a moment." : "Nie udało się wczytać galerii. Odśwież stronę za chwilę."}
       </p>
     );
-
-  // Fotograf może podejrzeć galerię w innym motywie (?motyw=noir)
-  let themeOverride: ThemeId | undefined;
-  if (motyw && isThemeId(motyw)) {
-    const { supabase, user } = await getUser().catch(() => ({ supabase: null, user: null }));
-    const own = user && supabase ? (await supabase.from("galleries").select("id").eq("id", id).maybeSingle()).data : null;
-    if (own) themeOverride = motyw;
-  }
 
   return <GalleryView id={id} meta={meta} title={title} mode="client" preview={preview} themeOverride={themeOverride} />;
 }

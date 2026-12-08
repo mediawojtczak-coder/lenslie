@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import { tr, money } from "@/lib/lang";
@@ -58,7 +58,8 @@ export default function ThemeCard({
   }
 
   return (
-    <div className="settings-card">
+    <div className="settings-card theme-card">
+      <div className="theme-left">
       <h2>{t("Motyw galerii", "Gallery theme")}</h2>
       <p>{t("Wygląd galerii, którą widzi klient. Motyw premium kupujesz raz i używasz we wszystkich galeriach.", "How the gallery looks to your client. Buy a premium theme once and use it in all your galleries.")}</p>
       <div className="theme-grid">
@@ -80,8 +81,8 @@ export default function ThemeCard({
           </button>
         ))}
       </div>
-      <a className="as-link" href={`/galeria/${id}?motyw=${picked}`} target="_blank" rel="noreferrer">
-        {t("Podejrzyj galerię w tym motywie ›", "Preview the gallery in this theme ›")}
+      <a className="as-link theme-open" href={`/galeria/${id}?motyw=${picked}`} target="_blank" rel="noreferrer">
+        {t("Otwórz podgląd w nowej karcie ›", "Open the preview in a new tab ›")}
       </a>
       {error && (
         <p className="error" role="alert">
@@ -106,6 +107,71 @@ export default function ThemeCard({
             />
           </div>
         ))}
+      </div>
+      <ThemePreview id={id} theme={picked} name={lang === "en" ? sel.nameEn : sel.name} t={t} />
     </div>
+  );
+}
+
+// Podgląd na żywo: ta galeria w wybranym motywie, pomniejszona jak zrzut ekranu (komputer albo telefon)
+function ThemePreview({ id, theme, name, t }: { id: string; theme: ThemeId; name: string; t: (pl: string, en: string) => string }) {
+  const [device, setDevice] = useState<"desktop" | "phone">("desktop");
+  const [loading, setLoading] = useState(true);
+  const [w, setW] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const vw = device === "desktop" ? 1280 : 390;
+  const vh = device === "desktop" ? 800 : 844;
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    setW(el.clientWidth);
+    return () => ro.disconnect();
+  }, [device]);
+
+  useEffect(() => setLoading(true), [theme, device]);
+
+  const scale = w ? w / vw : 0;
+  return (
+    <aside className="theme-live">
+      <div className="theme-live-head">
+        <span>
+          {t("Tak zobaczy to klient", "What your client will see")} · <b>{name}</b>
+        </span>
+        <div className="theme-dev" role="group">
+          <button type="button" className={device === "desktop" ? "on" : ""} onClick={() => setDevice("desktop")}>
+            {t("Komputer", "Desktop")}
+          </button>
+          <button type="button" className={device === "phone" ? "on" : ""} onClick={() => setDevice("phone")}>
+            {t("Telefon", "Phone")}
+          </button>
+        </div>
+      </div>
+      <div className={`theme-frame ${device}`}>
+        {device === "desktop" && (
+          <div className="theme-bar">
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
+        <div ref={box} className="theme-screen" style={{ height: scale ? vh * scale : undefined }}>
+          {scale > 0 && (
+            <iframe
+              key={`${theme}-${device}`}
+              src={`/galeria/${id}?motyw=${theme}`}
+              title={t("Podgląd galerii", "Gallery preview")}
+              loading="lazy"
+              onLoad={() => setLoading(false)}
+              style={{ width: vw, height: vh, transform: `scale(${scale})` }}
+            />
+          )}
+          {loading && <div className="theme-loading">{t("Ładuję podgląd…", "Loading preview…")}</div>}
+        </div>
+      </div>
+      <p className="theme-live-hint">{t("Możesz przewijać podgląd, żeby zobaczyć zdjęcia.", "You can scroll the preview to see the photos.")}</p>
+    </aside>
   );
 }
