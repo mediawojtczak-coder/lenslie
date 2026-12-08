@@ -207,7 +207,7 @@ export default async function Umowa({ params }: { params: Promise<{ token: strin
             <div className="um-qr">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={qr} alt={t("Kod QR do przelewu", "Bank transfer QR code")} width={160} height={160} />
-              <span>Zeskanuj w aplikacji banku – dane przelewu uzupełnią się same.</span>
+              <span>{t("Zeskanuj w aplikacji banku – dane przelewu uzupełnią się same.", "Scan it in your banking app – the transfer details fill in automatically.")}</span>
             </div>
           )}
         </section>
