@@ -30,6 +30,7 @@ import { refreshVideos, signedVideoUrl, iframeUrl } from "@/lib/videos";
 import { ytEmbed, igLink } from "@/lib/youtube";
 import { saveMeta } from "@/lib/galleries";
 import EmailGate from "./EmailGate";
+import ViewToggle from "./ViewToggle";
 
 const dateFmt = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -270,6 +271,7 @@ export default async function GalleryView({
           {printsOn && (
             <PrintsButton galleryId={id} favorites={favorites?.photos ?? []} own={printsOwn} />
           )}
+          {visible.length > 3 && <ViewToggle lang={lang} />}
           {visible.length > 1 && <SlideshowButton lang={lang} />}
           {visible.length > 0 && downloads !== "none" && (
             <DownloadAll

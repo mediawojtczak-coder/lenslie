@@ -9,6 +9,7 @@ import { money } from "@/lib/lang";
 import { fmtCur, type Cur } from "@/lib/foreign-prices";
 import type { Payout, OrderStatus } from "@/lib/sales";
 import type { ZipItem } from "@/lib/zip-client";
+import { readView } from "./ViewToggle";
 
 export type GridItem = {
   name: string;
@@ -377,13 +378,21 @@ export default function PhotoGrid({
   };
 
   // Liczba kolumn mozaiki zależnie od szerokości ekranu (jak w CSS: 4 / 3 / 2)
+  // Widok „pojedynczo” (przełącznik na pasku): jedna kolumna, zdjęcia jedno pod drugim
+  const [single, setSingle] = useState(false);
+  useEffect(() => {
+    setSingle(readView() === "single");
+    const on = (e: Event) => setSingle((e as CustomEvent).detail === "single");
+    window.addEventListener("lenslie:view", on);
+    return () => window.removeEventListener("lenslie:view", on);
+  }, []);
   const [cols, setCols] = useState<number | null>(null);
   useEffect(() => {
-    const calc = () => setCols(window.innerWidth <= 760 ? 2 : window.innerWidth <= 1100 ? 3 : 4);
+    const calc = () => setCols(single ? 1 : window.innerWidth <= 760 ? 2 : window.innerWidth <= 1100 ? 3 : 4);
     calc();
     window.addEventListener("resize", calc);
     return () => window.removeEventListener("resize", calc);
-  }, []);
+  }, [single]);
 
   // Proporcje zdjęć – zdjęcie trafia do najkrótszej kolumny, więc kolumny kończą się równo
   const [dims, setDims] = useState<Record<string, number> | null>(null);
@@ -681,7 +690,7 @@ export default function PhotoGrid({
             )}
             {layout !== "siatka" && cols ? (
               // mozaika: zdjęcia rozkładane wierszami (1 lewa, 2 prawa…) – kolejność jak w panelu
-              <div className="client-grid cols">
+              <div className={single ? "client-grid cols single" : "client-grid cols"}>
                 {columnsOf(g.photos, cols).map((col, c) => (
                   <div key={c} className="grid-col">
                     {col.map(renderPhoto)}
@@ -689,7 +698,7 @@ export default function PhotoGrid({
                 ))}
               </div>
             ) : (
-              <div className={layout === "siatka" ? "client-grid even" : "client-grid"}>{g.photos.map(renderPhoto)}</div>
+              <div className={`${layout === "siatka" ? "client-grid even" : "client-grid"}${single ? " single" : ""}`}>{g.photos.map(renderPhoto)}</div>
             )}
           </section>
         ))}

@@ -4985,3 +4985,19 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .wm-preview { margin: 0; }
 .wm-preview canvas { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: 10px; background: #e9e3dd; }
 .wm-preview figcaption { font-size: .76rem; color: var(--taupe); margin-top: 6px; text-align: center; }
+
+/* Galeria klienta: przełącznik widoku (siatka / pojedynczo) */
+.g-view { display: inline-flex; padding: 3px; border: 1px solid var(--hair); border-radius: 999px; }
+.g-view button { display: grid; place-items: center; width: 32px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--taupe); cursor: pointer; }
+.g-view button.on { background: var(--ink); color: var(--paper); }
+.client-grid.single { columns: 1; max-width: 1000px; margin-left: auto; margin-right: auto; }
+.client-grid.even.single { grid-template-columns: 1fr; }
+.client-grid.even.single .photo { aspect-ratio: auto; }
+.client-grid.even.single .photo-open, .client-grid.even.single .photo-open img { height: auto; }
+.client-grid.cols.single .grid-col { flex: 1 1 100%; }
+@media (max-width: 760px) {
+  .client-grid.single { columns: 1; }
+  .client-grid.even.single { grid-template-columns: 1fr; }
+  .g-view button { width: 28px; height: 26px; }
+}
+@media (max-width: 420px) { .g-bar-actions { gap: 8px; } .g-bar-actions .download-all .btn { padding: 8px 14px; } }
