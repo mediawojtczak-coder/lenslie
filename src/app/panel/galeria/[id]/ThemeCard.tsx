@@ -149,7 +149,7 @@ function ThemePreview({ id, theme, name, t }: { id: string; theme: ThemeId; name
           </button>
         </div>
       </div>
-      <div className={`theme-frame ${device}`}>
+      <div className={`theme-frame th-${device}`}>
         {device === "desktop" && (
           <div className="theme-bar">
             <i />

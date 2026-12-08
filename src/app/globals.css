@@ -1840,8 +1840,9 @@ main.gu-page { padding: 0 0 40px; }
 .gtheme-minimal .btn { border-radius: 0; background: #111; border-color: #111; color: #fff; }
 .gtheme-minimal .btn-ghost { background: transparent; color: #111; }
 .gtheme-minimal .hero-btn { border-radius: 0; }
-.gtheme-minimal .client-grid { column-gap: 4px; }
-.gtheme-minimal .client-grid .photo { margin-bottom: 4px; }
+.gtheme-minimal .client-grid { column-gap: 2px; }
+.gtheme-minimal .client-grid .photo { margin-bottom: 2px; }
+.gtheme-minimal .client-grid.even { gap: 2px; }
 
 /* Rustykalny ślubny */
 .gtheme-rustic {
@@ -2760,7 +2761,7 @@ button.install-app { background: none; border: 0; font: inherit; color: inherit;
 .client-grid.cols { columns: auto; display: flex; gap: 8px; align-items: flex-start; }
 .client-grid.cols .grid-col { flex: 1; min-width: 0; }
 .gtheme-noir .client-grid.cols { gap: 14px; }
-.gtheme-minimal .client-grid.cols { gap: 4px; }
+.gtheme-minimal .client-grid.cols { gap: 2px; }
 @media (max-width: 760px) { .client-grid.cols { gap: 4px; } }
 
 /* ===== Pasek ładowania przy przechodzeniu między stronami ===== */
@@ -4950,7 +4951,7 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .theme-dev button { border: 0; background: transparent; font: inherit; font-size: .78rem; padding: 5px 12px; border-radius: 999px; color: var(--taupe); cursor: pointer; }
 .theme-dev button.on { background: var(--ink); color: var(--paper); }
 .theme-frame { border-radius: 12px; overflow: hidden; border: 1px solid var(--hair); background: #f1ece7; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .45); }
-.theme-frame.phone { max-width: 300px; margin: 0 auto; border-radius: 30px; border: 8px solid #1d1a18; }
+.theme-frame.th-phone { max-width: 300px; margin: 0 auto; border-radius: 30px; border: 8px solid #1d1a18; }
 .theme-bar { display: flex; gap: 6px; padding: 9px 12px; background: #e6e0da; }
 .theme-bar i { width: 9px; height: 9px; border-radius: 50%; background: #c9c0b7; }
 .theme-screen { position: relative; overflow: hidden; background: #faf8f6; min-height: 120px; }
@@ -4973,3 +4974,4 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ui-dark .theme-bar { background: #2a2522; }
 .ui-dark .theme-bar i { background: #4a413b; }
 .ui-dark .theme-dev button.on { background: #c9a87c; color: #1a1613; }
+@media (max-width: 600px) { .gtheme-minimal .client-grid { column-gap: 2px; } .gtheme-minimal .client-grid.even { gap: 2px; } }
