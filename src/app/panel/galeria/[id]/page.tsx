@@ -98,7 +98,9 @@ export default async function ZarzadzanieGalerii({
   // Abonament Pro: galerie bez opłat, wspólna pula miejsca, dodatki w cenie
   const proOn = proActive(proSub);
   const proT = proSub ? proTier(proSub.tier) : undefined;
-  const ownedThemes = proOn || themesFreeFor(user?.email) ? THEMES.map((th) => th.id) : ownedThemesRaw;
+  // konto z wykupioną galerią: albumy, zdjęcia od gości, „Znajdź siebie” i motywy premium za darmo
+  const perksOn = user ? await freeAddons(user.id).catch(() => false) : false;
+  const ownedThemes = proOn || perksOn || themesFreeFor(user?.email) ? THEMES.map((th) => th.id) : ownedThemesRaw;
   const hasPayout = Boolean(payout);
   // Galeria angielska: sprzedaż zdjęć w €/$/£ z płatnością kartą (Stripe Connect) – na razie tylko dla administratora
   const cardSale = meta0?.lang === "en" && stripeAllowed(user?.email);
@@ -404,7 +406,7 @@ export default async function ZarzadzanieGalerii({
               id={id}
               faces={meta?.faces ?? null}
               photos={photos.map((p) => ({ name: p.name, url: p.webUrl }))}
-              price={proOn ? 0 : FACES_PRICE}
+              price={proOn || perksOn ? 0 : FACES_PRICE}
               balance={balance}
               billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
             />

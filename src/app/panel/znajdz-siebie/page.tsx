@@ -9,13 +9,14 @@ import { getMeta } from "@/lib/galleries";
 import { getGallerySummary } from "@/lib/photos";
 import { FACES_PRICE } from "@/lib/faces";
 import { activePro } from "@/lib/pro";
+import { freeAddons } from "@/lib/perks";
 
 export const dynamic = "force-dynamic";
 
 // „Znajdź siebie na zdjęciach” w panelu: stan funkcji w każdej galerii
 export default async function ZnajdzSiebiePanel() {
   const { supabase, user } = await getUser();
-  const pro = await activePro(user?.id).catch(() => null);
+  const pro = (await activePro(user?.id).catch(() => null)) || (user ? await freeAddons(user.id).catch(() => false) : false);
   const lang = await getLang();
   const cur = await viewerCur();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -45,12 +46,12 @@ export default async function ZnajdzSiebiePanel() {
             <p>
               {pro
                 ? t(
-                    "W abonamencie Pro włączysz ją w każdej galerii bez opłat. Klient i goście robią selfie, a galeria pokazuje tylko zdjęcia, na których są.",
-                    "With Pro you can turn it on in any gallery at no extra cost. Your client and guests take a selfie and the gallery shows only the photos they're in.",
+                    "Włączysz ją w każdej galerii bez opłat. Klient i goście robią selfie, a galeria pokazuje tylko zdjęcia, na których są.",
+                    "You can turn it on in any gallery at no extra cost. Your client and guests take a selfie and the gallery shows only the photos they're in.",
                   )
                 : t(
-                    `Włącz w wybranej galerii za ${addonLabel("faces", FACES_PRICE, lang, cur)} jednorazowo. Klient i goście robią selfie, a galeria pokazuje tylko zdjęcia, na których są.`,
-                    `Turn it on in a gallery for a one-off ${addonLabel("faces", FACES_PRICE, lang, cur)}. Your client and guests take a selfie and the gallery shows only the photos they're in.`,
+                    `Włącz w wybranej galerii – za darmo, gdy masz wykupioną galerię w Lenslie (bez tego ${addonLabel("faces", FACES_PRICE, lang, cur)} jednorazowo). Klient i goście robią selfie, a galeria pokazuje tylko zdjęcia, na których są.`,
+                    `Turn it on in a gallery – free once you have a paid Lenslie gallery (otherwise a one-off ${addonLabel("faces", FACES_PRICE, lang, cur)}). Your client and guests take a selfie and the gallery shows only the photos they're in.`,
                   )}
             </p>
             <Link href="/znajdz-siebie" className="as-link" target="_blank">

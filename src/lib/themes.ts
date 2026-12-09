@@ -43,7 +43,9 @@ export async function addOwnedTheme(uid: string, id: ThemeId) {
 
 export async function ownsTheme(uid: string, id: ThemeId, email?: string | null) {
   if (getTheme(id).price === 0 || themesFreeFor(email) || (await getOwnedThemes(uid)).includes(id)) return true;
-  // abonament Pro: wszystkie motywy w cenie
+  // abonament Pro albo konto z wykupioną galerią: wszystkie motywy za darmo
   const { activePro } = await import("@/lib/pro");
-  return Boolean(await activePro(uid));
+  if (await activePro(uid)) return true;
+  const { freeAddons } = await import("@/lib/perks");
+  return freeAddons(uid);
 }

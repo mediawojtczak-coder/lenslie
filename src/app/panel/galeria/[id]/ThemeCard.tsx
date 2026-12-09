@@ -61,7 +61,7 @@ export default function ThemeCard({
     <div className="settings-card theme-card">
       <div className="theme-left">
       <h2>{t("Motyw galerii", "Gallery theme")}</h2>
-      <p>{t("Wygląd galerii, którą widzi klient. Motyw premium kupujesz raz i używasz we wszystkich galeriach.", "How the gallery looks to your client. Buy a premium theme once and use it in all your galleries.")}</p>
+      <p>{t("Wygląd galerii, którą widzi klient. Motywy premium są za darmo, gdy masz wykupioną choć jedną galerię w Lenslie.", "How the gallery looks to your client. Premium themes are free once you have at least one paid Lenslie gallery.")}</p>
       <div className="theme-grid">
         {themes.map((th) => (
           <button key={th.id} type="button" className={picked === th.id ? "theme-tile active" : "theme-tile"} onClick={() => setPicked(th.id)} aria-pressed={picked === th.id}>

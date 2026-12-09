@@ -405,7 +405,7 @@ export const FEATURES: Feature[] = [
     card: {
       title: ["Motywy galerii", "Gallery themes"],
       text: ["Czarny elegancki, Kinowy, Album z odbitkami, Mozaika i inne – inny klimat dla każdej sesji.", "Noir, Cinema, Photo album, Mosaic and more – a different mood for every shoot."],
-      price: ["19 zł jednorazowo", "PLN 19 one-off"],
+      price: ["za darmo z wykupioną galerią", "free with a paid gallery"],
     },
     kicker: ["Motywy galerii", "Gallery themes"],
     title: ["Galeria w klimacie sesji", "A gallery that matches the shoot"],
@@ -413,7 +413,7 @@ export const FEATURES: Feature[] = [
       "Wybierz wygląd galerii, który pasuje do zdjęć: ciemny jak galeria sztuki, kinowy, minimalistyczny, rustykalny z odręcznym pismem, album z odbitkami albo nowoczesną mozaikę. Kupujesz raz i używasz we wszystkich galeriach.",
       "Choose a gallery look that suits the photos: dark like an art gallery, cinematic, clean and minimal, rustic with handwritten type, a photo album or a modern mosaic. Buy once, use in every gallery.",
     ],
-    price: ["19 zł jednorazowo za motyw · na zawsze na Twoim koncie", "PLN 19 one-off per theme · yours forever"],
+    price: ["Za darmo, gdy masz wykupioną choć jedną galerię w Lenslie · bez galerii 19 zł jednorazowo za motyw", "Free once you have at least one paid Lenslie gallery · otherwise PLN 19 one-off per theme"],
     steps: [
       { title: ["Podglądasz", "Preview"], text: ["Zobacz każdy motyw na swojej galerii przed zakupem.", "See every theme on your gallery before buying."] },
       { title: ["Kupujesz raz", "Buy once"], text: ["Motyw zostaje na koncie na zawsze.", "The theme stays on your account forever."] },
@@ -492,7 +492,7 @@ export const FIND_ME_CARD = {
   visual: "faces" as FeatureVisual,
   title: ["Znajdź siebie na zdjęciach", "Find yourself in the photos"] as L,
   text: ["Jedno selfie i każdy gość widzi tylko zdjęcia z wesela, na których jest.", "One selfie and every guest sees only the wedding photos they're in."] as L,
-  price: ["5 zł za galerię", "PLN 5 per gallery"] as L,
+  price: ["za darmo z wykupioną galerią", "free with a paid gallery"] as L,
 };
 
 export const getFeature = (slug: string) => FEATURES.find((f) => f.slug === slug) ?? null;

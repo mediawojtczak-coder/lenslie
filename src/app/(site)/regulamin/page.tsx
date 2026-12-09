@@ -153,8 +153,8 @@ function RegulaminPl() {
           Usługa „Zdjęcia od gości” pozwala gościom wydarzenia przesyłać zdjęcia przez link lub kod QR, bez zakładania
           konta. Opłata wynosi 99 zł brutto za wydarzenie i obejmuje 12 miesięcy przesyłania i oglądania zdjęć (do 30 GB),
           a następnie 30 dni na ich pobranie, po których zdjęcia są usuwane. Fotograf, który wykupił w Serwisie co najmniej
-          jedną Galerię (Pakiet albo abonament Pro), korzysta z usługi bez opłaty; w takim przypadku bezpłatny jest także
-          Projektor albumów.
+          jedną Galerię (Pakiet albo abonament Pro), korzysta z usługi bez opłaty; w takim przypadku bezpłatne są także
+          Projektor albumów, „Znajdź siebie na zdjęciach” i motywy premium Galerii.
         </li>
         <li>
           Za treści przesłane przez gości odpowiada Fotograf, który utworzył wydarzenie. Fotograf może usuwać przesłane
@@ -387,7 +387,7 @@ function TermsEn() {
 
       <h2>§ 6c. Guest uploads</h2>
       <ol>
-        <li>The “Guest uploads” service lets event guests upload photos via a link or QR code without an account. The fee per event is shown on the Pricing page and covers 12 months of uploading and viewing (up to 30 GB), followed by 30 days to download the photos, after which they are deleted. A Photographer who has bought at least one Gallery in the Service (a Plan or a Pro subscription) uses this service free of charge; in that case the Album designer is free as well.</li>
+        <li>The “Guest uploads” service lets event guests upload photos via a link or QR code without an account. The fee per event is shown on the Pricing page and covers 12 months of uploading and viewing (up to 30 GB), followed by 30 days to download the photos, after which they are deleted. A Photographer who has bought at least one Gallery in the Service (a Plan or a Pro subscription) uses this service free of charge; in that case the Album designer, “Find yourself in the photos” and premium Gallery themes are free as well.</li>
         <li>The Photographer who created the event is responsible for content uploaded by guests. The Photographer can delete uploaded photos, and the Provider removes unlawful content upon notice.</li>
       </ol>
 
