@@ -384,135 +384,12 @@ export default function CollageEditor({
           <button type="button" disabled={!hist.current.redo.length} onClick={redo}>
             ↷ {t("Ponów", "Redo")}
           </button>
-          <button type="button" className={cropMode ? "on" : ""} onClick={() => setCropMode(!cropMode)} title={t("Albo przeciągaj z wciśniętym Alt", "Or drag holding Alt")}>
-            {cropMode ? t("✓ Przesuwanie kadru", "✓ Moving the crop") : t("Przesuń kadr w ramce", "Move the crop")}
-          </button>
-          <label className="spe-zoom">
-            {t("Powiększenie", "Zoom")}
-            <input
-              type="range"
-              min={1}
-              max={3}
-              step={0.02}
-              disabled={sel === null}
-              value={sel !== null ? (slide.crops?.[sel]?.z ?? 1) : 1}
-              onPointerDown={() => remember()}
-              onChange={(e) => sel !== null && onChange({ ...cur.current, crops: { ...cur.current.crops, [sel]: { ox: 0, oy: 0, ...cur.current.crops?.[sel], z: Number(e.target.value) } } })}
-            />
-          </label>
           <button type="button" onClick={shuffle} title={t("Te same zdjęcia w innym układzie", "Same photos, different layout")}>
             🔀 {t("Tasuj układ", "Shuffle layout")}
-          </button>
-          <button type="button" disabled={!s || s.bg} onClick={() => shape()}>
-            {t("Ramka jak zdjęcie", "Fit frame to photo")}
-          </button>
-          <span className="spe-orient" role="group" aria-label={t("Kształt ramki", "Frame shape")}>
-            <button type="button" disabled={!s || s.bg} className={s && !s.bg && realAspect(s) < 0.95 ? "on" : ""} onClick={() => shape(2 / 3)}>
-              ▯ {t("Pion", "Portrait")}
-            </button>
-            <button type="button" disabled={!s || s.bg} className={s && !s.bg && realAspect(s) > 1.05 ? "on" : ""} onClick={() => shape(3 / 2)}>
-              ▭ {t("Poziom", "Landscape")}
-            </button>
-          </span>
-          <button type="button" disabled={!s || s.bg} onClick={() => reorder(true)}>
-            {t("Na wierzch", "Bring to front")}
-          </button>
-          <button type="button" disabled={!s || s.bg} onClick={() => reorder(false)}>
-            {t("Pod spód", "Send to back")}
           </button>
           <button type="button" onClick={addEmpty} title={t("Nowa pusta ramka na slajdzie – przeciągnij do niej zdjęcie", "A new empty frame on the slide – drag a photo into it")}>
             + {t("Pusta ramka", "Empty frame")}
           </button>
-          <button
-            type="button"
-            disabled={!s || s.bg || !slide.photos[s.p]}
-            onClick={() => {
-              if (sel === null) return;
-              remember();
-              onEmpty(sel);
-            }}
-            title={t("Zdjęcie znika, a ramka zostaje pusta", "The photo goes, the frame stays empty")}
-          >
-            {t("Usuń zdjęcie z ramki", "Remove photo from frame")}
-          </button>
-          <button
-            type="button"
-            disabled={!s || s.bg}
-            onClick={() => {
-              if (sel === null) return;
-              remember();
-              onRemove(sel);
-              setSel(null);
-            }}
-          >
-            {t("Usuń ramkę", "Delete frame")}
-          </button>
-          <button
-            type="button"
-            className={sel !== null && slide.flip?.[sel] ? "on" : ""}
-            disabled={sel === null || Boolean(s?.bg)}
-            title={t("Odbij zdjęcie w poziomie (lustro)", "Flip the photo horizontally (mirror)")}
-            onClick={() => {
-              if (sel === null) return;
-              remember();
-              onChange({ ...cur.current, flip: { ...cur.current.flip, [sel]: !cur.current.flip?.[sel] } });
-            }}
-          >
-            ⇋ {t("Odbij w poziomie", "Flip horizontally")}
-          </button>
-          <label className="spe-zoom" title={t("Przezroczystość zdjęcia", "Photo transparency")}>
-            {t("Krycie", "Opacity")}
-            <input
-              type="range"
-              min={10}
-              max={100}
-              step={1}
-              disabled={sel === null}
-              value={sel !== null ? Math.round((slide.alpha?.[sel] ?? 1) * 100) : 100}
-              onPointerDown={() => remember()}
-              onChange={(e) => sel !== null && onChange({ ...cur.current, alpha: { ...cur.current.alpha, [sel]: Number(e.target.value) / 100 } })}
-            />
-            <small>{sel !== null ? Math.round((slide.alpha?.[sel] ?? 1) * 100) : 100}%</small>
-          </label>
-          <label className="spe-zoom" title={t("Rozmycie zdjęcia", "Photo blur")}>
-            {t("Rozmycie", "Blur")}
-            <input
-              type="range"
-              min={0}
-              max={30}
-              step={1}
-              disabled={sel === null}
-              value={sel !== null ? (slide.blur?.[sel] ?? 0) : 0}
-              onPointerDown={() => remember()}
-              onChange={(e) => sel !== null && onChange({ ...cur.current, blur: { ...cur.current.blur, [sel]: Number(e.target.value) } })}
-            />
-          </label>
-          <label className="spe-zoom" title={t("Biała ramka wokół zdjęcia", "White border around the photo")}>
-            {t("Biała ramka", "White border")}
-            <input
-              type="range"
-              min={0}
-              max={30}
-              step={1}
-              disabled={sel === null || Boolean(s?.bg)}
-              value={sel !== null ? (slide.frame?.[sel] ?? 0) : 0}
-              onPointerDown={() => remember()}
-              onChange={(e) => sel !== null && onChange({ ...cur.current, frame: { ...cur.current.frame, [sel]: Number(e.target.value) } })}
-            />
-          </label>
-          <label className="spe-zoom">
-            <input
-              type="checkbox"
-              disabled={sel === null}
-              checked={sel !== null && Boolean(slide.bw?.[sel])}
-              onChange={(e) => {
-                if (sel === null) return;
-                remember();
-                onChange({ ...cur.current, bw: { ...cur.current.bw, [sel]: e.target.checked } });
-              }}
-            />
-            {t("Czarno-białe", "Black & white")}
-          </label>
         </div>
         <div className="spe-pager">
           <button type="button" aria-label={t("Poprzedni slajd", "Previous slide")} disabled={!nav.onPrev} onClick={nav.onPrev}>
@@ -618,6 +495,158 @@ export default function CollageEditor({
           </div>
         </div>
       </div>
+      <aside className="ce-side" onPointerDown={(e) => e.stopPropagation()}>
+        {sel === null ? (
+          <p className="ce-side-empty">{t("Kliknij zdjęcie na slajdzie, żeby zmienić kadr, ramkę i efekty.", "Click a photo on the slide to change its crop, frame and effects.")}</p>
+        ) : (
+          <>
+            <p className="ce-side-title">{t("Zaznaczone zdjęcie", "Selected photo")}</p>
+            <div className="ce-group">
+              <p className="ce-group-h">{t("Kadr", "Crop")}</p>
+                <button type="button" className={cropMode ? "on" : ""} onClick={() => setCropMode(!cropMode)} title={t("Albo przeciągaj z wciśniętym Alt", "Or drag holding Alt")}>
+                  {cropMode ? t("✓ Przesuwanie kadru", "✓ Moving the crop") : t("Przesuń kadr w ramce", "Move the crop")}
+                </button>
+                <label className="ce-slider">
+                  {t("Powiększenie", "Zoom")}
+                  <input
+                    type="range"
+                    min={1}
+                    max={3}
+                    step={0.02}
+                    disabled={sel === null}
+                    value={sel !== null ? (slide.crops?.[sel]?.z ?? 1) : 1}
+                    onPointerDown={() => remember()}
+                    onChange={(e) => sel !== null && onChange({ ...cur.current, crops: { ...cur.current.crops, [sel]: { ox: 0, oy: 0, ...cur.current.crops?.[sel], z: Number(e.target.value) } } })}
+                  />
+                </label>
+            </div>
+            <div className="ce-group">
+              <p className="ce-group-h">{t("Ramka", "Frame")}</p>
+              <div className="ce-row">
+                      <button type="button" disabled={!s || s.bg} onClick={() => shape()}>
+                        {t("Ramka jak zdjęcie", "Fit frame to photo")}
+                      </button>
+                      <span className="spe-orient" role="group" aria-label={t("Kształt ramki", "Frame shape")}>
+                        <button type="button" disabled={!s || s.bg} className={s && !s.bg && realAspect(s) < 0.95 ? "on" : ""} onClick={() => shape(2 / 3)}>
+                          ▯ {t("Pion", "Portrait")}
+                        </button>
+                        <button type="button" disabled={!s || s.bg} className={s && !s.bg && realAspect(s) > 1.05 ? "on" : ""} onClick={() => shape(3 / 2)}>
+                          ▭ {t("Poziom", "Landscape")}
+                        </button>
+                      </span>
+              </div>
+                <label className="ce-slider" title={t("Biała ramka wokół zdjęcia", "White border around the photo")}>
+                  {t("Biała ramka", "White border")}
+                  <input
+                    type="range"
+                    min={0}
+                    max={30}
+                    step={1}
+                    disabled={sel === null || Boolean(s?.bg)}
+                    value={sel !== null ? (slide.frame?.[sel] ?? 0) : 0}
+                    onPointerDown={() => remember()}
+                    onChange={(e) => sel !== null && onChange({ ...cur.current, frame: { ...cur.current.frame, [sel]: Number(e.target.value) } })}
+                  />
+                </label>
+            </div>
+            <div className="ce-group">
+              <p className="ce-group-h">{t("Efekty", "Effects")}</p>
+                <label className="ce-slider" title={t("Przezroczystość zdjęcia", "Photo transparency")}>
+                  {t("Krycie", "Opacity")}
+                  <input
+                    type="range"
+                    min={10}
+                    max={100}
+                    step={1}
+                    disabled={sel === null}
+                    value={sel !== null ? Math.round((slide.alpha?.[sel] ?? 1) * 100) : 100}
+                    onPointerDown={() => remember()}
+                    onChange={(e) => sel !== null && onChange({ ...cur.current, alpha: { ...cur.current.alpha, [sel]: Number(e.target.value) / 100 } })}
+                  />
+                  <small>{sel !== null ? Math.round((slide.alpha?.[sel] ?? 1) * 100) : 100}%</small>
+                </label>
+                <label className="ce-slider" title={t("Rozmycie zdjęcia", "Photo blur")}>
+                  {t("Rozmycie", "Blur")}
+                  <input
+                    type="range"
+                    min={0}
+                    max={30}
+                    step={1}
+                    disabled={sel === null}
+                    value={sel !== null ? (slide.blur?.[sel] ?? 0) : 0}
+                    onPointerDown={() => remember()}
+                    onChange={(e) => sel !== null && onChange({ ...cur.current, blur: { ...cur.current.blur, [sel]: Number(e.target.value) } })}
+                  />
+                </label>
+              <div className="ce-row">
+                      <button
+                        type="button"
+                        className={sel !== null && slide.flip?.[sel] ? "on" : ""}
+                        disabled={sel === null || Boolean(s?.bg)}
+                        title={t("Odbij zdjęcie w poziomie (lustro)", "Flip the photo horizontally (mirror)")}
+                        onClick={() => {
+                          if (sel === null) return;
+                          remember();
+                          onChange({ ...cur.current, flip: { ...cur.current.flip, [sel]: !cur.current.flip?.[sel] } });
+                        }}
+                      >
+                        ⇋ {t("Odbij w poziomie", "Flip horizontally")}
+                      </button>
+              </div>
+                <label className="ce-check">
+                  <input
+                    type="checkbox"
+                    disabled={sel === null}
+                    checked={sel !== null && Boolean(slide.bw?.[sel])}
+                    onChange={(e) => {
+                      if (sel === null) return;
+                      remember();
+                      onChange({ ...cur.current, bw: { ...cur.current.bw, [sel]: e.target.checked } });
+                    }}
+                  />
+                  {t("Czarno-białe", "Black & white")}
+                </label>
+            </div>
+            <div className="ce-group">
+              <p className="ce-group-h">{t("Kolejność i usuwanie", "Order and removing")}</p>
+              <div className="ce-row">
+                      <button type="button" disabled={!s || s.bg} onClick={() => reorder(true)}>
+                        {t("Na wierzch", "Bring to front")}
+                      </button>
+                      <button type="button" disabled={!s || s.bg} onClick={() => reorder(false)}>
+                        {t("Pod spód", "Send to back")}
+                      </button>
+              </div>
+              <div className="ce-row">
+                      <button
+                        type="button"
+                        disabled={!s || s.bg || !slide.photos[s.p]}
+                        onClick={() => {
+                          if (sel === null) return;
+                          remember();
+                          onEmpty(sel);
+                        }}
+                        title={t("Zdjęcie znika, a ramka zostaje pusta", "The photo goes, the frame stays empty")}
+                      >
+                        {t("Usuń zdjęcie z ramki", "Remove photo from frame")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!s || s.bg}
+                        onClick={() => {
+                          if (sel === null) return;
+                          remember();
+                          onRemove(sel);
+                          setSel(null);
+                        }}
+                      >
+                        {t("Usuń ramkę", "Delete frame")}
+                      </button>
+              </div>
+            </div>
+          </>
+        )}
+      </aside>
       </div>
       {note && <p className="spe-help" style={{ color: "#e3b5a8" }}>{note}</p>}
       <p className="spe-help">

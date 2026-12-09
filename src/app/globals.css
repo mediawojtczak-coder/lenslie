@@ -5002,3 +5002,26 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
   .g-view button { width: 28px; height: 26px; }
 }
 @media (max-width: 420px) { .g-bar-actions { gap: 8px; } .g-bar-actions .download-all .btn { padding: 8px 14px; } }
+
+/* Edytor kolażu: panel zaznaczonego zdjęcia po prawej */
+.ce-side { flex: 0 0 260px; width: 260px; border-left: 1px solid #34302c; padding: 16px 16px 24px; overflow-y: auto; font-size: .84rem; color: #cfc6be; }
+.ce-side-empty { color: #8f857c; line-height: 1.5; margin: 6px 0 0; }
+.ce-side-title { font-weight: 600; color: #f3eee9; margin: 0 0 12px; font-size: .9rem; }
+.ce-group { padding: 12px 0; border-top: 1px solid #2f2b28; display: grid; gap: 10px; }
+.ce-group-h { margin: 0; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #a89a8c; }
+.ce-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ce-side button { font: inherit; font-size: .8rem; padding: 7px 11px; border-radius: 999px; border: 1px solid #4a433d; background: transparent; color: #f3eee9; cursor: pointer; }
+.ce-side button:hover:not(:disabled) { border-color: #c9a87c; }
+.ce-side button.on { background: #c9a87c; border-color: #c9a87c; color: #231e1b; }
+.ce-side button:disabled { opacity: .35; cursor: default; }
+.ce-side .spe-orient { display: inline-flex; }
+.ce-side .spe-orient button { border-radius: 0; }
+.ce-side .spe-orient button:first-child { border-radius: 999px 0 0 999px; }
+.ce-side .spe-orient button:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
+.ce-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
+.ce-slider input { grid-column: 1 / -1; width: 100%; accent-color: #c9a87c; margin: 0; padding: 0; border: 0; }
+.ce-slider small { font-size: .74rem; color: #a89a8c; text-align: right; }
+.ce-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.ce-check input { accent-color: #c9a87c; margin: 0; width: 16px; height: 16px; }
+@media (max-width: 900px) { .ce-side { flex-basis: auto; width: auto; border-left: 0; border-top: 1px solid #34302c; max-height: 40vh; } }
+.ce-slider small { grid-row: 1; grid-column: 2; }
