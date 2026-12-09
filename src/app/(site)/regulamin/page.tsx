@@ -88,16 +88,10 @@ function RegulaminPl() {
           pobrany przez Klienta, a do oglądania Serwis przygotowuje automatycznie lżejszą wersję (do 1080p).
         </li>
         <li>
-          W Galeriach z Pakietem utworzonych od 9 grudnia 2026 r. filmy są płatne osobno i nie zajmują miejsca Pakietu przeznaczonego
-          na zdjęcia. Cena zależy od wielkości i długości filmu oraz od czasu pozostałego do końca dostępu do Galerii i jest
-          pokazywana Fotografowi przed zapłatą. Przy przedłużeniu dostępu do takiej Galerii do ceny przedłużenia doliczana jest
-          opłata za przechowanie filmów na kolejny okres.
+          Filmy są w cenie Galerii, bez dodatkowych opłat. Pliki filmów zajmują miejsce w Pakiecie Galerii razem ze zdjęciami –
+          film można dodać, jeśli mieści się w wolnym miejscu Pakietu.
         </li>
-        <li>
-          W Galeriach utworzonych przed 9 grudnia 2026 r. filmy pozostają w cenie Galerii, bez dodatkowych opłat: zajmują miejsce
-          w Pakiecie razem ze zdjęciami i są przedłużane razem z Galerią. W abonamencie Pro filmy są w cenie, w ramach limitów
-          abonamentu (§ 6e).
-        </li>
+        <li>Przy przedłużeniu dostępu do Galerii filmy są przedłużane razem z nią, bez dopłat.</li>
         <li>W usłudze „Zdjęcia od gości” goście mogą przesyłać także filmy (do 4 GB każdy) w ramach opłaty za wydarzenie.</li>
       </ol>
 
@@ -357,8 +351,8 @@ function TermsEn() {
       <h2>§ 5a. Videos in Galleries</h2>
       <ol>
         <li>The Photographer may add videos to a published Gallery. The original is stored without any change in quality and can be downloaded by the Client; for viewing, the Service automatically prepares a lighter version (up to 1080p).</li>
-        <li>In Galleries with a Plan created on or after 9 December 2026, videos are paid separately and do not use the Plan's photo storage. The price depends on the video size and length and the time left until the Gallery access ends, and is shown to the Photographer before payment. When access to such a Gallery is extended, a fee for storing the videos for the next period is added to the extension price.</li>
-        <li>In Galleries created before 9 December 2026, videos remain included in the Gallery price at no extra cost: they use the Plan's storage together with photos and are extended with the Gallery. With a Pro subscription videos are included within the subscription limits.</li>
+        <li>Videos are included in the Gallery price at no extra cost. Video files take up space in the Gallery Plan together with photos – a video can be added if it fits in the Plan's free space.</li>
+        <li>When Gallery access is extended, its videos are extended with it at no extra cost.</li>
         <li>In the “Guest uploads” service guests may also upload videos (up to 4 GB each) within the event fee.</li>
       </ol>
 

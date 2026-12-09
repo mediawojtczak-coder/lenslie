@@ -30,12 +30,13 @@ export const videoPrefix = (galleryId: string) => `videos/${galleryId}/`;
 
 export const galleryVideoBytes = (videos?: Video[]) => (videos ?? []).reduce((s, v) => s + (v.size || 0), 0);
 
-// Zasady od 9.12.2026: w galeriach z pakietem (nie Pro) utworzonych od tej chwili filmy są płatne osobno
-// i NIE liczą się do miejsca pakietu (pakiet to limit na same zdjęcia). Starsze galerie zostają na starych zasadach:
-// film w cenie galerii, liczony do jej GB razem ze zdjęciami.
+// Filmy płatne osobno (poza limitem GB pakietu) – przygotowane, ale WYŁĄCZONE (decyzja Adama 9.12.2026:
+// filmy zostają w cenie galerii i liczą się do jej GB). Włączenie: PAID_VIDEOS_ON = true – wtedy dotyczy galerii
+// z pakietem utworzonych od PAID_VIDEOS_FROM; starsze zostają na zasadzie „film w cenie”.
+export const PAID_VIDEOS_ON = false;
 export const PAID_VIDEOS_FROM = Date.parse("2026-12-09T08:50:00+01:00");
 export function videosPaid(meta: { plan?: string; createdAt?: string } | null | undefined) {
-  if (!meta || meta.plan === "pro") return false;
+  if (!PAID_VIDEOS_ON || !meta || meta.plan === "pro") return false;
   return (Date.parse(meta.createdAt ?? "") || 0) >= PAID_VIDEOS_FROM;
 }
 // Ile miejsca pakietu zajmują filmy (0 przy nowych zasadach)
