@@ -373,6 +373,8 @@ export default function CollageEditor({
     setSel(null);
   }
 
+  // podgląd zdjęcia po najechaniu na miniaturę w panelu (obok panelu, na wysokości miniatury)
+  const [peek, setPeek] = useState<{ url: string; left: number; top: number } | null>(null);
   const shownW = `min(92vw, calc((100vh - 230px) * ${(W / H).toFixed(4)}))`;
   return (
     <div className="spe-modal" role="dialog" aria-modal="true" aria-label={t("Edycja slajdu", "Edit slide")}>
@@ -423,7 +425,13 @@ export default function CollageEditor({
               type="button"
               className={slide.photos.includes(p.name) ? "spe-thumb here" : used.includes(p.name) ? "spe-thumb used" : "spe-thumb free"}
               draggable
+              onMouseEnter={(e) => {
+                const rc = e.currentTarget.getBoundingClientRect();
+                setPeek({ url: p.url, left: rc.right + 14, top: Math.max(12, Math.min(window.innerHeight - 432, rc.top + rc.height / 2 - 210)) });
+              }}
+              onMouseLeave={() => setPeek(null)}
               onDragStart={(e) => {
+                setPeek(null);
                 e.dataTransfer.setData("text/x-lenslie-photo", p.name);
                 e.dataTransfer.effectAllowed = "copy";
               }}
@@ -648,6 +656,12 @@ export default function CollageEditor({
         )}
       </aside>
       </div>
+      {peek && (
+        <div className="ce-peek" style={{ left: peek.left, top: peek.top }} aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={peek.url} alt="" />
+        </div>
+      )}
       {note && <p className="spe-help" style={{ color: "#e3b5a8" }}>{note}</p>}
       <p className="spe-help">
         {t(

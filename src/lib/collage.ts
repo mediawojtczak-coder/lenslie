@@ -58,6 +58,12 @@ export const LAYOUTS: Layout[] = [
   { id: "grid6", pl: "Sześć pionowych", en: "Six portraits", n: 6, cells: [0, 1, 2, 3, 4, 5].map((i) => ({ x: 0.035 + (i % 3) * 0.32, y: 0.11 + Math.floor(i / 3) * 0.4, w: 0.29, h: 0.38, p: i })) },
   // 8 zdjęć
   { id: "mosaic8", pl: "Mozaika 8 zdjęć", en: "Mosaic of 8", n: 8, grid: true, cells: [{ x: 0, y: 0, w: 2 / 3, h: 1 / 3, p: 0 }, { x: 2 / 3, y: 0, w: 1 / 3, h: 1 / 3, p: 1 }, ...[0, 1, 2, 3, 4, 5].map((i) => ({ x: (i % 3) / 3, y: (1 + Math.floor(i / 3)) / 3, w: 1 / 3, h: 1 / 3, p: 2 + i }))] },
+  // nowoczesne układy (9.12.2026)
+  { id: "offset-duo", pl: "Dwa pionowe przesunięte", en: "Offset portraits", n: 2, cells: [{ x: 0.06, y: 0.06, w: 0.42, h: 0.6, p: 0 }, { x: 0.52, y: 0.34, w: 0.42, h: 0.6, p: 1 }] },
+  { id: "big-small", pl: "Duże zdjęcie i odbitka na krawędzi", en: "Big photo with a print on the edge", n: 2, cells: [{ x: 0, y: 0, w: 1, h: 0.72, p: 0 }, { x: 0.32, y: 0.6, w: 0.36, h: 0.34, p: 1, frame: 14 }] },
+  { id: "triptych", pl: "Tryptyk – trzy pionowe pasy", en: "Triptych – three vertical strips", n: 3, grid: true, cells: [0, 1, 2].map((i) => ({ x: i / 3, y: 0, w: 1 / 3, h: 1, p: i })) },
+  { id: "l-shape", pl: "Duże zdjęcie, kolumna i pas", en: "Big photo, column and strip", n: 3, grid: true, cells: [{ x: 0, y: 0, w: 0.66, h: 0.66, p: 0 }, { x: 0.66, y: 0, w: 0.34, h: 0.66, p: 1 }, { x: 0, y: 0.66, w: 1, h: 0.34, p: 2 }] },
+  { id: "gallery-wall", pl: "Ściana galerii", en: "Gallery wall", n: 4, cells: [{ x: 0.06, y: 0.06, w: 0.5, h: 0.42, p: 0 }, { x: 0.6, y: 0.06, w: 0.34, h: 0.2, p: 1 }, { x: 0.6, y: 0.3, w: 0.34, h: 0.18, p: 2 }, { x: 0.06, y: 0.52, w: 0.88, h: 0.42, p: 3 }] },
 ];
 
 export const layoutById = (id: string) => LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];

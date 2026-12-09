@@ -5025,3 +5025,6 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ce-check input { accent-color: #c9a87c; margin: 0; width: 16px; height: 16px; }
 @media (max-width: 900px) { .ce-side { flex-basis: auto; width: auto; border-left: 0; border-top: 1px solid #34302c; max-height: 40vh; } }
 .ce-slider small { grid-row: 1; grid-column: 2; }
+.ce-peek { position: fixed; z-index: 90; width: 420px; height: 420px; display: grid; place-items: center; pointer-events: none; animation: dl-in .12s ease-out; }
+.ce-peek img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); border: 3px solid #fff; background: #111; }
+@media (hover: none) { .ce-peek { display: none; } }
