@@ -39,7 +39,7 @@ export default async function JakPrzekazacZdjecia() {
       t("Limit danych", "Data limit"),
       t("Darmowo: do 10 transferów lub 3 GB w ciągu 30 dni", "Free: up to 10 transfers or 3 GB per 30 days"),
       t("Wspólne miejsce z Gmailem i Zdjęciami Google", "Storage shared with Gmail and Google Photos"),
-      t("Pakiet do 1,5 GB, 5 GB, 15 GB albo 30 GB na galerię", "A 1.5 GB, 5 GB, 15 GB or 30 GB package per gallery"),
+      t("Pakiet do 1,5 GB, 5 GB albo 50 GB na galerię", "A 1.5 GB, 5 GB or 50 GB package per gallery"),
     ],
     [
       t("Jak długo działa link", "How long the link works"),

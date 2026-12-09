@@ -28,8 +28,26 @@ export type Video = {
 
 export const videoPrefix = (galleryId: string) => `videos/${galleryId}/`;
 
-// Filmy są w cenie galerii – ich pliki liczą się do miejsca pakietu (GB) razem ze zdjęciami
 export const galleryVideoBytes = (videos?: Video[]) => (videos ?? []).reduce((s, v) => s + (v.size || 0), 0);
+
+// Zasady od 9.12.2026: w galeriach z pakietem (nie Pro) utworzonych od tej chwili filmy są płatne osobno
+// i NIE liczą się do miejsca pakietu (pakiet to limit na same zdjęcia). Starsze galerie zostają na starych zasadach:
+// film w cenie galerii, liczony do jej GB razem ze zdjęciami.
+export const PAID_VIDEOS_FROM = Date.parse("2026-12-09T08:50:00+01:00");
+export function videosPaid(meta: { plan?: string; createdAt?: string } | null | undefined) {
+  if (!meta || meta.plan === "pro") return false;
+  return (Date.parse(meta.createdAt ?? "") || 0) >= PAID_VIDEOS_FROM;
+}
+// Ile miejsca pakietu zajmują filmy (0 przy nowych zasadach)
+export function planVideoBytes(meta: { plan?: string; createdAt?: string; videos?: Video[] } | null | undefined) {
+  return videosPaid(meta) ? 0 : galleryVideoBytes(meta?.videos);
+}
+// Dopłata za przechowanie opłaconych filmów przy przedłużeniu galerii (nowe zasady), zł
+export function videosExtendCost(meta: { plan?: string; createdAt?: string; videos?: Video[] } | null | undefined, months: number) {
+  if (!videosPaid(meta)) return 0;
+  const kept = (meta?.videos ?? []).filter((v) => v.status === "ready" || v.status === "processing");
+  return kept.reduce((s, v) => s + videoPrice(v.size, v.duration, months, false), 0);
+}
 
 // ===== Koszty i cena =====
 export const USD_PLN = Number(process.env.USD_PLN || 4.0);

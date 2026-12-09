@@ -13,7 +13,7 @@ export type AltProps = {
 };
 
 const FEATURES: [string, string][] = [
-  ["Płacisz za galerię – od 5 zł", "Bez pakietów kupowanych z góry. Galeria ślubna do 15 GB na rok to 25 zł, a całe wesele do 30 GB (pakiet Mega) – 50 zł."],
+  ["Płacisz za galerię – od 5 zł", "Bez pakietów kupowanych z góry. Galeria ślubna do 50 GB zdjęć na rok to 25 zł."],
   ["Wybór i sprzedaż zdjęć", "Klient zaznacza zdjęcia, dokupuje dodatkowe (BLIK, przelew), a Ty udostępniasz je bez znaku wodnego jednym kliknięciem. Pieniądze trafiają prosto do Ciebie."],
   ["Zdjęcia od gości i „Znajdź siebie”", "Goście wrzucają zdjęcia z wesela przez kod QR na stole, a jednym selfie znajdują wszystkie zdjęcia ze sobą."],
   ["Lenslie Studio", "Umowy podpisywane online, zadatki, ankieta dla pary, kalendarz, faktury z KSeF, bony podarunkowe i dyski – w jednym panelu."],

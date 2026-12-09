@@ -1,6 +1,6 @@
 import { getMeta, saveMeta, applyProLimit, type GalleryMeta } from "@/lib/galleries";
 import { getGalleryUsage } from "@/lib/photos";
-import { galleryVideoBytes } from "@/lib/videos";
+import { planVideoBytes, videosExtendCost } from "@/lib/videos";
 import { PLANS, getPlan, isPeriod, addMonths, upgradeCost, planBytes, type Period, type PlanId } from "@/lib/plans";
 
 export type PlanAction =
@@ -16,7 +16,7 @@ export async function checkAction(id: string, meta: GalleryMeta, body: { action?
     const plan = getPlan(body.plan);
     if (!plan || !isPeriod(body.period)) return { ok: false, error: "Wybierz pakiet i okres." };
     if (meta.plan) return { ok: false, error: "Ta galeria jest już opublikowana." };
-    const used = (await getGalleryUsage(id)) + galleryVideoBytes(meta.videos);
+    const used = (await getGalleryUsage(id)) + planVideoBytes(meta);
     if (used > planBytes(plan) * 1.02) return { ok: false, error: "Zdjęcia w galerii nie mieszczą się w tym pakiecie." };
     return {
       ok: true,
@@ -28,9 +28,8 @@ export async function checkAction(id: string, meta: GalleryMeta, body: { action?
   const current = getPlan(meta.plan);
   if (!current || !meta.period) return { ok: false, error: "Galeria nie ma jeszcze pakietu." };
   if (body.action === "upgrade") {
-    const next = getPlan(body.plan);
-    const order = PLANS.map((p) => p.id);
-    if (!next || order.indexOf(next.id) <= order.indexOf(current.id)) {
+    const next = PLANS.find((p) => p.id === body.plan); // tylko pakiety w sprzedaży, większe od obecnego
+    if (!next || next.limitGb <= current.limitGb) {
       return { ok: false, error: "Pakiet można zmienić tylko na większy." };
     }
     return {
@@ -42,10 +41,11 @@ export async function checkAction(id: string, meta: GalleryMeta, body: { action?
   }
   if (body.action === "extend") {
     if (!isPeriod(body.period)) return { ok: false, error: "Wybierz okres." };
-    // Filmy są w cenie galerii – przedłużają się razem z nią bez dopłat
+    // Stare galerie: filmy w cenie. Nowe zasady: dopłata za przechowanie filmów na czas przedłużenia
+    const films = videosExtendCost(meta, body.period);
     return {
       ok: true,
-      amount: current.prices[body.period],
+      amount: current.prices[body.period] + films,
       action: { action: "extend", period: body.period },
       label: `przedłużenie dostępu o ${body.period} mies.`,
     };
@@ -63,8 +63,9 @@ export async function applyAction(id: string, a: PlanAction) {
     meta.period = a.period;
     meta.expiresAt = addMonths(new Date(), a.period).toISOString();
   } else if (a.action === "upgrade") {
-    const order = PLANS.map((p) => p.id);
-    if (order.indexOf(a.plan) > order.indexOf(meta.plan as PlanId)) meta.plan = a.plan;
+    const from = getPlan(meta.plan);
+    const to = getPlan(a.plan);
+    if (to && (!from || to.limitGb > from.limitGb)) meta.plan = a.plan;
   } else if (meta.plan === "pro") {
     // galeria Pro z limitem: klient przesuwa limit (nie dłużej niż trwa abonament fotografa)
     const base = meta.proLimit && new Date(meta.proLimit) > new Date() ? new Date(meta.proLimit) : new Date();

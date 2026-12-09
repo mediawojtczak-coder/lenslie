@@ -65,8 +65,7 @@ export default function PlanBar({
   const plan = getPlan(planId);
   const expired = Boolean(expiresAt && new Date(expiresAt).getTime() < Date.now());
   const share = plan ? Math.min(1, usedBytes / planBytes(plan)) : 0;
-  const order = PLANS.map((p) => p.id);
-  const bigger = plan ? PLANS.filter((p) => order.indexOf(p.id) > order.indexOf(plan.id)) : [];
+  const bigger = plan ? PLANS.filter((p) => p.limitGb > plan.limitGb) : [];
 
   function open(m: Mode) {
     setMode(m);

@@ -18,6 +18,7 @@ export type Plan = {
 export const PERIODS: Period[] = [1, 3, 6, 12];
 export const DEFAULT_PERIOD: Period = 3;
 
+// Pakiety w sprzedaży. Mega (30 GB) wycofana 9.12.2026 – zostaje tylko dla galerii, które już ją mają (LEGACY_PLANS).
 export const PLANS: Plan[] = [
   {
     id: "mala",
@@ -45,14 +46,17 @@ export const PLANS: Plan[] = [
   {
     id: "duza",
     name: "Duża",
-    limitGb: 15,
-    photos: "ok. 2000 zdjęć",
+    limitGb: 50,
+    photos: "ok. 6500 zdjęć",
     forWhom: "Reportaże ślubne i duże wydarzenia",
     nameEn: "Large",
-    photosEn: "approx. 2,000 photos",
+    photosEn: "approx. 6,500 photos",
     forWhomEn: "Weddings and large events",
     prices: { 1: 10, 3: 15, 6: 19, 12: 25 },
   },
+];
+
+export const LEGACY_PLANS: Plan[] = [
   {
     id: "xl",
     name: "Mega",
@@ -81,7 +85,7 @@ export const GB = 1e9;
 export const MB = 1e6;
 
 export function getPlan(id: string | undefined | null): Plan | undefined {
-  return PLANS.find((p) => p.id === id);
+  return PLANS.find((p) => p.id === id) ?? LEGACY_PLANS.find((p) => p.id === id);
 }
 
 export function isPeriod(n: unknown): n is Period {

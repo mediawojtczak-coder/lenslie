@@ -27,7 +27,7 @@ import StatsTab from "./StatsTab";
 import WmAutoFix from "./WmAutoFix";
 import SaleCard from "./SaleCard";
 import VideoManager from "./VideoManager";
-import { refreshVideos, startVideos, galleryVideoBytes } from "@/lib/videos";
+import { refreshVideos, startVideos, planVideoBytes, videosPaid } from "@/lib/videos";
 import { saveMeta } from "@/lib/galleries";
 import PickLimitCard from "./PickLimitCard";
 import ClientExtendCard from "./ClientExtendCard";
@@ -111,15 +111,15 @@ export default async function ZarzadzanieGalerii({
   const photos = applyOrder(listing.photos, meta?.order);
   // Stan przygotowania podglądu filmów (Cloudflare Stream)
   if (meta?.videos?.length && (await refreshVideos(meta.videos).catch(() => false))) await saveMeta(id, meta).catch(() => undefined);
-  // Filmy są teraz w cenie galerii – nieopłacone z wcześniejszych zasad uruchamiamy bez opłaty
+  // Stare galerie (film w cenie): nieopłacone z dawnych zasad uruchamiamy bez opłaty. Nowe galerie – filmy płatne osobno.
   const waiting = (meta?.videos ?? []).filter((v) => v.status === "unpaid");
-  if (meta?.plan && waiting.length && !(meta.expiresAt && new Date(meta.expiresAt).getTime() < Date.now())) {
+  if (meta?.plan && !videosPaid(meta) && waiting.length && !(meta.expiresAt && new Date(meta.expiresAt).getTime() < Date.now())) {
     for (const v of waiting) v.price = 0;
     await startVideos(meta.videos!, waiting.map((v) => v.id)).catch(() => undefined);
     await saveMeta(id, meta).catch(() => undefined);
   }
-  // Miejsce galerii: zdjęcia + filmy
-  const galleryBytes = usedBytes + galleryVideoBytes(meta?.videos);
+  // Miejsce galerii: zdjęcia (+ filmy w starych galeriach)
+  const galleryBytes = usedBytes + planVideoBytes(meta);
 
   // Zdjęcia, na które znak wodny nie został jeszcze nałożony
   let wmMissing: string[] = [];
@@ -420,6 +420,7 @@ export default async function ZarzadzanieGalerii({
             videos={(meta?.videos ?? []).map((v) => ({ id: v.id, name: v.name, size: v.size, duration: v.duration, status: v.status, price: v.price, months: v.months, thumbnail: v.thumbnail }))}
             published={Boolean(meta?.plan) && !metaExpired}
             pro={meta?.plan === "pro"}
+            paid={!meta?.plan || videosPaid(meta)}
             balance={balance}
             billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
           />

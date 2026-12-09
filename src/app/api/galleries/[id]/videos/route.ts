@@ -20,7 +20,7 @@ import { cleanBilling, saveBilling } from "@/lib/billing";
 import { spend, getWallet, zlFromGr } from "@/lib/wallet";
 import { notifyAdmins } from "@/lib/email";
 import { p24Enabled, newSessionId, saveOrder } from "@/lib/p24";
-import { videoPrefix, videoPrice, monthsLeft, startVideos, deleteVideo, galleryVideoBytes, type Video } from "@/lib/videos";
+import { videoPrefix, videoPrice, monthsLeft, startVideos, deleteVideo, galleryVideoBytes, videosPaid, type Video } from "@/lib/videos";
 import { activePro, galleryOwnerId, proFits, proName, proBytes, proUsage, proVideoSeconds, fmtDuration } from "@/lib/pro";
 import { formatBytes, getPlan, planBytes, hardLimitBytes } from "@/lib/plans";
 import { getGalleryUsage } from "@/lib/photos";
@@ -107,8 +107,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           );
         }
       }
-      // Galeria opłacona za pakiet: film w cenie, ale musi zmieścić się w miejscu pakietu (zdjęcia + filmy)
-      if (meta.plan !== "pro") {
+      // Stara galeria z pakietem: film w cenie, ale musi zmieścić się w miejscu pakietu (zdjęcia + filmy).
+      // Nowe galerie (od 9.12.2026): film płatny osobno, poza limitem GB pakietu.
+      if (meta.plan !== "pro" && !videosPaid(meta)) {
         const plan = getPlan(meta.plan);
         if (plan) {
           const used = (await getGalleryUsage(id).catch(() => 0)) + galleryVideoBytes(videos);
@@ -175,7 +176,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       video.size = Number(head.ContentLength ?? video.size);
       video.uploadId = undefined;
       video.status = "unpaid";
-      // Film jest w cenie galerii (miejsce pakietu albo pula Pro) – od razu przygotowujemy podgląd
+      if (videosPaid(meta)) {
+        // Nowe zasady: film płatny osobno – cena za przechowanie do końca dostępu do galerii; podgląd po opłaceniu
+        video.months = monthsLeft(meta.expiresAt);
+        video.price = videoPrice(video.size, video.duration, video.months);
+        await saveMeta(id, meta);
+        return NextResponse.json({ ok: true, video });
+      }
+      // Stara galeria albo Pro: film w cenie (miejsce pakietu albo pula Pro) – od razu przygotowujemy podgląd
       video.price = 0;
       video.months = undefined;
       await startVideos(videos, [video.id]);

@@ -1,5 +1,6 @@
 import { PERIODS, type Period } from "@/lib/plans";
 import { isExpired, type GalleryMeta } from "@/lib/galleries";
+import { videosExtendCost } from "@/lib/videos";
 import type { PlanAction } from "@/lib/plan-actions";
 
 export const CLIENT_GRACE_DAYS = 30; // tyle dni po wygaśnięciu klient może jeszcze przedłużyć (potem galeria jest usuwana)
@@ -17,10 +18,10 @@ export type ExtendOffer = {
   canExtend: boolean; // fotograf pozwala klientowi przedłużać
 };
 
-// Kwota dla klienta: stała cena (filmy są w cenie galerii)
-export function clientExtendPrice(_meta: GalleryMeta, period: Period): { amount: number; action: PlanAction; label: string } {
+// Kwota dla klienta: stała cena (+ przechowanie filmów w galeriach na nowych zasadach)
+export function clientExtendPrice(meta: GalleryMeta, period: Period): { amount: number; action: PlanAction; label: string } {
   return {
-    amount: CLIENT_PRICES[period],
+    amount: CLIENT_PRICES[period] + videosExtendCost(meta, period),
     action: { action: "extend", period },
     label: `przedłużenie dostępu o ${period} mies.`,
   };

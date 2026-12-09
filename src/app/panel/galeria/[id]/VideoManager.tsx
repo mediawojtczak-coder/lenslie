@@ -43,12 +43,14 @@ export default function VideoManager({
   balance,
   billing,
   pro = false,
+  paid = false,
 }: {
   id: string;
   videos: VideoRow[];
   published: boolean;
   balance: number;
   billing: Billing;
+  paid?: boolean; // nowe zasady: film płatny osobno, poza limitem GB pakietu
   pro?: boolean; // galeria w abonamencie Pro: filmy bez opłat (liczone do puli miejsca)
 }) {
   const lang = useLang();
@@ -170,14 +172,19 @@ export default function VideoManager({
               "Film w oryginalnej jakości do pobrania i lekki podgląd do oglądania – na samej górze galerii. W abonamencie Pro filmy są w cenie do limitu godzin pakietu, a ich rozmiar wlicza się do miejsca na Twoje galerie.",
               "The original-quality video for download plus a light preview for watching – at the very top of the gallery. With Pro, videos are included up to your plan's hour limit and their size counts towards your storage.",
             )
+          : published && paid
+          ? t(
+              "Film w oryginalnej jakości do pobrania i podgląd do oglądania – na samej górze galerii. Filmy są płatne osobno i nie zabierają miejsca na zdjęcia. Cenę zobaczysz od razu po wgraniu – zależy od wielkości filmu i czasu do końca galerii.",
+              "The original-quality video for download plus a preview for watching – at the very top of the gallery. Videos are paid separately and don't use your photo storage. You'll see the price right after uploading – it depends on the video size and the time left in the gallery.",
+            )
           : published
           ? t(
               "Film w oryginalnej jakości do pobrania i podgląd do oglądania – na samej górze galerii. Filmy są w cenie galerii, bez dopłat – liczą się tylko do miejsca w pakiecie (GB), razem ze zdjęciami.",
               "The original-quality video for download plus a preview for watching – at the very top of the gallery. Videos are included in the gallery price at no extra cost – they only count towards the plan's storage (GB), together with photos.",
             )
           : t(
-              "Opublikuj galerię, aby dodać do niej film – możesz ją opublikować także bez zdjęć. Wybierz pakiet, w którym zmieści się film (np. 13 GB → Duża, 15 GB; 25 GB → Mega, 30 GB).",
-              "Publish the gallery to add a video – you can publish it without photos too. Choose a plan the video fits in (e.g. 13 GB → Large, 15 GB; 25 GB → Mega, 30 GB).",
+              "Opublikuj galerię, aby dodać do niej film – możesz ją opublikować także bez zdjęć. Film jest płatny osobno i nie zabiera miejsca na zdjęcia w pakiecie.",
+              "Publish the gallery to add a video – you can publish it without photos too. The video is paid separately and doesn't use the plan's photo storage.",
             )}
       </p>
       <input ref={inputRef} type="file" accept="video/*,.mov,.mp4,.m4v,.mts,.mkv" multiple hidden onChange={(e) => add(e.target.files)} />
@@ -263,8 +270,8 @@ export default function VideoManager({
           </p>
           <p className="hint-inline">
             {t(
-              "Cena obejmuje przechowanie oryginału, przygotowanie podglądu i oglądanie przez gości do końca dostępu do galerii. Przy przedłużeniu galerii filmy przedłużają się razem z nią.",
-              "The price covers storing the original, preparing the preview and viewing until the gallery access ends. When you extend the gallery, videos are extended with it.",
+              "Cena obejmuje przechowanie oryginału, przygotowanie podglądu i oglądanie przez gości do końca dostępu do galerii. Przy przedłużeniu galerii doliczamy przechowanie filmu na kolejny okres.",
+              "The price covers storing the original, preparing the preview and viewing until the gallery access ends. When you extend the gallery, storing the video for the next period is added.",
             )}
           </p>
           <InvoiceFields value={invoice} onChange={setInvoice} />
