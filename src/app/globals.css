@@ -2429,7 +2429,8 @@ main.pf { max-width: none; margin: 0; padding: 0; min-height: 100vh; }
 .spe-orient button.on { background: rgba(201, 168, 124, .22); color: #f3e3cf; }
 .spe-orient button:disabled { opacity: .35; cursor: default; }
 .spe-zoom { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; color: #cfc6be; padding: 0 6px; }
-.spe-zoom input { width: 120px; accent-color: #c9a87c; margin: 0; padding: 0; border: 0; }
+.spe-zoom small { font-size: .72rem; color: #a89a8c; min-width: 30px; }
+.spe-zoom input { width: 90px; accent-color: #c9a87c; margin: 0; padding: 0; border: 0; }
 .spe-done { margin: 0; background: #c9a87c; border-color: #c9a87c; color: #231e1b; }
 .spe-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 28px 64px; min-height: 0; overflow: auto; }
 /* przejście do poprzedniej / następnej rozkładówki */

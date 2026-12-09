@@ -87,6 +87,9 @@ export type Slide = {
   crops?: Record<number, Crop>;
   bw?: Record<number, boolean>;
   flip?: Record<number, boolean>; // odbicie zdjęcia w poziomie (lustro)
+  alpha?: Record<number, number>; // krycie zdjęcia 0.1–1 (domyślnie 1)
+  blur?: Record<number, number>; // rozmycie 0–30 (px przy szerokości 1080)
+  frame?: Record<number, number>; // biała ramka wokół zdjęcia, grubość 0–30 (px przy szerokości 1080)
   pos?: { x: number; y: number }; // przesunięcie ramek na tle (-1…1)
   bgColor?: boolean; // tło w kolorze zamiast czarno-białego
   text?: string;
@@ -136,6 +139,35 @@ export function cellRect(layout: Layout, cell: Cell, slide: Slide, opts: Opts, W
 }
 
 // Kadr „cover” z przesunięciem i powiększeniem
+// Rozmycie: filtr przeglądarki, a gdy go brak (starsze Safari) – zmniejszenie i powiększenie obrazu
+function drawBlurred(
+  tc: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  c: { sx: number; sy: number; sw: number; sh: number },
+  w: number,
+  h: number,
+  px: number,
+) {
+  const pad = px * 2; // rysujemy szerzej, żeby brzegi nie prześwitywały
+  if (typeof tc.filter === "string") {
+    tc.filter = `blur(${px}px)`;
+    const kx = c.sw / w;
+    const ky = c.sh / h;
+    tc.drawImage(img, c.sx - pad * kx, c.sy - pad * ky, c.sw + 2 * pad * kx, c.sh + 2 * pad * ky, -pad, -pad, w + 2 * pad, h + 2 * pad);
+    tc.filter = "none";
+    return;
+  }
+  const k = Math.max(1, px / 2);
+  const sm = document.createElement("canvas");
+  sm.width = Math.max(1, Math.round(w / k));
+  sm.height = Math.max(1, Math.round(h / k));
+  const sc = sm.getContext("2d")!;
+  sc.imageSmoothingQuality = "high";
+  sc.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, sm.width, sm.height);
+  tc.imageSmoothingQuality = "high";
+  tc.drawImage(sm, 0, 0, w, h);
+}
+
 export function coverSrc(img: { width: number; height: number }, r: Rect, crop?: Crop) {
   const z = Math.max(1, crop?.z ?? 1);
   const scale = Math.max(r.w / img.width, r.h / img.height) * z;
@@ -221,15 +253,37 @@ export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide
       return;
     }
     const c = coverSrc(img, r, slide.crops?.[i]);
-    if (slide.flip?.[i] && !cell.bg) {
+    const alpha = Math.min(1, Math.max(0.05, slide.alpha?.[i] ?? 1));
+    const blur = Math.max(0, slide.blur?.[i] ?? 0) * s;
+    const flip = Boolean(slide.flip?.[i] && !cell.bg);
+    const bw = cell.bg ? !slide.bgColor : slide.bw?.[i];
+    // zdjęcie rysujemy osobno (odbicie, rozmycie, czerń i biel), a na slajd nakładamy z ustawionym kryciem
+    if (alpha < 1 || blur > 0 || flip || bw) {
+      const tmp = document.createElement("canvas");
+      tmp.width = Math.max(1, Math.round(r.w));
+      tmp.height = Math.max(1, Math.round(r.h));
+      const tc = tmp.getContext("2d")!;
+      if (flip) {
+        tc.translate(tmp.width, 0);
+        tc.scale(-1, 1);
+      }
+      if (blur > 0) drawBlurred(tc, img, c, tmp.width, tmp.height, blur);
+      else tc.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, tmp.width, tmp.height);
+      tc.setTransform(1, 0, 0, 1, 0, 0);
+      if (bw) gray(tc, { x: 0, y: 0, w: tmp.width, h: tmp.height });
       ctx.save();
-      ctx.translate(r.x + r.w, r.y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, r.w, r.h);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(tmp, r.x, r.y, r.w, r.h);
       ctx.restore();
     } else ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, r.x, r.y, r.w, r.h);
-    const bw = cell.bg ? !slide.bgColor : slide.bw?.[i];
-    if (bw) gray(ctx, r);
+    const fw = Math.max(0, slide.frame?.[i] ?? 0) * s;
+    if (fw > 0 && !cell.bg) {
+      ctx.save();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = fw;
+      ctx.strokeRect(r.x + fw / 2, r.y + fw / 2, r.w - fw, r.h - fw);
+      ctx.restore();
+    }
     if (cell.bg) {
       ctx.fillStyle = "rgba(0,0,0,0.28)";
       ctx.fillRect(0, 0, W, H);

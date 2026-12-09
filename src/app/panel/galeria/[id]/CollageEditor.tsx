@@ -359,7 +359,7 @@ export default function CollageEditor({
     else order.splice(Math.max(0, firstFg), 0, sel);
     const map = <T,>(m?: Record<number, T>) => (m ? Object.fromEntries(order.flatMap((old, k) => (m[old] !== undefined ? [[k, m[old]]] : []))) : m);
     remember();
-    onChange({ ...ed, cells: order.map((k) => list[k]), crops: map(ed.crops), bw: map(ed.bw), flip: map(ed.flip) });
+    onChange({ ...ed, cells: order.map((k) => list[k]), crops: map(ed.crops), bw: map(ed.bw), flip: map(ed.flip), alpha: map(ed.alpha), blur: map(ed.blur), frame: map(ed.frame) });
     setSel(order.indexOf(sel));
   }
 
@@ -369,7 +369,7 @@ export default function CollageEditor({
     const i = same.findIndex((l) => l.id === slide.layout);
     const next = same[(i + 1) % same.length];
     remember();
-    onChange({ ...cur.current, layout: next.id, cells: undefined, crops: {}, bw: {}, flip: {}, pos: undefined });
+    onChange({ ...cur.current, layout: next.id, cells: undefined, crops: {}, bw: {}, flip: {}, alpha: {}, blur: {}, frame: {}, pos: undefined });
     setSel(null);
   }
 
@@ -460,6 +460,46 @@ export default function CollageEditor({
           >
             ⇋ {t("Odbij w poziomie", "Flip horizontally")}
           </button>
+          <label className="spe-zoom" title={t("Przezroczystość zdjęcia", "Photo transparency")}>
+            {t("Krycie", "Opacity")}
+            <input
+              type="range"
+              min={10}
+              max={100}
+              step={1}
+              disabled={sel === null}
+              value={sel !== null ? Math.round((slide.alpha?.[sel] ?? 1) * 100) : 100}
+              onPointerDown={() => remember()}
+              onChange={(e) => sel !== null && onChange({ ...cur.current, alpha: { ...cur.current.alpha, [sel]: Number(e.target.value) / 100 } })}
+            />
+            <small>{sel !== null ? Math.round((slide.alpha?.[sel] ?? 1) * 100) : 100}%</small>
+          </label>
+          <label className="spe-zoom" title={t("Rozmycie zdjęcia", "Photo blur")}>
+            {t("Rozmycie", "Blur")}
+            <input
+              type="range"
+              min={0}
+              max={30}
+              step={1}
+              disabled={sel === null}
+              value={sel !== null ? (slide.blur?.[sel] ?? 0) : 0}
+              onPointerDown={() => remember()}
+              onChange={(e) => sel !== null && onChange({ ...cur.current, blur: { ...cur.current.blur, [sel]: Number(e.target.value) } })}
+            />
+          </label>
+          <label className="spe-zoom" title={t("Biała ramka wokół zdjęcia", "White border around the photo")}>
+            {t("Biała ramka", "White border")}
+            <input
+              type="range"
+              min={0}
+              max={30}
+              step={1}
+              disabled={sel === null || Boolean(s?.bg)}
+              value={sel !== null ? (slide.frame?.[sel] ?? 0) : 0}
+              onPointerDown={() => remember()}
+              onChange={(e) => sel !== null && onChange({ ...cur.current, frame: { ...cur.current.frame, [sel]: Number(e.target.value) } })}
+            />
+          </label>
           <label className="spe-zoom">
             <input
               type="checkbox"
