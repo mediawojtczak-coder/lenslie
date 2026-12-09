@@ -359,7 +359,7 @@ export default function CollageEditor({
     else order.splice(Math.max(0, firstFg), 0, sel);
     const map = <T,>(m?: Record<number, T>) => (m ? Object.fromEntries(order.flatMap((old, k) => (m[old] !== undefined ? [[k, m[old]]] : []))) : m);
     remember();
-    onChange({ ...ed, cells: order.map((k) => list[k]), crops: map(ed.crops), bw: map(ed.bw) });
+    onChange({ ...ed, cells: order.map((k) => list[k]), crops: map(ed.crops), bw: map(ed.bw), flip: map(ed.flip) });
     setSel(order.indexOf(sel));
   }
 
@@ -369,7 +369,7 @@ export default function CollageEditor({
     const i = same.findIndex((l) => l.id === slide.layout);
     const next = same[(i + 1) % same.length];
     remember();
-    onChange({ ...cur.current, layout: next.id, cells: undefined, crops: {}, bw: {}, pos: undefined });
+    onChange({ ...cur.current, layout: next.id, cells: undefined, crops: {}, bw: {}, flip: {}, pos: undefined });
     setSel(null);
   }
 
@@ -446,6 +446,19 @@ export default function CollageEditor({
             }}
           >
             {t("Usuń ramkę", "Delete frame")}
+          </button>
+          <button
+            type="button"
+            className={sel !== null && slide.flip?.[sel] ? "on" : ""}
+            disabled={sel === null || Boolean(s?.bg)}
+            title={t("Odbij zdjęcie w poziomie (lustro)", "Flip the photo horizontally (mirror)")}
+            onClick={() => {
+              if (sel === null) return;
+              remember();
+              onChange({ ...cur.current, flip: { ...cur.current.flip, [sel]: !cur.current.flip?.[sel] } });
+            }}
+          >
+            ⇋ {t("Odbij w poziomie", "Flip horizontally")}
           </button>
           <label className="spe-zoom">
             <input

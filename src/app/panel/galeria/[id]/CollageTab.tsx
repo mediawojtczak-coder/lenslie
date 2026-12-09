@@ -306,7 +306,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
     const shift = <T,>(m?: Record<number, T>) => (m ? Object.fromEntries(Object.entries(m).flatMap(([k, v]) => (Number(k) === c ? [] : [[Number(k) > c ? Number(k) - 1 : Number(k), v]]))) : m);
     const photos = x.photos.map((p, j) => (j === cell.p ? "" : p));
     const keep = rest.some((y) => !y.bg);
-    const next = slides.flatMap((y, k) => (k !== si ? [y] : keep ? [{ ...x, cells: rest, photos, pos: undefined, crops: shift(x.crops), bw: shift(x.bw) }] : []));
+    const next = slides.flatMap((y, k) => (k !== si ? [y] : keep ? [{ ...x, cells: rest, photos, pos: undefined, crops: shift(x.crops), bw: shift(x.bw), flip: shift(x.flip) }] : []));
     setSlides(next);
     setSel(next.flatMap((y) => y.photos.filter(Boolean)));
     if (!keep) setEditing(null);
@@ -503,7 +503,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
                 <div key={i} className={layout.wide ? "ig-slide wide" : "ig-slide"}>
                   <div className="ig-slide-top">
                     <b>{layout.wide ? `${first}–${first + 1}` : first}</b>
-                    <select value={s.layout} onChange={(e) => (setAct(null), patch(i, (x) => ({ ...x, layout: e.target.value, crops: {}, bw: {}, pos: undefined, cells: undefined })))} aria-label={t("Układ", "Layout")}>
+                    <select value={s.layout} onChange={(e) => (setAct(null), patch(i, (x) => ({ ...x, layout: e.target.value, crops: {}, bw: {}, flip: {}, pos: undefined, cells: undefined })))} aria-label={t("Układ", "Layout")}>
                       {same.map((l) => (
                         <option key={l.id} value={l.id}>
                           {lang === "en" ? l.en : l.pl}

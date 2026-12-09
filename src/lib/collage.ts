@@ -86,6 +86,7 @@ export type Slide = {
   photos: string[];
   crops?: Record<number, Crop>;
   bw?: Record<number, boolean>;
+  flip?: Record<number, boolean>; // odbicie zdjęcia w poziomie (lustro)
   pos?: { x: number; y: number }; // przesunięcie ramek na tle (-1…1)
   bgColor?: boolean; // tło w kolorze zamiast czarno-białego
   text?: string;
@@ -220,7 +221,13 @@ export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide
       return;
     }
     const c = coverSrc(img, r, slide.crops?.[i]);
-    ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, r.x, r.y, r.w, r.h);
+    if (slide.flip?.[i] && !cell.bg) {
+      ctx.save();
+      ctx.translate(r.x + r.w, r.y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, r.w, r.h);
+      ctx.restore();
+    } else ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, r.x, r.y, r.w, r.h);
     const bw = cell.bg ? !slide.bgColor : slide.bw?.[i];
     if (bw) gray(ctx, r);
     if (cell.bg) {
