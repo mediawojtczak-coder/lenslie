@@ -424,6 +424,7 @@ export default async function ZarzadzanieGalerii({
             videos={(meta?.videos ?? []).map((v) => ({ id: v.id, name: v.name, size: v.size, duration: v.duration, status: v.status, price: v.price, months: v.months, thumbnail: v.thumbnail }))}
             published={Boolean(meta?.plan) && !metaExpired}
             pro={meta?.plan === "pro"}
+            paid={!meta?.plan || videosPaid(meta)}
             balance={balance}
             billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
           />

@@ -30,13 +30,18 @@ export const videoPrefix = (galleryId: string) => `videos/${galleryId}/`;
 
 export const galleryVideoBytes = (videos?: Video[]) => (videos ?? []).reduce((s, v) => s + (v.size || 0), 0);
 
-// Filmy płatne osobno (poza limitem GB pakietu) – przygotowane, ale WYŁĄCZONE (decyzja Adama 9.12.2026:
-// filmy zostają w cenie galerii i liczą się do jej GB). Włączenie: PAID_VIDEOS_ON = true – wtedy dotyczy galerii
-// z pakietem utworzonych od PAID_VIDEOS_FROM; starsze zostają na zasadzie „film w cenie”.
-export const PAID_VIDEOS_ON = false;
-export const PAID_VIDEOS_FROM = Date.parse("2026-12-09T08:50:00+01:00");
+// Zasady od 9.12.2026 (decyzja Adama): w galeriach z pakietem (nie Pro) utworzonych od tej chwili filmy są płatne osobno –
+// 1,50 zł za każdy GB filmu na rok (proporcjonalnie do liczby miesięcy) – i NIE liczą się do miejsca pakietu
+// (pakiet to limit na same zdjęcia). Starsze galerie zostają na starych zasadach: film w cenie galerii, liczony do jej GB.
+export const PAID_VIDEOS_FROM = Date.parse("2026-12-09T10:35:00+01:00");
+export const VIDEO_GB_YEAR = 1.5; // zł za 1 GB filmu na 12 miesięcy
+
+// Cena filmu (zł, w górę do pełnych złotych, co najmniej MIN_PRICE): GB × 1,50 zł × miesiące / 12
+export function videoPriceGb(size: number, months: number) {
+  return Math.max(MIN_PRICE, Math.ceil(((size / 1e9) * VIDEO_GB_YEAR * months) / 12));
+}
 export function videosPaid(meta: { plan?: string; createdAt?: string } | null | undefined) {
-  if (!PAID_VIDEOS_ON || !meta || meta.plan === "pro") return false;
+  if (!meta || meta.plan === "pro") return false;
   return (Date.parse(meta.createdAt ?? "") || 0) >= PAID_VIDEOS_FROM;
 }
 // Ile miejsca pakietu zajmują filmy (0 przy nowych zasadach)
@@ -47,7 +52,7 @@ export function planVideoBytes(meta: { plan?: string; createdAt?: string; videos
 export function videosExtendCost(meta: { plan?: string; createdAt?: string; videos?: Video[] } | null | undefined, months: number) {
   if (!videosPaid(meta)) return 0;
   const kept = (meta?.videos ?? []).filter((v) => v.status === "ready" || v.status === "processing");
-  return kept.reduce((s, v) => s + videoPrice(v.size, v.duration, months, false), 0);
+  return kept.reduce((s, v) => s + videoPriceGb(v.size, months), 0);
 }
 
 // ===== Koszty i cena =====

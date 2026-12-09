@@ -20,7 +20,7 @@ import { cleanBilling, saveBilling } from "@/lib/billing";
 import { spend, getWallet, zlFromGr } from "@/lib/wallet";
 import { notifyAdmins } from "@/lib/email";
 import { p24Enabled, newSessionId, saveOrder } from "@/lib/p24";
-import { videoPrefix, videoPrice, monthsLeft, startVideos, deleteVideo, galleryVideoBytes, videosPaid, type Video } from "@/lib/videos";
+import { videoPrefix, videoPriceGb, monthsLeft, startVideos, deleteVideo, galleryVideoBytes, videosPaid, type Video } from "@/lib/videos";
 import { activePro, galleryOwnerId, proFits, proName, proBytes, proUsage, proVideoSeconds, fmtDuration } from "@/lib/pro";
 import { formatBytes, getPlan, planBytes, hardLimitBytes } from "@/lib/plans";
 import { getGalleryUsage } from "@/lib/photos";
@@ -179,7 +179,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (videosPaid(meta)) {
         // Nowe zasady: film płatny osobno – cena za przechowanie do końca dostępu do galerii; podgląd po opłaceniu
         video.months = monthsLeft(meta.expiresAt);
-        video.price = videoPrice(video.size, video.duration, video.months);
+        video.price = videoPriceGb(video.size, video.months);
         await saveMeta(id, meta);
         return NextResponse.json({ ok: true, video });
       }
@@ -220,7 +220,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // Cena zawsze liczona na nowo – do aktualnej daty końca galerii
       for (const v of unpaid) {
         v.months = monthsLeft(meta.expiresAt);
-        v.price = videoPrice(v.size, v.duration, v.months);
+        v.price = videoPriceGb(v.size, v.months);
       }
       const amount = unpaid.reduce((s, v) => s + (v.price ?? 0), 0);
       const ids = unpaid.map((v) => v.id);
