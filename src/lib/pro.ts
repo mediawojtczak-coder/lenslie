@@ -94,7 +94,7 @@ export async function applyPro(uid: string, tier: ProTierId, months: number, upg
 }
 
 // Galerie fotografa (id) z bazy
-async function ownedGalleryIds(uid: string): Promise<string[]> {
+export async function ownedGalleryIds(uid: string): Promise<string[]> {
   const db = adminClient();
   if (!db) return [];
   const { data } = await db.from("galleries").select("id").eq("owner_id", uid);

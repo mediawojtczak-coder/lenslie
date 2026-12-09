@@ -23,6 +23,7 @@ import {
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET } from "@/lib/r2";
+import { freeAddons } from "@/lib/perks";
 
 export const runtime = "nodejs";
 
@@ -67,8 +68,8 @@ export async function POST(req: Request) {
       const label = `Zdjęcia od gości – ${e.title}`;
       const amountGr = GUEST_PRICE * 100;
 
-      // abonament Pro: zdjęcia od gości w cenie
-      if (await activePro(user.id)) {
+      // abonament Pro albo konto z wykupioną galerią: zdjęcia od gości za darmo
+      if ((await activePro(user.id)) || (await freeAddons(user.id))) {
         await activateGuestEvent(e.id);
         return NextResponse.json({ ok: true, free: true });
       }

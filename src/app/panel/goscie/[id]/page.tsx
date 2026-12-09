@@ -12,6 +12,7 @@ import { getOrder } from "@/lib/p24";
 import { getGuestEvent, getGuestPhotos, getGuestVideos, guestActive, guestUsage, guestCoverUrl, GUEST_PRICE, GUEST_LIMIT_GB, GUEST_DELETE_AFTER } from "@/lib/guest-events";
 import RefreshSoon from "../../galeria/[id]/RefreshSoon";
 import GuestEditor from "./GuestEditor";
+import { freeAddons } from "@/lib/perks";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,7 @@ export default async function Wydarzenie({ params, searchParams }: { params: Pro
           deleteOn={deleteOn}
           publicUrl={`${siteUrl()}/goscie/${e.id}`}
           cover={cover}
-          price={(await activePro(user!.id).catch(() => null)) ? 0 : GUEST_PRICE}
+          price={(await activePro(user!.id).catch(() => null)) || (await freeAddons(user!.id).catch(() => false)) ? 0 : GUEST_PRICE}
           limitGb={GUEST_LIMIT_GB}
           used={used}
           balance={wallet.balance}

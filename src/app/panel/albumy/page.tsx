@@ -10,6 +10,7 @@ import { getBilling } from "@/lib/billing";
 import { getWallet } from "@/lib/wallet";
 import { notFound } from "next/navigation";
 import { getAlbumSub, albumActive, albumAllowed, ALBUM_PRICES } from "@/lib/albums";
+import { freeAddons } from "@/lib/perks";
 import { getGallerySummary } from "@/lib/photos";
 import AlbumSubCard from "./AlbumSubCard";
 
@@ -31,7 +32,9 @@ export default async function AlbumyPage() {
   // abonament Pro: projektor albumów w cenie
   const pro = user ? await activePro(user.id).catch(() => null) : null;
   const paidUntil = pro ? pro.paidUntil : (sub as { paidUntil?: string }).paidUntil;
-  const active = Boolean(pro) || albumActive(sub);
+  // konto z wykupioną galerią: projektor albumów za darmo
+  const perks = user ? await freeAddons(user.id).catch(() => false) : false;
+  const active = Boolean(pro) || albumActive(sub) || perks;
   const admin = isAdminEmail(user?.email);
 
   const { data } = await supabase.from("galleries").select("id, title, created_at").order("created_at", { ascending: false });
@@ -71,7 +74,9 @@ export default async function AlbumyPage() {
                 )}
               </p>
               <p className="lr-ver">
-                {addonLabel("album", ALBUM_PRICES[1], lang, cur)} {t("miesięcznie", "per month")} · {addonLabel("album", ALBUM_PRICES[12], lang, cur, 12)} {t("rocznie", "per year")} · {t("bez limitu albumów", "unlimited albums")} · {t("pierwszy album gratis", "first album free")}
+                {perks
+                  ? t("Za darmo – masz wykupioną galerię w Lenslie · bez limitu albumów", "Free – you have a paid Lenslie gallery · unlimited albums")
+                  : <>{t("Za darmo po wykupieniu pierwszej galerii w Lenslie", "Free once you buy your first Lenslie gallery")} · {t("albo", "or")} {addonLabel("album", ALBUM_PRICES[1], lang, cur)} {t("miesięcznie", "per month")} · {t("pierwszy album gratis", "first album free")}</>}
               </p>
             </div>
             <div className="alb-demo" aria-hidden="true">

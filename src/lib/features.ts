@@ -27,7 +27,7 @@ export const FEATURES: Feature[] = [
     card: {
       title: ["Projektor albumów", "Album designer"],
       text: ["Klient zaznacza zdjęcia, a album projektuje się sam – gotowe rozkładówki do drukarni.", "Your client picks photos and the album designs itself – print-ready spreads."],
-      price: ["39 zł / mies. · pierwszy album gratis", "PLN 39 / mo · first album free"],
+      price: ["za darmo z wykupioną galerią", "free with a paid gallery"],
     },
     kicker: ["Projektor albumów", "Album designer"],
     title: ["Album projektuje się sam. Ty tylko go podpisujesz.", "The album designs itself. You just sign it off."],
@@ -35,7 +35,7 @@ export const FEATURES: Feature[] = [
       "Klient zaznacza w galerii zdjęcia do albumu, a Lenslie w kilka sekund układa z nich eleganckie rozkładówki – z oddechem, panoramami i zdjęciami jak odbitki na rozmytym tle. Poprawiasz kilka rzeczy i pobierasz pliki do drukarni.",
       "Your client marks album photos in the gallery and Lenslie lays them out into elegant spreads in seconds – with white space, panoramas and print-like photos on a blurred background. Tweak a few things and download print files.",
     ],
-    price: ["39 zł miesięcznie albo 290 zł rocznie · bez limitu albumów · pierwszy album gratis", "PLN 39 per month or PLN 290 per year · unlimited albums · first album free"],
+    price: ["Za darmo, gdy masz wykupioną choć jedną galerię w Lenslie · bez limitu albumów · bez galerii: 39 zł miesięcznie albo 290 zł rocznie", "Free once you have at least one paid Lenslie gallery · unlimited albums · without a gallery: PLN 39 per month or PLN 290 per year"],
     steps: [
       { title: ["Klient wybiera", "Client picks"], text: ["Zaznacza serduszkiem zdjęcia do albumu – limit wyboru ustawiasz w galerii.", "Marks album photos with a heart – you set the selection limit in the gallery."] },
       { title: ["Lenslie projektuje", "Lenslie designs"], text: ["Format, styl, tło i liczba stron (20–60) – projekt gotowy w kilka sekund.", "Size, style, background and page count (20–60) – the design is ready in seconds."] },
@@ -195,7 +195,7 @@ export const FEATURES: Feature[] = [
     card: {
       title: ["Zdjęcia od gości (kody QR)", "Guest uploads (QR codes)"],
       text: ["Eleganckie kartki z kodem QR na stoły – goście wrzucają zdjęcia i filmy z wesela.", "Elegant QR table cards – guests upload their wedding photos and videos."],
-      price: ["99 zł za wesele", "PLN 99 per wedding"],
+      price: ["za darmo z wykupioną galerią", "free with a paid gallery"],
     },
     kicker: ["Zdjęcia od gości", "Guest uploads"],
     title: ["Setki zdjęć z wesela, których nie zrobi żaden fotograf", "Hundreds of wedding photos no photographer could take"],
@@ -203,7 +203,7 @@ export const FEATURES: Feature[] = [
       "Na każdym stole kartka z kodem QR. Goście skanują go telefonem i wrzucają swoje zdjęcia i filmy prosto do jednej galerii pary – bez aplikacji i bez logowania.",
       "A QR card on every table. Guests scan it and upload their photos and videos into one gallery for the couple – no app, no login.",
     ],
-    price: ["99 zł jednorazowo za wesele · rok dodawania i oglądania · do 30 GB", "PLN 99 one-off per wedding · a year of uploads and viewing · up to 30 GB"],
+    price: ["Za darmo, gdy masz wykupioną choć jedną galerię w Lenslie · bez galerii 99 zł za wesele · rok dodawania i oglądania · do 30 GB", "Free once you have at least one paid Lenslie gallery · otherwise PLN 99 per wedding · a year of uploads and viewing · up to 30 GB"],
     steps: [
       { title: ["Tworzysz wydarzenie", "Create the event"], text: ["Imiona pary, data, powitanie i okładka – dwie minuty.", "Couple's names, date, welcome and cover – two minutes."] },
       { title: ["Drukujesz kartki", "Print the cards"], text: ["Gotowe karty ze złotą ramką i kodem QR, 4 na stronie A4.", "Ready cards with a gold frame and QR code, 4 per A4 page."] },

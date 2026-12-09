@@ -9,6 +9,7 @@ import { requireOwner } from "@/lib/owner";
 import { r2, BUCKET, galleryPrefix, baseName } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
 import { saveAlbumProject, getAlbumSub, albumActive, albumAllowed, claimFreeAlbum } from "@/lib/albums";
+import { freeAddons } from "@/lib/perks";
 
 export const runtime = "nodejs";
 
@@ -27,8 +28,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   if (body?.action === "export") {
-    // abonament, konto admina albo pierwszy album na próbę (jedna galeria na konto)
-    const active = isAdminEmail(user?.email) || albumActive(await getAlbumSub(user!.id)) || Boolean(await activePro(user!.id)) || (await claimFreeAlbum(user!.id, id));
+    // abonament, konto admina, konto z wykupioną galerią (dodatek za darmo) albo pierwszy album na próbę
+    const active =
+      isAdminEmail(user?.email) ||
+      albumActive(await getAlbumSub(user!.id)) ||
+      Boolean(await activePro(user!.id)) ||
+      (await freeAddons(user!.id)) ||
+      (await claimFreeAlbum(user!.id, id));
     if (!active) {
       return NextResponse.json({ error: await E("Pobieranie projektów wymaga abonamentu Projektora albumów."), code: "SUBSCRIPTION" }, { status: 402 });
     }

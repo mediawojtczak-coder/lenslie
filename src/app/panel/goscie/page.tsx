@@ -7,12 +7,14 @@ import { getLang } from "@/lib/lang-server";
 import { tr, money } from "@/lib/lang";
 import { listUserGuestEvents, guestActive, GUEST_PRICE, GUEST_LIMIT_GB } from "@/lib/guest-events";
 import CreateGuestEvent from "./CreateGuestEvent";
+import { freeAddons } from "@/lib/perks";
 
 export const dynamic = "force-dynamic";
 
 // Lista wydarzeń „Zdjęcia od gości”
 export default async function Goscie() {
   const { user } = await getUser();
+  const perks = user ? await freeAddons(user.id).catch(() => false) : false;
   const lang = await getLang();
   const cur = await viewerCur();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -40,8 +42,8 @@ export default async function Goscie() {
             <p>{t("Goście wesela wrzucają swoje zdjęcia z telefonów – po zeskanowaniu kodu QR ze stołu.", "Wedding guests upload their phone photos – after scanning a QR code on the table.")}</p>
             <p className="hint-inline">
               {t(
-                `Bez aplikacji i logowania. ${addonLabel("guests", GUEST_PRICE, lang, cur)} za wydarzenie: rok dodawania i oglądania, do ${GUEST_LIMIT_GB} GB zdjęć, kartki z kodem QR do druku. Dolicz to do swojej oferty dla pary.`,
-                `No app, no login. ${addonLabel("guests", GUEST_PRICE, lang, cur)} per event: a year of uploads and viewing, up to ${GUEST_LIMIT_GB} GB, printable QR table cards. Add it to your offer for the couple.`,
+                `Bez aplikacji i logowania. ${perks ? "Za darmo – masz wykupioną galerię w Lenslie" : `Za darmo po wykupieniu pierwszej galerii w Lenslie (bez galerii ${addonLabel("guests", GUEST_PRICE, lang, cur)})`} za wydarzenie: rok dodawania i oglądania, do ${GUEST_LIMIT_GB} GB zdjęć, kartki z kodem QR do druku.`,
+                `No app, no login. ${perks ? "Free – you have a paid Lenslie gallery" : `Free once you buy your first Lenslie gallery (otherwise ${addonLabel("guests", GUEST_PRICE, lang, cur)})`} per event: a year of uploads and viewing, up to ${GUEST_LIMIT_GB} GB, printable QR table cards.`,
               )}
             </p>
             <CreateGuestEvent label={t("Utwórz wydarzenie", "Create an event")} className="btn" />

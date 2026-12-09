@@ -42,6 +42,7 @@ import { getConnect } from "@/lib/stripe-connect";
 import AlbumTab from "./AlbumTab";
 import CollageTab from "./CollageTab";
 import { getAlbumProject, getAlbumSub, albumActive, albumAllowed, freeAlbumFor } from "@/lib/albums";
+import { freeAddons } from "@/lib/perks";
 import { isAdminEmail } from "@/lib/supabase/admin";
 import ProGalleryBar from "./ProGalleryBar";
 import YouTubeCard from "./YouTubeCard";
@@ -262,10 +263,11 @@ export default async function ZarzadzanieGalerii({
           <SelectionsTab id={id} selling={Boolean(meta?.sale?.enabled)} sale={meta?.sale && (meta.sale.enabled || meta.sale.extraPrice > 0 || (meta.sale.packagePrice ?? 0) > 0) ? { included: meta.sale.included, extraPrice: meta.sale.extraPrice, cur: meta.sale.cur, packagePrice: meta.sale.packagePrice, prepaid: meta.sale.prepaid } : null} edited={meta?.edited ?? []} photos={photos.map((p) => ({ name: p.name, fileName: p.fileName, url: p.webUrl, dl: p.downloadUrl }))} />
         ) : tab === "album" && albumAllowed(user?.email) ? (
           await (async () => {
-            const [project, sub, sels] = await Promise.all([
+            const [project, sub, sels, perks] = await Promise.all([
               getAlbumProject(id).catch(() => null),
               user ? getAlbumSub(user.id).catch(() => ({})) : Promise.resolve({}),
               supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false }),
+              user ? freeAddons(user.id).catch(() => false) : Promise.resolve(false),
             ]);
             const selections = ((sels.data ?? []) as { id: string; client_name: string | null; photos: string[] | null }[])
               .filter((s) => (s.photos ?? []).length > 0)
@@ -281,9 +283,9 @@ export default async function ZarzadzanieGalerii({
                 photos={photos.map((p) => ({ name: p.name, url: p.webUrl }))}
                 selections={selections}
                 initial={project}
-                active={isAdminEmail(user?.email) || proOn || albumActive(sub) || freeAlbumFor(sub, id)}
+                active={isAdminEmail(user?.email) || proOn || albumActive(sub) || perks || freeAlbumFor(sub, id)}
                 labCovers={isAdminEmail(user?.email)}
-                freeTrial={!isAdminEmail(user?.email) && !proOn && !albumActive(sub) && freeAlbumFor(sub, id)}
+                freeTrial={!isAdminEmail(user?.email) && !proOn && !albumActive(sub) && !perks && freeAlbumFor(sub, id)}
                 paidUntil={proOn ? proSub!.paidUntil : albumActive(sub) ? paidUntil : null}
                 balance={balance}
                 billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
