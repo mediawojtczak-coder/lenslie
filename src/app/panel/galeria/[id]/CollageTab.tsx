@@ -174,6 +174,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
   const [err, setErr] = useState("");
   const [font, setFont] = useState("Georgia, serif");
   const [shown, setShown] = useState(60);
+  const [peek, setPeek] = useState<{ url: string; left: number; top: number } | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   // które zdjęcia pokazać poniżej: wszystkie albo zaznaczone serduszkiem w galerii (wybór klienta)
   const [pool, setPool] = useState<string>(selections.length ? selections[0].id : "all");
@@ -696,8 +697,16 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
                 className={k >= 0 ? "ig-ph on" : "ig-ph"}
                 onClick={() => toggle(p.name)}
                 aria-pressed={k >= 0}
+                onMouseEnter={(e) => {
+                  const rc = e.currentTarget.getBoundingClientRect();
+                  const W = 420;
+                  const left = rc.right + 14 + W <= window.innerWidth ? rc.right + 14 : Math.max(8, rc.left - 14 - W);
+                  setPeek({ url: p.url, left, top: Math.max(12, Math.min(window.innerHeight - 432, rc.top + rc.height / 2 - 210)) });
+                }}
+                onMouseLeave={() => setPeek(null)}
                 draggable
                 onDragStart={(e) => {
+                  setPeek(null);
                   e.dataTransfer.setData("text/x-lenslie-photo", p.name);
                   e.dataTransfer.effectAllowed = "copy";
                 }}
@@ -709,6 +718,12 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
             );
           })}
         </div>
+        {peek && (
+          <div className="ce-peek" style={{ left: peek.left, top: peek.top }} aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={peek.url} alt="" />
+          </div>
+        )}
         {shown < poolPhotos.length && (
           <button type="button" className="btn btn-ghost ig-more" onClick={() => setShown((n) => n + 120)}>
             {t(`Pokaż więcej zdjęć (${poolPhotos.length - shown})`, `Show more photos (${poolPhotos.length - shown})`)}
