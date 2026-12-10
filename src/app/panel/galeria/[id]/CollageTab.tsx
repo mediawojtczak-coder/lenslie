@@ -209,7 +209,8 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
   const [pool, setPool] = useState<string>(selections.length ? selections[0].id : "all");
   const poolSel = selections.find((x) => x.id === pool) ?? null;
   const poolPhotos = poolSel ? photos.filter((p) => poolSel.photos.includes(p.name)) : photos;
-  const loaded = useRef(false);
+  // zapis dopiero po wczytaniu – inaczej pierwszy render nadpisałby zapis pustą karuzelą
+  const [loaded, setLoaded] = useState(false);
   const defText = initials(title);
 
   // zapis roboczy w przeglądarce
@@ -221,23 +222,24 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
         const d = JSON.parse(raw) as { sel: string[]; slides: Slide[]; opts: Opts };
         const ok = (n: string) => byName.has(n);
         if (Array.isArray(d.sel)) setSel(d.sel.filter(ok));
-        if (Array.isArray(d.slides)) setSlides(d.slides.filter((s) => s.photos.every(ok)));
+        // pusta ramka ("") to nie błąd – slajd zostaje; zdjęcie usunięte z galerii zostawia pustą ramkę
+        if (Array.isArray(d.slides)) setSlides(d.slides.map((s) => ({ ...s, photos: s.photos.map((n) => (n && ok(n) ? n : "")) })).filter((s) => s.photos.some(Boolean)));
         if (d.opts) setOpts(d.opts);
       }
     } catch {
       /* brak zapisu */
     }
-    loaded.current = true;
+    setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded) return;
     try {
       localStorage.setItem(storeKey, JSON.stringify({ sel, slides, opts }));
     } catch {
       /* pełna pamięć */
     }
-  }, [sel, slides, opts, storeKey]);
+  }, [sel, slides, opts, storeKey, loaded]);
 
   const { bmps, failed } = useBitmaps(sel, byName);
   const ratio = (n: string) => {
@@ -249,7 +251,8 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
 
   // Po zmianie zaznaczenia: zostawiamy slajdy, które dalej pasują, resztę układamy od nowa
   useEffect(() => {
-    if (!ready) return;
+    // dopiero po wczytaniu zapisu – inaczej pusta lista zdjęć z pierwszego renderu kasowała zapisaną karuzelę
+    if (!ready || !loaded) return;
     setSlides((old) => {
       const keep: Slide[] = [];
       let i = 0;
@@ -264,7 +267,7 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
       return autoBuild(sel, ratio, 0, keep);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel.join("|"), ready]);
+  }, [sel.join("|"), ready, loaded]);
 
   const rebuild = () => {
     const s = seed + 1;
