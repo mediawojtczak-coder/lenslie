@@ -186,7 +186,7 @@ export default function CollageEditor({
     const y = (clientY - r.top) / r.height;
     let best: number | null = null;
     cells.forEach((c, k) => {
-      if (!c.bg && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) best = k;
+      if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) best = k;
     });
     return best;
   }
@@ -221,7 +221,7 @@ export default function CollageEditor({
     setSel(i);
     before.current = structuredClone(cur.current);
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    drag.current = cropMode || e.altKey ? { kind: "crop", i, sx: e.clientX, sy: e.clientY } : { kind: "move", i, sx: e.clientX, sy: e.clientY, start: { ...cells[i] } };
+    drag.current = cropMode || e.altKey || cells[i]?.bg ? { kind: "crop", i, sx: e.clientX, sy: e.clientY } : { kind: "move", i, sx: e.clientX, sy: e.clientY, start: { ...cells[i] } };
   }
   function startResize(corner: "nw" | "ne" | "sw" | "se", e: RPointerEvent<HTMLElement>) {
     if (sel === null) return;
@@ -436,7 +436,7 @@ export default function CollageEditor({
                 e.dataTransfer.effectAllowed = "copy";
               }}
               onClick={() => {
-                if (sel !== null && !cells[sel]?.bg) put(sel, p.name);
+                if (sel !== null) put(sel, p.name);
                 else add(p.name);
               }}
               title={sel === null ? t("Kliknij, żeby dodać zdjęcie na slajd (układ dopasuje się sam)", "Click to add the photo to the slide (the layout adapts)") : t("Kliknij, żeby wstawić do zaznaczonej ramki", "Click to put it in the selected frame")}
@@ -479,18 +479,17 @@ export default function CollageEditor({
               else put(k, name);
             }}
           >
-            {cells.map((c, i) =>
-              c.bg ? null : (
-                <div
-                  key={i}
-                  className={sel === i ? "ce-cell on" : "ce-cell"}
-                  style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%`, cursor: cropMode ? "grab" : "move" }}
-                  onPointerDown={(e) => start(i, e)}
-                >
-                  {sel === i && (["nw", "ne", "sw", "se"] as const).map((k) => <span key={k} className={`spe-h ${k}`} onPointerDown={(e) => startResize(k, e)} />)}
-                </div>
-              ),
-            )}
+            {cells.map((c, i) => (
+              // tło (zdjęcie na cały slajd) też da się zaznaczyć: kadr, powiększenie, rozmycie, krycie, czerń i biel
+              <div
+                key={i}
+                className={sel === i ? (c.bg ? "ce-cell ce-cell-bg on" : "ce-cell on") : c.bg ? "ce-cell ce-cell-bg" : "ce-cell"}
+                style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%`, cursor: cropMode || c.bg ? "grab" : "move" }}
+                onPointerDown={(e) => start(i, e)}
+              >
+                {sel === i && !c.bg && (["nw", "ne", "sw", "se"] as const).map((k) => <span key={k} className={`spe-h ${k}`} onPointerDown={(e) => startResize(k, e)} />)}
+              </div>
+            ))}
             {dropOn !== null && cells[dropOn] && (
               <div className="spe-drop" style={{ left: `${cells[dropOn].x * 100}%`, top: `${cells[dropOn].y * 100}%`, width: `${cells[dropOn].w * 100}%`, height: `${cells[dropOn].h * 100}%` }} />
             )}
@@ -508,7 +507,7 @@ export default function CollageEditor({
           <p className="ce-side-empty">{t("Kliknij zdjęcie na slajdzie, żeby zmienić kadr, ramkę i efekty.", "Click a photo on the slide to change its crop, frame and effects.")}</p>
         ) : (
           <>
-            <p className="ce-side-title">{t("Zaznaczone zdjęcie", "Selected photo")}</p>
+            <p className="ce-side-title">{s?.bg ? t("Zaznaczone tło", "Selected background") : t("Zaznaczone zdjęcie", "Selected photo")}</p>
             <div className="ce-group">
               <p className="ce-group-h">{t("Kadr", "Crop")}</p>
                 <button type="button" className={cropMode ? "on" : ""} onClick={() => setCropMode(!cropMode)} title={t("Albo przeciągaj z wciśniętym Alt", "Or drag holding Alt")}>
@@ -590,7 +589,7 @@ export default function CollageEditor({
                       <button
                         type="button"
                         className={sel !== null && slide.flip?.[sel] ? "on" : ""}
-                        disabled={sel === null || Boolean(s?.bg)}
+                        disabled={sel === null}
                         title={t("Odbij zdjęcie w poziomie (lustro)", "Flip the photo horizontally (mirror)")}
                         onClick={() => {
                           if (sel === null) return;
@@ -605,11 +604,12 @@ export default function CollageEditor({
                   <input
                     type="checkbox"
                     disabled={sel === null}
-                    checked={sel !== null && Boolean(slide.bw?.[sel])}
+                    checked={sel !== null && (s?.bg ? !slide.bgColor : Boolean(slide.bw?.[sel]))}
                     onChange={(e) => {
                       if (sel === null) return;
                       remember();
-                      onChange({ ...cur.current, bw: { ...cur.current.bw, [sel]: e.target.checked } });
+                      if (s?.bg) onChange({ ...cur.current, bgColor: !e.target.checked });
+                      else onChange({ ...cur.current, bw: { ...cur.current.bw, [sel]: e.target.checked } });
                     }}
                   />
                   {t("Czarno-białe", "Black & white")}

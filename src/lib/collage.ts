@@ -261,7 +261,7 @@ export function drawSlide(canvas: HTMLCanvasElement, W: number, H: number, slide
     const c = coverSrc(img, r, slide.crops?.[i]);
     const alpha = Math.min(1, Math.max(0.05, slide.alpha?.[i] ?? 1));
     const blur = Math.max(0, slide.blur?.[i] ?? 0) * s;
-    const flip = Boolean(slide.flip?.[i] && !cell.bg);
+    const flip = Boolean(slide.flip?.[i]);
     const bw = cell.bg ? !slide.bgColor : slide.bw?.[i];
     // zdjęcie rysujemy osobno (odbicie, rozmycie, czerń i biel), a na slajd nakładamy z ustawionym kryciem
     if (alpha < 1 || blur > 0 || flip || bw) {

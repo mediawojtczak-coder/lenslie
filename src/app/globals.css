@@ -4923,6 +4923,7 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .ce-cell { position: absolute; outline: 1px dashed rgba(255,255,255,.0); touch-action: none; }
 .ce-cell:hover { outline-color: rgba(201,168,124,.6); }
 .ce-cell.on { outline: 2px solid #c9a87c; z-index: 50; }
+.ce-cell.ce-cell-bg.on { z-index: auto; outline-offset: -2px; }
 .ig-pool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
 .ce-main { flex: 1; display: flex; min-height: 0; }
 .ce-main .ce-stage { min-width: 0; }
