@@ -48,6 +48,10 @@ function SlideCanvas({
   onPan,
   onDropPhoto,
   label,
+  index,
+  hot = null,
+  onSwapMove,
+  onSwapEnd,
 }: {
   slide: Slide;
   opts: Opts;
@@ -58,6 +62,10 @@ function SlideCanvas({
   onPan: (cell: number, dx: number, dy: number) => void;
   onDropPhoto?: (cell: number, name: string) => void;
   label: string;
+  index?: number;
+  hot?: number | null;
+  onSwapMove?: (fromCell: number, x: number, y: number) => void;
+  onSwapEnd?: (fromCell: number, x: number, y: number) => void;
 }) {
   const [over, setOver] = useState<number | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -68,7 +76,7 @@ function SlideCanvas({
   useEffect(() => {
     if (!ref.current) return;
     drawSlide(ref.current, W * 2, H * 2, slide, opts, bmps as never, font);
-    for (const [k, color] of [[active, "#c9a87c"], [over, "#e0567a"]] as const) {
+    for (const [k, color] of [[active, "#c9a87c"], [over ?? hot, "#e0567a"]] as const) {
       if (k === null || !layout.cells[k]) continue;
       const ctx = ref.current.getContext("2d")!;
       const r = cellRect(layout, layout.cells[k], slide, opts, W * 2, H * 2);
@@ -76,9 +84,10 @@ function SlideCanvas({
       ctx.lineWidth = 6;
       ctx.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
     }
-  }, [slide, opts, bmps, font, active, over, layout, W]);
+  }, [slide, opts, bmps, font, active, over, hot, layout, W]);
 
-  const drag = useRef<{ cell: number; x: number; y: number; moved: boolean } | null>(null);
+  // swap = zdjęcie wyciągnięte poza swoją ramkę – zamiana z ramką, na której się je upuści (też na innym slajdzie)
+  const drag = useRef<{ cell: number; x: number; y: number; moved: boolean; swap: boolean } | null>(null);
   const pt = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
     return { x: ((e.clientX - b.left) / b.width) * W * 2, y: ((e.clientY - b.top) / b.height) * H * 2, k: (W * 2) / b.width };
@@ -87,6 +96,7 @@ function SlideCanvas({
     <canvas
       ref={ref}
       className="ig-canvas"
+      data-slide={index}
       style={{ aspectRatio: `${4 * wide} / 5` }}
       aria-label={label}
       onDragOver={(e) => {
@@ -111,7 +121,7 @@ function SlideCanvas({
         const c = cellAt(slide, opts, W * 2, H * 2, p.x, p.y);
         if (c < 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { cell: c, x: e.clientX, y: e.clientY, moved: false };
+        drag.current = { cell: c, x: e.clientX, y: e.clientY, moved: false, swap: false };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
@@ -120,14 +130,31 @@ function SlideCanvas({
         const dy = e.clientY - d.y;
         if (!d.moved && Math.hypot(dx, dy) < 4) return;
         d.moved = true;
+        if (onSwapMove && !d.swap) {
+          // kursor nad inną ramką albo nad innym slajdem → tryb zamiany zdjęć
+          const b = e.currentTarget.getBoundingClientRect();
+          const inside = e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+          const p = pt(e);
+          if (!inside || cellAt(slide, opts, W * 2, H * 2, p.x, p.y) !== d.cell) d.swap = true;
+        }
+        if (d.swap) {
+          onSwapMove?.(d.cell, e.clientX, e.clientY);
+          return;
+        }
         d.x = e.clientX;
         d.y = e.clientY;
         onPan(d.cell, dx * pt(e).k, dy * pt(e).k);
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
         const d = drag.current;
         drag.current = null;
-        if (d && !d.moved) onPick(d.cell);
+        if (d?.swap) onSwapEnd?.(d.cell, e.clientX, e.clientY);
+        else if (d && !d.moved) onPick(d.cell);
+      }}
+      onPointerCancel={(e) => {
+        const d = drag.current;
+        drag.current = null;
+        if (d?.swap) onSwapEnd?.(-1, e.clientX, e.clientY);
       }}
     />
   );
@@ -170,6 +197,8 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
   const [opts, setOpts] = useState<Opts>({ bg: "#ffffff", gap: 12, margin: 0 });
   const [seed, setSeed] = useState(0);
   const [act, setAct] = useState<{ s: number; c: number } | null>(null);
+  const [hot, setHot] = useState<{ s: number; c: number } | null>(null);
+  const [ghost, setGhost] = useState<{ url: string; x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [font, setFont] = useState("Georgia, serif");
@@ -322,6 +351,54 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
     setSel(next.flatMap((y) => y.photos.filter(Boolean)));
   };
 
+  // ramka pod kursorem (na dowolnym slajdzie karuzeli)
+  const frameAt = (x: number, y: number): { s: number; c: number } | null => {
+    const el = document.elementFromPoint(x, y)?.closest("canvas[data-slide]") as HTMLCanvasElement | null;
+    if (!el) return null;
+    const si = Number(el.dataset.slide);
+    const sl = slides[si];
+    if (!sl) return null;
+    const full = { ...sl, text: sl.text ?? defText };
+    const W = 600 * (slideLayout(full).wide ?? 1);
+    const b = el.getBoundingClientRect();
+    const c = cellAt(full, opts, W, 750, ((x - b.left) / b.width) * W, ((y - b.top) / b.height) * 750);
+    const cell = c >= 0 ? slideLayout(full).cells[c] : null;
+    return cell && !cell.bg ? { s: si, c } : null;
+  };
+  // zamienia zdjęcia między dwiema ramkami (także na różnych slajdach); pusta ramka – zdjęcie się przenosi
+  const swapCells = (a: number, ca: number, b: number, cb: number) => {
+    if (a === b && ca === cb) return;
+    const A = slides[a];
+    const B = slides[b];
+    const cA = A && slideLayout(A).cells[ca];
+    const cB = B && slideLayout(B).cells[cb];
+    if (!cA || !cB || cA.bg || cB.bg) return;
+    const pa = A.photos[cA.p];
+    const pb = B.photos[cB.p] ?? "";
+    if (!pa) return;
+    const reset = { ox: 0, oy: 0, z: 1 };
+    const next = slides.map((x, k) => {
+      if (k !== a && k !== b) return x;
+      const photos = [...x.photos];
+      const crops = { ...x.crops };
+      const put = (i: number, v: string) => {
+        while (photos.length <= i) photos.push("");
+        photos[i] = v;
+      };
+      if (k === a) (put(cA.p, pb), (crops[ca] = reset));
+      if (k === b) (put(cB.p, pa), (crops[cb] = reset));
+      return { ...x, photos, crops };
+    });
+    setSlides(next);
+    setSel(next.flatMap((x) => x.photos.filter(Boolean)));
+    setAct(null);
+  };
+  const photoIn = (si: number, c: number) => {
+    const sl = slides[si];
+    const cell = sl && slideLayout(sl).cells[c];
+    return cell ? sl.photos[cell.p] : "";
+  };
+
   const toggle = (n: string) => {
     if (act) {
       replace(act.s, act.c, n);
@@ -434,8 +511,8 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
           <h2>{t("Kolaże na Instagram", "Instagram collages")}</h2>
           <p className="hint-inline">
             {t(
-              "Klikaj zdjęcia poniżej w kolejności, w jakiej mają się pojawić. Karuzela układa się sama (posty 4:5, 1080×1350). Kliknij ramkę, żeby podmienić zdjęcie, przeciągnij, żeby przesunąć kadr.",
-              "Click the photos below in the order you want them. The carousel builds itself (4:5 posts, 1080×1350). Click a frame to swap the photo, drag to move the crop.",
+              "Klikaj zdjęcia poniżej w kolejności, w jakiej mają się pojawić. Karuzela układa się sama (posty 4:5, 1080×1350). Kliknij ramkę, żeby podmienić zdjęcie, przeciągnij, żeby przesunąć kadr. Wyciągnij zdjęcie poza ramkę i upuść na inną (także na innym slajdzie), żeby zamienić je miejscami.",
+              "Click the photos below in the order you want them. The carousel builds itself (4:5 posts, 1080×1350). Click a frame to swap the photo, drag to move the crop. Drag a photo out of its frame and drop it on another one (even on another slide) to swap them.",
             )}
           </p>
         </div>
@@ -529,6 +606,23 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
                       }
                     }}
                     label={`${t("Slajd", "Slide")} ${first}`}
+                    index={i}
+                    hot={hot?.s === i ? hot.c : null}
+                    onSwapMove={(from, x, y) => {
+                      const n = photoIn(i, from);
+                      const u = n ? byName.get(n)?.url : undefined;
+                      if (!u) return;
+                      setAct(null);
+                      setGhost({ url: u, x, y });
+                      const f = frameAt(x, y);
+                      setHot(f && !(f.s === i && f.c === from) ? f : null);
+                    }}
+                    onSwapEnd={(from, x, y) => {
+                      setGhost(null);
+                      setHot(null);
+                      const f = from >= 0 ? frameAt(x, y) : null;
+                      if (f) swapCells(i, from, f.s, f.c);
+                    }}
                   />
                   <div className="ig-slide-bar">
                     <button type="button" aria-label={t("W lewo", "Move left")} disabled={i === 0} onClick={() => move(i, -1)}>
@@ -718,6 +812,12 @@ export default function CollageTab({ id, title, photos, selections = [] }: { id:
             );
           })}
         </div>
+        {ghost && (
+          <div className="ig-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ghost.url} alt="" />
+          </div>
+        )}
         {peek && (
           <div className="ce-peek" style={{ left: peek.left, top: peek.top }} aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
