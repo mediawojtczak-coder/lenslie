@@ -469,6 +469,12 @@ export const MAX_PER_SPREAD = 18; // powyżej 8 zdjęć na rozkładówkę – g�
 // Ile zdjęć na kolejnych rozkładówkach, żeby wszystkie zmieściły się dokładnie w `count` rozkładówkach.
 // Rytm stylu (np. 1–3–1–4) zostaje zachowany, tylko przeskalowany.
 function distribute(total: number, count: number, cfg: StyleCfg, rand: () => number): number[] {
+  // gęsty album (średnio ponad 8 zdjęć na rozkładówkę): równo, np. 260 zdjęć na 20 rozkładówek = po 13 (6–7 na stronę)
+  if (total / count > 8) {
+    const base = Math.floor(total / count);
+    const extra = total - base * count;
+    return Array.from({ length: count }, (_, i) => base + (i < extra ? 1 : 0));
+  }
   const r0 = Math.floor(rand() * cfg.rhythm.length);
   const w = Array.from({ length: count }, (_, i) => cfg.rhythm[(r0 + 2 * i) % cfg.rhythm.length] + cfg.rhythm[(r0 + 2 * i + 1) % cfg.rhythm.length]);
   const sum = w.reduce((a, b) => a + b, 0);
