@@ -48,7 +48,7 @@ export async function GET(req: Request) {
 
 async function googleSignup(req: Request, uid: string, email: string, name: string) {
   if (!(await claimOnce(`oauth-signups/${uid}`))) return; // tylko raz na konto
-  const [{ getLang, setUserLang }, { recordReferral, cleanCode }, { readTouch, saveSignupSource, sourceLabel, SRC_COOKIE }, { notifyAdmins }] =
+  const [{ getLang, setUserLang }, { recordReferral, cleanCode }, { readTouch, saveSignupSource, sourceLabel, touchWhere, SRC_COOKIE }, { notifyAdmins }] =
     await Promise.all([import("@/lib/lang-server"), import("@/lib/referrals"), import("@/lib/signup-source"), import("@/lib/email")]);
   const jar = await cookies();
   const refCode = cleanCode(jar.get(OAUTH_COOKIE)?.value);
@@ -62,7 +62,7 @@ async function googleSignup(req: Request, uid: string, email: string, name: stri
     setUserLang(uid, lang).catch(() => undefined),
   ]);
   const src = sourceLabel(touch, refCode);
-  const where = [touch?.r && touch.r !== src && `z: ${touch.r}`, touch?.l && touch.l !== "/" && `wejście: ${touch.l}`, touch?.d === "m" ? "telefon" : "komputer"].filter(Boolean).join(", ");
+  const where = touchWhere(touch, src);
   await notifyAdmins(`Nowy fotograf (Google): ${email} · ${src}`, "Nowe konto w Lenslie", [
     `E-mail: ${email}.`,
     `Imię i nazwisko z Google: ${name || "brak"}.`,

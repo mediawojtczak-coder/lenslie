@@ -1,11 +1,19 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { SRC_COOKIE, touchFrom } from "@/lib/source-touch";
+import { SRC_COOKIE, touchFrom, directTouch } from "@/lib/source-touch";
 import { toEn, fromEn, isSitePath } from "@/lib/en-paths";
 
 const MAIN_HOSTS = new Set(["lenslie.com", "www.lenslie.com", "lenslie.vercel.app", "localhost"]);
 const MARKETING = /^\/($|cennik|funkcje(\/|$)|rejestracja|logowanie|regulamin|polityka-prywatnosci)/;
 const SESSION_PATHS = ["/panel", "/admin", "/logowanie", "/api/upload-url", "/api/galleries", "/api/profile", "/api/domain", "/api/wallet", "/api/bookings", "/api/guest-events", "/api/portfolio", "/api/stripe-connect"];
+
+// Pierwsze wejście bez źródła w tej sesji: zapamiętujemy stronę wejścia i aplikację (nie nadpisuje źródła z reklamy/linku)
+function directIfFirst(request: NextRequest) {
+  if (request.cookies.get(SRC_COOKIE)?.value) return null;
+  const ua = request.headers.get("user-agent");
+  if (/bot|crawl|spider|preview/i.test(ua ?? "")) return null;
+  return directTouch(request.nextUrl, ua);
+}
 
 export async function middleware(request: NextRequest) {
   const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
@@ -46,7 +54,7 @@ export async function middleware(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = fromEn(path);
     const res = setLangCookie(NextResponse.rewrite(target, { request: { headers } }), "en");
-    const t = MARKETING.test(target.pathname) ? touchFrom(request.nextUrl, request.headers.get("referer")) : null;
+    const t = MARKETING.test(target.pathname) ? (touchFrom(request.nextUrl, request.headers.get("referer")) ?? directIfFirst(request)) : null;
     if (t) res.cookies.set(SRC_COOKIE, encodeURIComponent(JSON.stringify(t)), { path: "/", sameSite: "lax", httpOnly: true, secure: true });
     return res;
   }
@@ -73,7 +81,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Źródło wizyty na stronach Lenslie (nie w galeriach klientów): reklama, polecenie, wyszukiwarka – zapisywane przy rejestracji
-  const touch = MARKETING.test(path) ? touchFrom(request.nextUrl, request.headers.get("referer")) : null;
+  const touch = MARKETING.test(path) ? (touchFrom(request.nextUrl, request.headers.get("referer")) ?? directIfFirst(request)) : null;
   const withSrc = (res: NextResponse) => {
     if (touch) res.cookies.set(SRC_COOKIE, encodeURIComponent(JSON.stringify(touch)), { path: "/", sameSite: "lax", httpOnly: true, secure: true });
     return res;

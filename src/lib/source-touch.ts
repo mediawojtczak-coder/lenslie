@@ -1,7 +1,40 @@
 // Skąd przyszedł nowy fotograf: ciasteczko sesyjne z pierwszej strony wizyty (middleware) → zapis przy rejestracji
 export const SRC_COOKIE = "ll_src";
 
-export type Touch = { s?: string; m?: string; c?: string; g?: 1; f?: 1; r?: string; l?: string; d?: "m" | "d" };
+export type Touch = { s?: string; m?: string; c?: string; g?: 1; f?: 1; r?: string; l?: string; d?: "m" | "d"; a?: string; x?: 1 };
+// x – wejście bez źródła (zapisujemy tylko stronę wejścia i aplikację), a – aplikacja z wbudowaną przeglądarką
+
+// Aplikacja, w której otwarto link (ich przeglądarki zwykle nie przekazują, skąd ktoś przyszedł)
+export function inAppName(ua: string | null): string | undefined {
+  const u = ua ?? "";
+  if (/Instagram/i.test(u)) return "Instagram";
+  if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(u)) return /Messenger|MESSENGER/i.test(u) ? "Messenger" : "Facebook";
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(u)) return "TikTok";
+  if (/WhatsApp/i.test(u)) return "WhatsApp";
+  if (/LinkedInApp/i.test(u)) return "LinkedIn";
+  if (/Snapchat/i.test(u)) return "Snapchat";
+  if (/Pinterest/i.test(u)) return "Pinterest";
+  if (/GSA\//.test(u)) return "aplikacja Google";
+  if (/Gmail/i.test(u)) return "Gmail";
+  return undefined;
+}
+
+// Wejście bez źródła: tylko strona wejścia i aplikacja (nie nadpisuje wcześniejszego źródła)
+export function directTouch(url: URL, ua: string | null): Touch {
+  return { x: 1, l: cut(url.pathname, 80), a: inAppName(ua) };
+}
+
+// Opis szczegółów do maila administratora: skąd, strona wejścia, aplikacja, urządzenie
+export function touchWhere(t: Touch | null, label: string) {
+  return [
+    t?.r && t.r !== label && `z: ${t.r}`,
+    t?.l && `wejście: ${t.l === "/" ? "strona główna" : t.l === "/en" ? "strona główna EN" : t.l}`,
+    t?.a && `w aplikacji ${t.a}`,
+    t?.d === "m" ? "telefon" : "komputer",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 
 const cut = (v: string | null | undefined, n = 60) => (v ? v.trim().slice(0, n) : undefined);
@@ -38,7 +71,7 @@ export function readTouch(raw: string | undefined): Touch | null {
 
 export function sourceLabel(t: Touch | null, ref?: string | null): string {
   if (ref) return "Polecenie";
-  if (!t) return "Bezpośrednio";
+  if (!t || t.x) return t?.a ? `Bezpośrednio (link w aplikacji ${t.a})` : "Bezpośrednio";
   const s = (t.s ?? "").toLowerCase();
   const r = t.r ?? "";
   if (t.g || (s === "google" && /cpc|paid|ads/.test(t.m ?? ""))) return "Reklama Google";

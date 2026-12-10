@@ -6,7 +6,7 @@ import { recordReferral, cleanCode } from "@/lib/referrals";
 import { notifyAdmins } from "@/lib/email";
 import { setConsent } from "@/lib/marketing";
 import { cookies } from "next/headers";
-import { readTouch, saveSignupSource, sourceLabel, SRC_COOKIE } from "@/lib/signup-source";
+import { readTouch, saveSignupSource, sourceLabel, touchWhere, SRC_COOKIE } from "@/lib/signup-source";
 
 // Zakładanie konta fotografa. Supabase wysyła e-mail z linkiem potwierdzającym.
 export async function POST(req: Request) {
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
       `Studio: ${studio || "nie podano"}.`,
       `Język: ${lang === "en" ? "angielski" : "polski"}.${refCode ? ` Z polecenia (kod ${refCode}).` : ""}`,
       `Skąd: ${source}${touch?.c ? ` (kampania ${touch.c})` : ""}.`,
-      `Szczegóły: ${[touch?.r && touch.r !== source && `z: ${touch.r}`, touch?.l && touch.l !== "/" && `wejście: ${touch.l}`, touch?.d === "m" ? "telefon" : "komputer"].filter(Boolean).join(", ")}.`,
+      `Szczegóły: ${touchWhere(touch, source)}.`,
       "Konto będzie aktywne po kliknięciu linku w mailu potwierdzającym.",
     ]).catch(() => undefined);
 

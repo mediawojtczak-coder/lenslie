@@ -27,7 +27,7 @@ export async function getSignupSource(uid: string): Promise<SignupSource | null>
 // Krótki opis do tabeli w panelu administratora
 export function sourceDetail(v: SignupSource | null) {
   if (!v) return "";
-  return [v.c && `kampania: ${v.c}`, v.r && v.label !== v.r && `z: ${v.r}`, v.l && v.l !== "/" && `wejście: ${v.l}`, v.ref && `kod: ${v.ref}`]
+  return [v.c && `kampania: ${v.c}`, v.r && v.label !== v.r && `z: ${v.r}`, v.l && v.l !== "/" && `wejście: ${v.l}`, v.a && `aplikacja: ${v.a}`, v.ref && `kod: ${v.ref}`]
     .filter(Boolean)
     .join(" · ");
 }
