@@ -12,6 +12,30 @@ import FeatureVisual from "@/components/FeatureVisual";
 import TutorialVideo from "@/components/TutorialVideo";
 import { FEATURE_VIDEOS } from "@/lib/tutorial-videos";
 
+// Powiązane artykuły z poradnika (linki wewnętrzne funkcje → poradnik)
+const GUIDES: Record<string, { pl: string; en: string }> = {
+  "jak-przekazac-zdjecia-klientowi": { pl: "Jak przekazać zdjęcia klientowi", en: "How to deliver photos to clients" },
+  "galeria-slubna-online": { pl: "Galeria ślubna online – jak oddać zdjęcia z wesela", en: "How to deliver wedding photos to couples" },
+  "jak-klient-wybiera-zdjecia": { pl: "Jak klient wybiera zdjęcia do obróbki", en: "How clients choose photos" },
+  "ile-kosztuje-galeria-online": { pl: "Ile kosztuje galeria online", en: "How much does an online gallery cost?" },
+  "jak-sprzedawac-zdjecia-z-sesji": { pl: "Jak sprzedawać dodatkowe zdjęcia z sesji", en: "How to sell extra photos from a session" },
+  "wybor-zdjec-do-albumu-slubnego": { pl: "Wybór zdjęć do albumu ślubnego", en: "Choosing photos for a wedding album" },
+  "galeria-zdjec-z-haslem": { pl: "Galeria zdjęć z hasłem", en: "Password-protected photo gallery" },
+};
+const RELATED: Record<string, string[]> = {
+  "projektor-albumow": ["wybor-zdjec-do-albumu-slubnego", "jak-klient-wybiera-zdjecia"],
+  "druk-albumow": ["wybor-zdjec-do-albumu-slubnego", "galeria-slubna-online"],
+  "wtyczka-lightroom": ["jak-przekazac-zdjecia-klientowi", "jak-klient-wybiera-zdjecia"],
+  "aplikacja-na-komputer": ["jak-przekazac-zdjecia-klientowi", "galeria-slubna-online"],
+  "zdjecia-od-gosci": ["galeria-slubna-online", "jak-przekazac-zdjecia-klientowi"],
+  "sprzedaz-zdjec": ["jak-sprzedawac-zdjecia-z-sesji", "ile-kosztuje-galeria-online"],
+  "strona-portfolio": ["jak-przekazac-zdjecia-klientowi", "ile-kosztuje-galeria-online"],
+  "rezerwacje-sesji": ["jak-sprzedawac-zdjecia-z-sesji", "jak-przekazac-zdjecia-klientowi"],
+  "filmy-w-galerii": ["galeria-slubna-online", "jak-przekazac-zdjecia-klientowi"],
+  "motywy-galerii": ["galeria-zdjec-z-haslem", "galeria-slubna-online"],
+  "wlasna-domena": ["galeria-zdjec-z-haslem", "ile-kosztuje-galeria-online"],
+};
+
 export function generateStaticParams() {
   return FEATURES.map((f) => ({ slug: f.slug }));
 }
@@ -125,6 +149,21 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
         </div>
       </section>
 
+      {(RELATED[f.slug] ?? []).length > 0 && (
+        <section className="feat-more">
+          <p className="fs-label">{lang === "en" ? "From our guides" : "Z poradnika"}</p>
+          <ul>
+            {(RELATED[f.slug] ?? []).map((g) => (
+              <li key={g}>
+                <Link href={`/poradnik/${g}`}>
+                  <strong>{lang === "en" ? GUIDES[g].en : GUIDES[g].pl}</strong>
+                  <small>{lang === "en" ? "Read the guide →" : "Przeczytaj artykuł →"}</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="feat-more">
         <p className="fs-label">{lang === "en" ? "More in Lenslie" : "Więcej w Lenslie"}</p>
         <ul>

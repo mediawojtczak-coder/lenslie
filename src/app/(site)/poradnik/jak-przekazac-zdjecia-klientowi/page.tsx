@@ -14,7 +14,7 @@ const PUBLISHED = "2026-11-25";
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await getLang()) === "en";
   return {
-    title: en ? "How to deliver photos to clients – a comparison | Lenslie" : "Jak przekazać zdjęcia klientowi – porównanie sposobów | Lenslie",
+    title: en ? "How to deliver photos to clients – a comparison | Lenslie" : "Jak przekazać zdjęcia klientowi – sposoby i porównanie",
     description: en
       ? "WeTransfer, Google Drive or an online gallery? We compare the ways photographers deliver sessions: limits, link expiry, photo proofing and client experience."
       : "WeTransfer, Dysk Google czy galeria online? Porównujemy sposoby oddawania sesji: limity, wygasanie linków, wybór zdjęć przez klienta i wygodę na telefonie.",
