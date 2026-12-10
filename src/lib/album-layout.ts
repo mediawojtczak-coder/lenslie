@@ -351,6 +351,37 @@ function fitPage(tpl: PageTpl, photos: string[], aspects: Record<string, number>
   return best!;
 }
 
+// Gęsta siatka na jednej stronie (5–9 zdjęć): równe kratki, liczba kolumn dobrana do proporcji zdjęć,
+// ostatni rząd wyśrodkowany. Zdjęcia w kolejności wyboru (bez permutacji – przy tylu zdjęciach byłoby to za wolne).
+function densePage(photos: string[], aspects: Record<string, number>, cfg: StyleCfg, dx: number, r: number): { slots: Slot[]; cost: number } {
+  const k = photos.length;
+  const W = r;
+  const H = 1;
+  const m = cfg.m * Math.min(W, H) * 0.6;
+  const g = Math.max(0.012, cfg.g * 0.7) * Math.min(W, H);
+  let best: { slots: Slot[]; cost: number } | null = null;
+  for (let cols = 1; cols <= k; cols++) {
+    const rows = Math.ceil(k / cols);
+    const cw = (W - 2 * m - (cols - 1) * g) / cols;
+    const ch = (H - 2 * m - (rows - 1) * g) / rows;
+    if (cw <= 0 || ch <= 0) continue;
+    let cost = 0;
+    const slots: Slot[] = photos.map((photo, i) => {
+      const row = Math.floor(i / cols);
+      const inRow = row === rows - 1 ? k - row * cols : cols;
+      const off = ((cols - inRow) * (cw + g)) / 2;
+      const col = i % cols;
+      const f = { x: (m + off + col * (cw + g)) / r, y: m + row * (ch + g), w: cw / r, h: ch };
+      cost += cropCost(f, aspects[photo] ?? 1.5, r);
+      return { photo, frame: { ...f, x: f.x + dx } };
+    });
+    // puste miejsca w ostatnim rzędzie lekko karane
+    cost += (rows * cols - k) * 0.08;
+    if (!best || cost < best.cost) best = { slots, cost };
+  }
+  return best!;
+}
+
 // Wszystkie sensowne układy rozkładówki dla danych zdjęć, od najlepszego
 export function spreadCandidates(photos: string[], aspects: Record<string, number>, style: AlbumStyle, rand: () => number = () => 0.5, r = 1): Candidate[] {
   const cfg = STYLES[style];
@@ -363,6 +394,16 @@ export function spreadCandidates(photos: string[], aspects: Record<string, numbe
     (tpl.asym ? (style === "editorial" || style === "atelier" ? -0.05 : 0.12) : 0) +
     (tpl.luxe ? (style === "atelier" ? -0.12 : 0.04) : 0);
 
+  if (n > 8) {
+    // dużo zdjęć na rozkładówkę: gęsta siatka na obu stronach (dwa warianty podziału)
+    for (const left of [Math.ceil(n / 2), Math.floor(n / 2)]) {
+      const L = densePage(photos.slice(0, left), aspects, cfg, 0, r);
+      const R = densePage(photos.slice(left), aspects, cfg, 1, r);
+      out.push({ key: `dense-${left}`, cost: L.cost + R.cost, slots: [...L.slots, ...R.slots] });
+    }
+    for (const c of out) c.cost += rand() * 0.06;
+    return out.sort((x, y) => x.cost - y.cost);
+  }
   if (n === 1) {
     const a = aspects[photos[0]] ?? 1.5;
     const m = cfg.m * Math.min(r, 1);
@@ -423,7 +464,7 @@ export function layoutSpread(photos: string[], aspects: Record<string, number>, 
 }
 
 export const PAGE_OPTIONS = Array.from({ length: 51 }, (_, i) => 20 + i * 2); // 20, 22 … 120 (album i tak dopasuje się do liczby zdjęć)
-export const MAX_PER_SPREAD = 8;
+export const MAX_PER_SPREAD = 18; // powyżej 8 zdjęć na rozkładówkę – gęsta siatka (album mieści się w wybranej liczbie stron)
 
 // Ile zdjęć na kolejnych rozkładówkach, żeby wszystkie zmieściły się dokładnie w `count` rozkładówkach.
 // Rytm stylu (np. 1–3–1–4) zostaje zachowany, tylko przeskalowany.
@@ -469,7 +510,7 @@ export function generateAlbum(photos: string[], aspects: Record<string, number>,
 
   if (pages && photos.length) {
     const want = Math.floor(pages / 2) - (titlePage ? 1 : 0);
-    // za mało stron na wszystkie zdjęcia (max 8 na rozkładówkę) – album wyjdzie dłuższy; za dużo – krótszy
+    // za mało stron na wszystkie zdjęcia (max 18 na rozkładówkę, powyżej 8 – gęsta siatka) – album wyjdzie dłuższy; za dużo – krótszy
     const count = Math.max(Math.ceil(photos.length / MAX_PER_SPREAD), Math.min(photos.length, want), 1);
     const sizes = distribute(photos.length, count, cfg, rand);
     let i = 0;
