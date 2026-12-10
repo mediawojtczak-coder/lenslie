@@ -5,6 +5,7 @@ import { addEntries } from "@/lib/wallet";
 import { adminClient } from "@/lib/supabase/admin";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { getUserLang } from "@/lib/lang-server";
+import { addFreeGallery } from "@/lib/first-free";
 
 // Program poleceń: obie strony dostają REWARD zł na saldo, gdy polecony wpłaci łącznie co najmniej THRESHOLD zł
 export const REWARD = 20;
@@ -68,7 +69,9 @@ export async function referralPayment(uid: string, amountGr: number) {
   const ref = await getJson<Referral>(refKey(uid));
   if (!ref || ref.rewarded) return;
   ref.paid += amountGr;
-  const reached = ref.paid >= THRESHOLD * 100;
+  // konto angielskie (płatności kartą): nagroda już po pierwszej opłaconej galerii
+  const refEn = (await getUserLang(uid)) === "en";
+  const reached = refEn ? amountGr > 0 : ref.paid >= THRESHOLD * 100;
   if (reached) ref.rewarded = true;
   await putJson(refKey(uid), ref);
 
@@ -81,22 +84,30 @@ export async function referralPayment(uid: string, amountGr: number) {
   }
   if (!reached) return;
 
-  await addEntries(uid, [{ type: "bonus", amount: REWARD * 100, description: "Bonus powitalny z polecenia", ref: `ref-${uid}` }]);
-  await addEntries(ref.referrer, [
-    { type: "bonus", amount: REWARD * 100, description: `Bonus za polecenie (${inv?.email ?? "nowy fotograf"})`, ref: `ref-${uid}` },
-  ]);
+  // Nagrody: konto polskie – 20 zł na saldo; konto angielskie – darmowa galeria (Mała/Średnia do 12 mies.)
+  const referrerEn = (await getUserLang(ref.referrer)) === "en";
+  if (refEn) await addFreeGallery(uid);
+  else await addEntries(uid, [{ type: "bonus", amount: REWARD * 100, description: "Bonus powitalny z polecenia", ref: `ref-${uid}` }]);
+  if (referrerEn) await addFreeGallery(ref.referrer);
+  else
+    await addEntries(ref.referrer, [
+      { type: "bonus", amount: REWARD * 100, description: `Bonus za polecenie (${inv?.email ?? "nowy fotograf"})`, ref: `ref-${uid}` },
+    ]);
 
   // Mail do polecającego
   const db = adminClient();
   const to = db ? (await db.auth.admin.getUserById(ref.referrer)).data?.user?.email : null;
-  if (to && (await getUserLang(ref.referrer)) === "en") {
+  if (to && referrerEn) {
     await sendEmail({
       to,
-      subject: `You get PLN ${REWARD} for recommending Lenslie`,
+      subject: "You get a free gallery for recommending Lenslie",
       html: emailLayout(
         "Thank you for the referral!",
-        [`The photographer you referred has started using Lenslie. PLN ${REWARD} has been added to your balance – you can use it to publish galleries.`],
-        { label: "See balance", url: `${siteUrl()}/panel/konto?tab=saldo` },
+        [
+          "The photographer you referred has published their first gallery in Lenslie.",
+          "You get one free gallery – a Small or Medium plan for up to 12 months. It's used automatically the next time you publish a gallery in one of those plans.",
+        ],
+        { label: "Open Lenslie", url: `${siteUrl()}/panel` },
         "en",
       ),
     }).catch(() => undefined);

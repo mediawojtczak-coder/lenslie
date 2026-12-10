@@ -24,6 +24,7 @@ import { getLang } from "@/lib/lang-server";
 import { tr } from "@/lib/lang";
 import NewsCard from "./NewsCard";
 import PushCard from "./PushCard";
+import { freeGalleries } from "@/lib/first-free";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
   const { supabase, user } = await getUser();
   // wersja angielska z płatnościami kartą: bez salda w zł i poleceń (nagrody w zł)
   const card = cardMode(user!.email, lang);
-  const hidden: Tab[] = card ? ["polecenia"] : [];
+  const hidden: Tab[] = [];
   const first: Tab = "saldo";
   const asked: Tab = sp["nowe-haslo"] ? "logowanie" : (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as Tab) : first;
   const tab: Tab = hidden.includes(asked) ? first : asked;
@@ -123,6 +124,8 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
               invited={refUser.invited}
               reward={REWARD}
               threshold={THRESHOLD}
+              galleryMode={card}
+              credits={card ? await freeGalleries(user!.id) : 0}
             />
           )}
           {sp["nowe-haslo"] && <p className="warn-inline">{t("Ustaw nowe hasło poniżej.", "Set a new password below.")}</p>}

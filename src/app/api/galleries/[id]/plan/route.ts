@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { spendAny, spentLabel, leftLabel } from "@/lib/card-wallet";
 import { startPayment } from "@/lib/checkout";
 import { cardMode } from "@/lib/stripe";
-import { firstFreeAvailable, claimFirstFree, FIRST_FREE_MAX_MONTHS } from "@/lib/first-free";
+import { firstFreeAvailable, claimFirstFree, FIRST_FREE_MAX_MONTHS, creditCovers, useFreeGallery } from "@/lib/first-free";
 import { E } from "@/lib/api-lang";
 import { isValidGalleryId } from "@/lib/r2";
 import { getMeta, saveMeta, applyProLimit } from "@/lib/galleries";
@@ -96,6 +96,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   ) {
     await applyAction(id, checked.action);
     await notifyAdmins(`Pierwsza galeria gratis – ${user.email}`, "Pierwsza galeria gratis (wersja angielska)", [
+      `Konto: ${user.email}.`,
+      `Galeria: ${meta.title} – ${checked.label}.`,
+    ]).catch(() => undefined);
+    return NextResponse.json({ ok: true, charged: 0, free: true });
+  }
+
+  // Darmowa galeria z polecenia (wersja angielska): Mała albo Średnia do 12 miesięcy
+  if (
+    checked.action.action === "choose" &&
+    creditCovers(checked.action.plan, checked.action.period) &&
+    cardMode(user.email, await getLang()) &&
+    (await useFreeGallery(user.id))
+  ) {
+    await applyAction(id, checked.action);
+    await notifyAdmins(`Darmowa galeria z polecenia – ${user.email}`, "Darmowa galeria z polecenia (wersja angielska)", [
       `Konto: ${user.email}.`,
       `Galeria: ${meta.title} – ${checked.label}.`,
     ]).catch(() => undefined);

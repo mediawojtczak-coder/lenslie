@@ -31,6 +31,7 @@ export default function PublishBar({
   balance,
   pro = null,
   firstFree = false,
+  credits = 0,
 }: {
   id: string;
   title: string;
@@ -43,6 +44,7 @@ export default function PublishBar({
   pro?: { name: string; usedBytes: number; limitBytes: number } | null;
   // wersja angielska z płatnością kartą: pierwsza galeria gratis (do 3 miesięcy)
   firstFree?: boolean;
+  credits?: number; // darmowe galerie z polecenia (wersja angielska): Mała/Średnia do 12 mies.
 }) {
   const [invoice, setInvoice] = useState<Billing>(billing);
   const lang = useLang();
@@ -65,7 +67,9 @@ export default function PublishBar({
   const priceIn = (p: (typeof PLANS)[number], n: Period) => (cur ? galleryPriceF(p.id, n, cur) : p.prices[n]);
   const show = (n: number) => (cur ? fmtCur(n, cur) : zl(n));
   const perMo = (v: number, n: Period) => (cur ? `${fmtCur(Math.round((v / n) * 100) / 100, cur)}/mo.` : perMonthL(v, n, lang));
-  const free = Boolean(cur && firstFree && period <= 3);
+  const firstOk = Boolean(cur && firstFree && period <= 3);
+  const creditOk = Boolean(cur && !firstOk && credits > 0 && plan && (plan.id === "mala" || plan.id === "srednia") && period <= 12);
+  const free = firstOk || creditOk;
   const shown = free ? 0 : cur ? (foreign ?? 0) : price;
 
   function open() {
@@ -250,7 +254,7 @@ export default function PublishBar({
               </div>
               {free && (
                 <div className="pub-line">
-                  <span>First gallery free</span>
+                  <span>{creditOk ? "Free gallery from a referral" : "First gallery free"}</span>
                   <span>−{show(foreign ?? 0)}</span>
                 </div>
               )}
@@ -258,7 +262,7 @@ export default function PublishBar({
                 <span>{t("Koszt publikacji", "Total")}</span>
                 <strong>{show(shown)}</strong>
               </div>
-              {cur && firstFree && period > 3 ? (
+              {cur && firstFree && period > 3 && !creditOk ? (
                 <p className="pub-permonth">Your first gallery is free for up to 3 months – choose 1 or 3 months to publish it at no cost.</p>
               ) : (
                 !free && <p className="pub-permonth">{plan && `${t("To", "That is")} ${perMo(cur ? (foreign ?? 0) : price, period)}`}</p>

@@ -37,7 +37,7 @@ import { FACES_PRICE } from "@/lib/faces";
 import { THEMES, getOwnedThemes, themesFreeFor, type ThemeId } from "@/lib/themes";
 import { getPayout } from "@/lib/sales";
 import { stripeAllowed, cardMode } from "@/lib/stripe";
-import { firstFreeAvailable } from "@/lib/first-free";
+import { firstFreeAvailable, freeGalleries } from "@/lib/first-free";
 import { getConnect } from "@/lib/stripe-connect";
 import AlbumTab from "./AlbumTab";
 import CollageTab from "./CollageTab";
@@ -254,6 +254,7 @@ export default async function ZarzadzanieGalerii({
               balance={balance}
             pro={proOn && proT ? { name: proName(proT), usedBytes: pool?.bytes ?? usedBytes, limitBytes: proBytes(proT) } : null}
             firstFree={user && cardMode(user.email, lang) ? await firstFreeAvailable(user.id) : false}
+            credits={user && cardMode(user.email, lang) ? await freeGalleries(user.id) : 0}
           />
         )}
 

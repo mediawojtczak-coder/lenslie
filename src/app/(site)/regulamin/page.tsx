@@ -379,6 +379,7 @@ function TermsEn() {
       <ol>
         <li>The Photographer may recommend the Service using a personal link from “My account”.</li>
         <li>The referral programme applies to Accounts with a balance in PLN. When a person who signed up using the referral link has paid a total of at least PLN 30, both the referring Photographer and the referred person receive a PLN 20 bonus to their balance, once per referred person.</li>
+        <li>For Accounts that pay by card (without a balance in PLN), when the referred person pays for their first Gallery, both the referring Photographer and the referred person receive one free Gallery – a Small or Medium Plan for up to 12 months – once per referred person. The free Gallery is used automatically the next time such a Gallery is published and cannot be exchanged for money.</li>
         <li>Bonuses can only be used for the Service; they cannot be withdrawn or refunded.</li>
         <li>Creating Accounts to obtain bonuses (e.g. referring yourself) is prohibited; the Provider may cancel such bonuses.</li>
       </ol>

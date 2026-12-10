@@ -12,11 +12,15 @@ export default function ReferralCard({
   invited,
   reward,
   threshold,
+  galleryMode = false,
+  credits = 0,
 }: {
   link: string;
   invited: Invite[];
   reward: number;
   threshold: number;
+  galleryMode?: boolean; // konto angielskie (karta): nagroda to darmowa galeria, nie złotówki
+  credits?: number; // ile darmowych galerii czeka
 }) {
   const lang = useLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
@@ -35,7 +39,19 @@ export default function ReferralCard({
     <div className="settings-card" id="polecenia">
       <h2>{t("Poleć Lenslie", "Recommend Lenslie")}</h2>
       <p>
-        {lang === "en" ? (
+        {galleryMode ? (
+          <>
+            Send the link to a photographer friend. When they sign up and pay for their first gallery, <strong>you both get a free gallery</strong> – a Small or Medium plan for up to 12 months.
+            {credits > 0 && (
+              <>
+                {" "}
+                <strong>
+                  You have {credits} free {credits === 1 ? "gallery" : "galleries"} – used automatically when you publish your next Small or Medium gallery.
+                </strong>
+              </>
+            )}
+          </>
+        ) : lang === "en" ? (
           <>Send the link to a photographer friend. When they sign up and pay {z(threshold)} in total, <strong>you both get {z(reward)}</strong> on your balance.</>
         ) : (
           <>Wyślij link znajomemu fotografowi. Gdy założy konto i wpłaci łącznie {threshold} zł, <strong>oboje dostajecie po {reward} zł</strong> na saldo.</>
@@ -50,7 +66,8 @@ export default function ReferralCard({
       {invited.length > 0 && (
         <>
           <p className="field-title">
-            {t("Poleceni fotografowie", "Referred photographers")}: {invited.length} · {t("zarobione", "earned")}: {z(earned)}
+            {t("Poleceni fotografowie", "Referred photographers")}: {invited.length}
+            {galleryMode ? ` · free galleries earned: ${invited.filter((i) => i.rewarded).length}` : ` · ${t("zarobione", "earned")}: ${z(earned)}`}
           </p>
           <ul className="wallet-history">
             {invited.map((i, n) => (
@@ -60,7 +77,13 @@ export default function ReferralCard({
                   <small>{t("od", "since")} {dateFmt.format(new Date(i.at))}</small>
                 </div>
                 <strong className={i.rewarded ? "plus" : "minus"}>
-                  {i.rewarded ? `+${z(reward)}` : `${t("wpłacił", "paid")} ${(i.paid / 100).toFixed(0)} ${t("z", "of")} ${z(threshold)}`}
+                  {galleryMode
+                    ? i.rewarded
+                      ? "+1 free gallery"
+                      : "waiting for first paid gallery"
+                    : i.rewarded
+                      ? `+${z(reward)}`
+                      : `${t("wpłacił", "paid")} ${(i.paid / 100).toFixed(0)} ${t("z", "of")} ${z(threshold)}`}
                 </strong>
               </li>
             ))}
