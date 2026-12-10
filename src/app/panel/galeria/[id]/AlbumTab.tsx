@@ -612,10 +612,10 @@ export default function AlbumTab({
           const per = (source.length / Math.max(1, project.pages / 2 - (project.titlePage ? 1 : 0))).toFixed(1).replace(".", ",");
           if (project.pages < r.min)
             return (
-              <p className="warn-inline alb-tip">
+              <p className="hint-inline alb-tip">
                 {t(
-                  `${source.length} zdjęć nie zmieści się na ${project.pages} stronach (najwyżej 8 na rozkładówkę) – album będzie miał ${r.min} stron. Wybierz więcej stron albo mniej zdjęć.`,
-                  `${source.length} photos won't fit on ${project.pages} pages (max 8 per spread) – the album will have ${r.min} pages. Choose more pages or fewer photos.`,
+                  `${source.length} zdjęć to więcej niż ${project.pages} stron – album sam się dopasuje i będzie miał ${r.min} stron. Możesz go od razu wygenerować.`,
+                  `${source.length} photos need more than ${project.pages} pages – the album adapts by itself and will have ${r.min} pages. You can generate it right away.`,
                 )}
               </p>
             );

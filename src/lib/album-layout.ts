@@ -422,7 +422,7 @@ export function layoutSpread(photos: string[], aspects: Record<string, number>, 
   return { id: newId(), kind: "photos", slots: pick.slots, variant };
 }
 
-export const PAGE_OPTIONS = Array.from({ length: 21 }, (_, i) => 20 + i * 2); // 20, 22 … 60
+export const PAGE_OPTIONS = Array.from({ length: 51 }, (_, i) => 20 + i * 2); // 20, 22 … 120 (album i tak dopasuje się do liczby zdjęć)
 export const MAX_PER_SPREAD = 8;
 
 // Ile zdjęć na kolejnych rozkładówkach, żeby wszystkie zmieściły się dokładnie w `count` rozkładówkach.
