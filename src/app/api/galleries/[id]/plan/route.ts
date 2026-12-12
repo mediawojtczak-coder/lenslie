@@ -129,7 +129,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       `Kwota: ${kwota} (z salda konta).`,
       `Za: ${checked.label} – ${meta.title}.`,
       `Konto: ${user.email}. Pozostało na saldzie: ${await leftLabel(user.id, ok)}.`,
-      "Faktura była wystawiona przy doładowaniu – nic nie trzeba robić.",
+      "Faktury za ten zakup nie trzeba wystawiać – za doładowanie salda wystawiasz ją tylko wtedy, gdy klient o nią poprosi (przyszedł wtedy mail „Wystaw fakturę”).",
     ]);
     return NextResponse.json({ ok: true, charged: checked.amount, wallet: true });
   }

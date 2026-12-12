@@ -6,7 +6,7 @@ import { activateGuestEvent } from "@/lib/guest-events";
 import { getMeta, saveMeta } from "@/lib/galleries";
 import { startVideos } from "@/lib/videos";
 import { fulfillProduct } from "@/lib/products";
-import { addEntries } from "@/lib/wallet";
+import { addEntries, getWallet } from "@/lib/wallet";
 import { referralPayment } from "@/lib/referrals";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { getOwnerContact } from "@/lib/profiles";
@@ -68,6 +68,28 @@ async function runAction(order: Order) {
 }
 
 async function afterPaid(order: Order, via: { gateway: "p24" | "stripe"; ref: string; orderId?: number }) {
+  // Potwierdzenie doładowania salda dla fotografa
+  if (order.action.action === "topup" && order.email) {
+    const a = order.action;
+    const en = Boolean(a.cur);
+    const fmt = (v: number) => (a.cur ? fmtCur(v, a.cur) : v.toLocaleString("pl-PL", { minimumFractionDigits: 2 }) + " zł");
+    const bal = await getWallet(order.ownerId, a.cur ?? null).then((w) => w.balance / 100).catch(() => null);
+    await sendEmail({
+      to: order.email,
+      subject: en ? `Top-up received: ${fmt(a.amount)}` : `Konto doładowane: ${fmt(a.amount)}`,
+      html: emailLayout(
+        en ? "Your balance has been topped up" : "Konto doładowane",
+        [
+          en ? `Thank you – we received your payment of ${fmt(a.amount)}.` : `Dziękujemy – otrzymaliśmy wpłatę ${fmt(a.amount)}.`,
+          ...(a.bonus ? [en ? `Bonus added: ${fmt(a.bonus)}.` : `Dodaliśmy bonus: ${fmt(a.bonus)}.`] : []),
+          ...(bal !== null ? [en ? `Your balance is now ${fmt(bal)}. You can use it to publish and extend galleries.` : `Twoje saldo: ${fmt(bal)}. Możesz z niego publikować i przedłużać galerie.`] : []),
+          ...(order.invoice ? [en ? "We will send your invoice to this email address." : "Fakturę wyślemy na ten adres e-mail."] : []),
+        ],
+        { label: en ? "Open your account" : "Przejdź do konta", url: `${siteUrl()}/panel/konto?tab=saldo` },
+        en ? "en" : "pl",
+      ),
+    }).catch(() => undefined);
+  }
   // Klient sam przedłużył galerię – dajemy znać fotografowi
   if (order.byClient && order.action.action === "extend") {
     const owner = await getOwnerContact(order.galleryId).catch(() => null);
