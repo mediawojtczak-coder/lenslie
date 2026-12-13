@@ -14,6 +14,7 @@ import { getLang } from "@/lib/lang-server";
 import { ogImage } from "@/lib/og";
 import { tr } from "@/lib/lang";
 import { seatsLeft, STUDIO_SEATS } from "@/lib/studio-seats";
+import { GUIDES } from "@/lib/guides";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +99,17 @@ export default async function Home() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([...ORG_LD, lang === "en" ? JSON_LD_EN : JSON_LD]) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([
+            // wersja angielska: opis firmy po angielsku (Google czyta alternateName jako nazwę)
+            lang === "en" ? { ...ORG_LD[0], alternateName: "Lenslie – online photo galleries for photographers" } : ORG_LD[0],
+            ORG_LD[1],
+            lang === "en" ? JSON_LD_EN : JSON_LD,
+          ]),
+        }}
+      />
       {/* Wysokość widocznej części ekranu (100svh) zmierzona raz przy wejściu – w Chrome na iPhonie zmienia się przy przewijaniu i grafika rosła; + wymuszone przerysowanie grafiki na iPhonie */}
       <script
         dangerouslySetInnerHTML={{
@@ -218,6 +229,31 @@ export default async function Home() {
       </section>
 
       <FeatureCards lang={lang} cur={await siteCur(lang)} />
+
+      {/* Poradnik na stronie głównej – linki do wszystkich artykułów (Google szybciej je znajduje i indeksuje) */}
+      <section className="feat-more home-guides">
+        <h2>{t("Poradnik dla fotografów", "Guides for photographers")}</h2>
+        <ul>
+          {GUIDES.map((g) => (
+            <li key={g.slug}>
+              <Link href={`/poradnik/${g.slug}`}>
+                <strong>{lang === "en" ? g.title[1] : g.title[0]}</strong>
+                <small>{t("Przeczytaj artykuł →", "Read the guide →")}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="home-guides-more">
+          {lang === "en" ? (
+            <Link href="/alternatywa-pixieset">Lenslie vs Pixieset – comparison</Link>
+          ) : (
+            <>
+              Porównania: <Link href="/alternatywa-pixieset">Pixieset</Link> · <Link href="/alternatywa-zalamo">Zalamo</Link> ·{" "}
+              <Link href="/alternatywa-photonesto">Photonesto</Link> · <Link href="/poradnik">wszystkie artykuły</Link>
+            </>
+          )}
+        </p>
+      </section>
     </>
   );
 }
