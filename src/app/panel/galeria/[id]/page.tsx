@@ -73,7 +73,7 @@ export default async function ZarzadzanieGalerii({
 
   const { supabase, user } = await getUser();
   // Wszystko, co niezależne, pobieramy równolegle – strona otwiera się szybciej
-  const [billing, wallet, domainRec, proSub, ownedThemesRaw, payout, galleryRow, meta0, listing, selCount] = await Promise.all([
+  const [billing, wallet, domainRec, proSub, ownedThemesRaw, payout, galleryRow, meta0, listing, selCount, perksOn, firstFreeOk, freeCredits] = await Promise.all([
     user ? getBilling(user.id) : Promise.resolve(null),
     user ? getWallet(user.id) : Promise.resolve(null),
     user ? getDomainByUser(user.id).catch(() => null) : Promise.resolve(null),
@@ -84,6 +84,10 @@ export default async function ZarzadzanieGalerii({
     getMeta(id).catch(() => null),
     getGalleryPhotosAndUsage(id).catch(() => ({ photos: [] as Photo[], usage: 0, wmKeys: new Set<string>() })),
     supabase.from("selections").select("id", { count: "exact", head: true }).eq("gallery_id", id),
+    // konto z wykupioną galerią: albumy, zdjęcia od gości, „Znajdź siebie” i motywy premium za darmo
+    user ? freeAddons(user.id).catch(() => false) : Promise.resolve(false),
+    user && cardMode(user.email, lang) ? firstFreeAvailable(user.id).catch(() => false) : Promise.resolve(false),
+    user && cardMode(user.email, lang) ? freeGalleries(user.id).catch(() => 0) : Promise.resolve(0),
   ]);
   const balance = wallet?.balance ?? 0;
   // Własna domena w linkach dopiero, gdy DNS już działa – inaczej klient dostałby niedziałający link
@@ -98,8 +102,6 @@ export default async function ZarzadzanieGalerii({
   // Abonament Pro: galerie bez opłat, wspólna pula miejsca, dodatki w cenie
   const proOn = proActive(proSub);
   const proT = proSub ? proTier(proSub.tier) : undefined;
-  // konto z wykupioną galerią: albumy, zdjęcia od gości, „Znajdź siebie” i motywy premium za darmo
-  const perksOn = user ? await freeAddons(user.id).catch(() => false) : false;
   const ownedThemes = proOn || perksOn || themesFreeFor(user?.email) ? THEMES.map((th) => th.id) : ownedThemesRaw;
   const hasPayout = Boolean(payout);
   // Galeria angielska: sprzedaż zdjęć w €/$/£ z płatnością kartą (Stripe Connect) – na razie tylko dla administratora
@@ -253,8 +255,8 @@ export default async function ZarzadzanieGalerii({
             billing={billing ?? { want: false, company: "", nip: "", street: "", postcode: "", city: "" }}
               balance={balance}
             pro={proOn && proT ? { name: proName(proT), usedBytes: pool?.bytes ?? usedBytes, limitBytes: proBytes(proT) } : null}
-            firstFree={user && cardMode(user.email, lang) ? await firstFreeAvailable(user.id) : false}
-            credits={user && cardMode(user.email, lang) ? await freeGalleries(user.id) : 0}
+            firstFree={firstFreeOk}
+            credits={freeCredits}
           />
         )}
 
@@ -266,11 +268,11 @@ export default async function ZarzadzanieGalerii({
           <SelectionsTab id={id} selling={Boolean(meta?.sale?.enabled)} sale={meta?.sale && (meta.sale.enabled || meta.sale.extraPrice > 0 || (meta.sale.packagePrice ?? 0) > 0) ? { included: meta.sale.included, extraPrice: meta.sale.extraPrice, cur: meta.sale.cur, packagePrice: meta.sale.packagePrice, prepaid: meta.sale.prepaid } : null} edited={meta?.edited ?? []} photos={photos.map((p) => ({ name: p.name, fileName: p.fileName, url: p.webUrl, dl: p.downloadUrl }))} />
         ) : tab === "album" && albumAllowed(user?.email) ? (
           await (async () => {
-            const [project, sub, sels, perks] = await Promise.all([
+            const perks = perksOn;
+            const [project, sub, sels] = await Promise.all([
               getAlbumProject(id).catch(() => null),
               user ? getAlbumSub(user.id).catch(() => ({})) : Promise.resolve({}),
               supabase.from("selections").select("id, client_name, photos, updated_at").eq("gallery_id", id).order("updated_at", { ascending: false }),
-              user ? freeAddons(user.id).catch(() => false) : Promise.resolve(false),
             ]);
             const selections = ((sels.data ?? []) as { id: string; client_name: string | null; photos: string[] | null }[])
               .filter((s) => (s.photos ?? []).length > 0)
