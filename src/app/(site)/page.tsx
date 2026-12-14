@@ -253,6 +253,17 @@ export default async function Home() {
             </>
           )}
         </p>
+        <p className="home-guides-more">
+          {lang === "en" ? (
+            <>
+              Culling a wedding? <a href="https://pick.lenslie.com/en">Lenslie Select – photo culling software for photographers on Mac and Windows</a>
+            </>
+          ) : (
+            <>
+              Robisz selekcję ślubu? <a href="https://pick.lenslie.com/">Lenslie Select – program do selekcji zdjęć dla fotografów na Maca i Windows</a>
+            </>
+          )}
+        </p>
       </section>
     </>
   );
