@@ -114,6 +114,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             {albumAllowed(user.email) && <Link href="/panel/albumy" className="account-link">{t("Projektor albumów", "Album designer")}</Link>}
             <Link href="/panel/rezerwacje" className="account-link">{t("Rezerwacje sesji", "Session bookings")}</Link>
             {lrAllowed(user.email) && <Link href="/panel/lightroom" className="account-link">{t("Wtyczka Lightroom", "Lightroom plug-in")}</Link>}
+            <a href={lang === "en" ? "https://pick.lenslie.com/en" : "https://pick.lenslie.com/"} target="_blank" rel="noopener" className="account-link">{t("Lenslie Select – selekcja zdjęć", "Lenslie Select – photo culling")}</a>
             {!card && <Link href="/panel/konto?tab=polecenia" className="account-link">{t("Poleć Lenslie – 20 zł", "Refer a friend – PLN 20")}</Link>}
             {isAdminEmail(user.email) && (
               <Link href="/admin" className="account-link">{t("Panel administratora", "Admin")}</Link>
