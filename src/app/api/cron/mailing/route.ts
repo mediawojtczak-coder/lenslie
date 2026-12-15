@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { listMailings, runMailing, saveMailing } from "@/lib/mailing";
+import { healthCheck } from "@/lib/health";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -8,6 +9,7 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Brak dostępu." }, { status: 401 });
+  const health = await healthCheck().catch(() => ({}));   // przy okazji: czy działa pick.lenslie.com
   const due = (await listMailings()).filter((m) => m.status === "scheduled" && new Date(m.sendAt).getTime() <= Date.now());
   const done: { id: string; sent: number }[] = [];
   for (const m of due) {
@@ -16,5 +18,5 @@ export async function GET(req: Request) {
     const r = await runMailing(m);
     done.push({ id: m.id, sent: r.sent });
   }
-  return NextResponse.json({ ok: true, done });
+  return NextResponse.json({ ok: true, done, health });
 }
