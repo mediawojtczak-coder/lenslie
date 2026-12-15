@@ -1,4 +1,5 @@
 import { alarm } from "@/lib/alarm";
+import { pushAdmins } from "@/lib/admin-push";
 
 // Czy działają strony, z których korzystają klienci (alarm, gdy nie) – wołane co 10 minut z crona mailingu
 const CHECKS = [
@@ -22,5 +23,15 @@ export async function healthCheck() {
       }
     }),
   );
+  // błędy zgłoszone przez pick.lenslie.com w ostatnich 10 minutach → push na telefon (szczegóły przychodzą mailem z pick)
+  try {
+    const r = await fetch(`https://pick.lenslie.com/api/alarmy?since=${Date.now() - 10 * 60e3}`, { cache: "no-store", signal: AbortSignal.timeout(10000), headers: UA });
+    const d = (await r.json()) as { alarms?: { t: number; where: string }[] };
+    const where = [...new Set((d.alarms ?? []).map((a) => a.where))];
+    if (where.length) await pushAdmins("⚠️ Błąd: pick.lenslie.com", `${where.join(", ")} – szczegóły w mailu`.slice(0, 180), "/admin");
+    out.alarmy = where.length;
+  } catch {
+    /* brak odpowiedzi pick.lenslie.com zgłasza sprawdzenie strony wyżej */
+  }
   return out;
 }
