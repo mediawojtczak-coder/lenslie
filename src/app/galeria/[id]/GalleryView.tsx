@@ -74,11 +74,29 @@ export default async function GalleryView({
   const selling = saleOn(meta);
   const store = await cookies();
   const clientDb = mode === "client" && !preview && Boolean(adminClient());
-  // Galeria ze sprzedażą i jednym zamówieniem: klient, który wchodzi zwykłym linkiem na innym telefonie
-  // lub w innej przeglądarce, od razu widzi swoje zamówienie (zamiast wyboru od nowa)
-  if (selling && clientDb && !store.get(selectionCookie(id))?.value && !noAuto) {
-    const orders = await listSaleOrders(id).catch(() => null);
-    if (orders?.size === 1) redirect(`/galeria/${id}/moje/${[...orders.keys()][0]}`);
+  // Galeria ze sprzedażą: klient, który wchodzi zwykłym linkiem na innym telefonie lub w innej przeglądarce
+  // (albo zaczął tam wybór od nowa), od razu widzi swoje zamówienie zamiast wyboru od nowa
+  if (selling && clientDb && !noAuto) {
+    const cookieSel = store.get(selectionCookie(id))?.value;
+    const mine = cookieSel ? await getSelection(id, cookieSel).catch(() => null) : null;
+    const mineHasOrder = mine ? Boolean(await getSaleOrder(id, mine.id).catch(() => null)) : false;
+    if (!mineHasOrder) {
+      const orders = [...((await listSaleOrders(id).catch(() => null))?.values() ?? [])];
+      if (orders.length > 0 && orders.length <= 5) {
+        const { data } = await adminClient()!.from("selections").select("id, client_email").eq("gallery_id", id);
+        const mailOf = (sel: string) => ((data ?? []).find((r) => r.id === sel)?.client_email ?? "").trim().toLowerCase();
+        const mails = new Set(orders.map((o) => mailOf(o.selection)));
+        const myMail = (mine?.client_email ?? "").trim().toLowerCase();
+        // bez ciasteczka: jedno zamówienie albo wszystkie zamówienia tej samej osoby;
+        // z wyborem bez zamówienia: tylko zamówienia osoby z tym samym e-mailem
+        const ok = mine ? myMail !== "" && mails.size === 1 && mails.has(myMail) : orders.length === 1 || (mails.size === 1 && !mails.has(""));
+        if (ok) {
+          const rank = (o: SaleOrder) => `${o.status === "delivered" ? 1 : 0}${o.deliveredAt ?? ""}${o.createdAt}`;
+          const pick = [...orders].sort((x, y) => rank(y).localeCompare(rank(x)))[0];
+          redirect(`/galeria/${id}/moje/${pick.selection}`);
+        }
+      }
+    }
   }
   const selP = clientDb ? getSelection(id, store.get(selectionCookie(id))?.value).catch(() => null) : Promise.resolve(null);
   // Sprzedaż: zamówienie klienta czytamy zaraz po jego wyborze, a dane do wpłaty od razu – równolegle ze zdjęciami
