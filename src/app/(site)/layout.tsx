@@ -73,6 +73,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Link href="/przypomnienie">{t("Przypomnienie dla klienta", "Client reminder")}</Link>
           <Link href="/poradnik">{t("Poradnik", "Guide")}</Link>
           <a href={lang === "en" ? "https://pick.lenslie.com/en" : "https://pick.lenslie.com/"}>{t("Program do selekcji zdjęć", "Photo culling app")}</a>
+          <a href={lang === "en" ? "https://pick.lenslie.com/en/styl" : "https://pick.lenslie.com/styl"}>{t("Wtyczka Lightroom AI", "AI Lightroom plug-in")}</a>
           {lang === "pl" && <Link href="/galeria-online-dla-fotografa">Galeria online dla fotografa</Link>}
           {(lang === "pl" || STUDIO_EN_READY) && <Link href="/studio">Lenslie Studio</Link>}
           {lang === "pl" && <Link href="/odbitki">Odbitki 10×15</Link>}
