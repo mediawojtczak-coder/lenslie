@@ -18,7 +18,7 @@ function titleFromId(id: string) {
 }
 
 // Galeria widziana przez klienta – używana pod adresem Lenslie i pod własną domeną fotografa
-export async function ClientGallery({ id, blad, motyw }: { id: string; blad?: string; motyw?: string }) {
+export async function ClientGallery({ id, blad, motyw, m }: { id: string; blad?: string; motyw?: string; m?: string }) {
   if (!isValidGalleryId(id)) {
     return <p className="notice">Nie znaleziono galerii.</p>;
   }
@@ -104,5 +104,5 @@ export async function ClientGallery({ id, blad, motyw }: { id: string; blad?: st
       </p>
     );
 
-  return <GalleryView id={id} meta={meta} title={title} mode="client" preview={preview} themeOverride={themeOverride} />;
+  return <GalleryView id={id} meta={meta} title={title} mode="client" preview={preview} themeOverride={themeOverride} noAuto={Boolean(m)} />;
 }

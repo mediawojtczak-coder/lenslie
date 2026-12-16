@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const [meta, selection] = await Promise.all([getMeta(id), getSelection(id, sel)]);
   if (!meta || isExpired(meta) || !selection) return NextResponse.redirect(gallery);
 
-  const res = NextResponse.redirect(gallery);
+  const res = NextResponse.redirect(new URL(`/galeria/${id}?m=1`, base));
   const year = 60 * 60 * 24 * 365;
   res.cookies.set(selectionCookie(id), selection.id, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: year });
   if (meta.passwordHash) {

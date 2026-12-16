@@ -6,6 +6,7 @@ import { getGalleryBrandOnce } from "@/lib/gallery-cache";
 import { adminClient } from "@/lib/supabase/admin";
 import { getSelection, selectionCookie } from "@/lib/selections";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import DownloadAll from "./DownloadAll";
 import Hero from "./Hero";
 import PhotoGrid, { type Group, type GridItem } from "./PhotoGrid";
@@ -17,7 +18,7 @@ import { isThemeId, type ThemeId } from "@/lib/themes";
 
 // Odręczne pismo dla motywu rustykalnego
 const scriptFont = Great_Vibes({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--font-script", display: "swap", preload: false });
-import { unlockedPhotos, bonusUnlocked, allUnlocked, saleOn, getSaleOrder, getPayoutForGallery, type SaleOrder, saleCur, orderPaid } from "@/lib/sales";
+import { unlockedPhotos, bonusUnlocked, allUnlocked, saleOn, getSaleOrder, listSaleOrders, getPayoutForGallery, type SaleOrder, saleCur, orderPaid } from "@/lib/sales";
 import { cardSales, ownerCardCur } from "@/lib/stripe-connect";
 import type { SaleInfo } from "./PhotoGrid";
 import VideoSection, { type ClientVideo } from "./VideoSection";
@@ -51,7 +52,10 @@ export default async function GalleryView({
   mode,
   preview = false,
   themeOverride,
+  noAuto = false,
 }: {
+  // Po wejściu osobistym linkiem (?m=1) nie przekierowujemy drugi raz (gdy przeglądarka blokuje ciasteczka)
+  noAuto?: boolean;
   // Podgląd motywu przez fotografa (?motyw=…)
   themeOverride?: ThemeId;
   id: string;
@@ -70,6 +74,12 @@ export default async function GalleryView({
   const selling = saleOn(meta);
   const store = await cookies();
   const clientDb = mode === "client" && !preview && Boolean(adminClient());
+  // Galeria ze sprzedażą i jednym zamówieniem: klient, który wchodzi zwykłym linkiem na innym telefonie
+  // lub w innej przeglądarce, od razu widzi swoje zamówienie (zamiast wyboru od nowa)
+  if (selling && clientDb && !store.get(selectionCookie(id))?.value && !noAuto) {
+    const orders = await listSaleOrders(id).catch(() => null);
+    if (orders?.size === 1) redirect(`/galeria/${id}/moje/${[...orders.keys()][0]}`);
+  }
   const selP = clientDb ? getSelection(id, store.get(selectionCookie(id))?.value).catch(() => null) : Promise.resolve(null);
   // Sprzedaż: zamówienie klienta czytamy zaraz po jego wyborze, a dane do wpłaty od razu – równolegle ze zdjęciami
   // (wcześniej zamówienie, druga lista zdjęć i dane do wpłaty szły po kolei, już po wczytaniu galerii)

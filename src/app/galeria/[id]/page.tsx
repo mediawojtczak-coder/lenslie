@@ -20,13 +20,13 @@ export default async function Galeria({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ blad?: string; motyw?: string }>;
+  searchParams: Promise<{ blad?: string; motyw?: string; m?: string }>;
 }) {
   const { id } = await params;
-  const { blad, motyw } = await searchParams;
+  const { blad, motyw, m } = await searchParams;
 
   // Przykładowa galeria ze strony głównej – prawdziwa galeria Lenslie ze wszystkimi opcjami klienta
   if (id === "demo") return <ClientGallery id={DEMO_GALLERY_ID} blad={blad} motyw={motyw} />;
 
-  return <ClientGallery id={id} blad={blad} motyw={motyw} />;
+  return <ClientGallery id={id} blad={blad} motyw={motyw} m={m} />;
 }
