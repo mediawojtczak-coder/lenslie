@@ -57,6 +57,7 @@ export async function POST(req: Request) {
       e.lang = body.lang === "en" ? "en" : "pl";
       e.showWall = Boolean(body.showWall);
       e.allowDownload = Boolean(body.allowDownload);
+      e.plainTitle = Boolean(body.plainTitle);
       await saveGuestEvent(e);
       return NextResponse.json({ ok: true });
     }

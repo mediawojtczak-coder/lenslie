@@ -54,7 +54,7 @@ export default async function Wydarzenie({ params, searchParams }: { params: Pro
           </p>
         )}
         <GuestEditor
-          event={{ id: e.id, title: e.title, date: e.date, welcome: e.welcome, lang: e.lang, showWall: e.showWall, allowDownload: e.allowDownload }}
+          event={{ id: e.id, title: e.title, date: e.date, welcome: e.welcome, lang: e.lang, showWall: e.showWall, allowDownload: e.allowDownload, plainTitle: Boolean(e.plainTitle) }}
           status={active ? "active" : e.status === "draft" ? "draft" : "expired"}
           expiresAt={e.expiresAt ?? null}
           deleteOn={deleteOn}

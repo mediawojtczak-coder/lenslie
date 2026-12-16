@@ -1673,6 +1673,8 @@ ol.stat-list { counter-reset: s; }
   font-family: var(--font-script), var(--font-display), Georgia, serif; font-weight: 400;
   font-size: clamp(3.4rem, 12vw, 6.6rem); line-height: 1.05; margin: 0 0 14px; letter-spacing: 0;
 }
+.gu-names.plain { font-family: var(--font-display), Georgia, serif; font-size: clamp(2rem, 8vw, 3.8rem); line-height: 1.15; letter-spacing: .02em; margin-top: 8px; }
+.qc-names.plain { font-family: var(--font-display), Georgia, serif; font-size: 20pt; line-height: 1.15; }
 .gu-hero.has-cover .gu-names { text-shadow: 0 2px 24px rgba(0, 0, 0, .25); }
 .gu-date { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 0; font-family: var(--font-display), Georgia, serif; font-size: 1.05rem; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
 .gu-date span { width: 42px; height: 1px; background: currentColor; opacity: .5; }

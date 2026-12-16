@@ -30,7 +30,7 @@ export default async function Goscie({ params }: { params: Promise<{ id: string 
     <div className={script.variable}>
     <GuestPage
       cover={cover}
-      event={{ id: e.id, title: e.title, date: e.date, welcome: e.welcome, lang: e.lang, showWall: e.showWall, allowDownload: e.allowDownload }}
+      event={{ id: e.id, title: e.title, date: e.date, welcome: e.welcome, lang: e.lang, showWall: e.showWall, allowDownload: e.allowDownload, plainTitle: Boolean(e.plainTitle) }}
       state={active ? "active" : e.status === "draft" ? "draft" : "expired"}
       owner={owner}
       studio={brand?.studioName ?? null}

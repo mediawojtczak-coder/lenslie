@@ -23,6 +23,8 @@ export type GuestEvent = {
   status: "draft" | "active";
   showWall: boolean;
   allowDownload: boolean;
+  // Tytuł zwykłą czcionką w jednej linii zamiast ozdobnego pisma (np. szkoły, firmy)
+  plainTitle?: boolean;
   createdAt: string;
   paidAt?: string;
   expiresAt?: string;

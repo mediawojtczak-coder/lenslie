@@ -19,7 +19,7 @@ export default async function Druk({ params }: { params: Promise<{ id: string }>
   const brand = await getUserBrand(e.uid).catch(() => null);
   return (
     <div className={script.variable}>
-      <PrintCards title={e.title} date={e.date} lang={e.lang} url={`${siteUrl()}/goscie/${e.id}`} studio={brand?.studioName ?? null} back={`/panel/goscie/${e.id}`} />
+      <PrintCards title={e.title} date={e.date} lang={e.lang} url={`${siteUrl()}/goscie/${e.id}`} studio={brand?.studioName ?? null} back={`/panel/goscie/${e.id}`} plain={Boolean(e.plainTitle)} />
     </div>
   );
 }

@@ -17,7 +17,7 @@ function Sprig() {
   );
 }
 
-export default function PrintCards({ title, date, lang, url, studio, back }: { title: string; date: string; lang: "pl" | "en"; url: string; studio: string | null; back: string }) {
+export default function PrintCards({ title, date, lang, url, studio, back, plain = false }: { title: string; date: string; lang: "pl" | "en"; url: string; studio: string | null; back: string; plain?: boolean }) {
   const t = useTr();
   const c = (pl: string, en: string) => (lang === "en" ? en : pl);
   const dateText = date
@@ -46,7 +46,7 @@ export default function PrintCards({ title, date, lang, url, studio, back }: { t
             <div className="qc-frame">
               <p className="qc-kicker">{c("Podzielcie się zdjęciami", "Share your photos")}</p>
               <Sprig />
-              <h2 className="qc-names">{title}</h2>
+              <h2 className={plain ? "qc-names plain" : "qc-names"}>{title}</h2>
               {dateText && (
                 <p className="qc-date">
                   <span />

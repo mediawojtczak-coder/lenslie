@@ -13,7 +13,7 @@ import DownloadAll from "@/app/galeria/[id]/DownloadAll";
 import type { Billing } from "@/lib/billing";
 import { canvasToJpeg } from "@/lib/watermark-client";
 
-type Ev = { id: string; title: string; date: string; welcome: string; lang: "pl" | "en"; showWall: boolean; allowDownload: boolean };
+type Ev = { id: string; title: string; date: string; welcome: string; lang: "pl" | "en"; showWall: boolean; allowDownload: boolean; plainTitle?: boolean };
 type P = { name: string; url: string; downloadUrl: string; webDownloadUrl: string; fileName: string; webFileName: string };
 
 async function api(body: Record<string, unknown>) {
@@ -350,6 +350,10 @@ export default function GuestEditor({
         <label className="check">
           <input type="checkbox" checked={ev.allowDownload} onChange={(e) => setEv({ ...ev, allowDownload: e.target.checked })} />
           {t("Goście mogą pobierać zdjęcia", "Guests can download photos")}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={Boolean(ev.plainTitle)} onChange={(e) => setEv({ ...ev, plainTitle: e.target.checked })} />
+          {t("Nazwa zwykłą czcionką, w jednej linii (np. szkoła, firma)", "Name in a plain font on one line (e.g. school, company)")}
         </label>
         {note("settings")}
         <button type="submit" className="btn" disabled={busy === "settings"}>

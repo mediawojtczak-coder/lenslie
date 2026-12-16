@@ -6,7 +6,7 @@ import Lightbox from "@/components/Lightbox";
 import DownloadAll from "@/app/galeria/[id]/DownloadAll";
 import { uploadPhotos, type FileState } from "@/lib/upload-client";
 
-type Ev = { id: string; title: string; date: string; welcome: string; lang: "pl" | "en"; showWall: boolean; allowDownload: boolean };
+type Ev = { id: string; title: string; date: string; welcome: string; lang: "pl" | "en"; showWall: boolean; allowDownload: boolean; plainTitle?: boolean };
 type P = { name: string; url: string; downloadUrl: string; webDownloadUrl: string; fileName: string; webFileName: string };
 type V = { name: string; src: string; iframe?: string; poster?: string; downloadUrl: string; processing: boolean };
 
@@ -150,7 +150,7 @@ export default function GuestPage({
       <div className="gu-hero-in">
         {studio && <p className="gu-studio">{studio}</p>}
         <Sprig />
-        <h1 className="gu-names">{event.title}</h1>
+        <h1 className={event.plainTitle ? "gu-names plain" : "gu-names"}>{event.title}</h1>
         {dateText && (
           <p className="gu-date">
             <span />
