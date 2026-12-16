@@ -7,7 +7,7 @@ import Lightbox from "@/components/Lightbox";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
 
-type Item = { name: string; fileName: string; url: string; size: number; uploadedAt: string; section: string | null };
+type Item = { name: string; fileName: string; url: string; dl?: string; size: number; uploadedAt: string; section: string | null };
 type Section = { id: string; name: string };
 type Sort = "wlasna" | "nazwa-asc" | "nazwa-desc" | "nowe" | "stare";
 // "" = wszystkie, "-" = bez sekcji, inaczej id sekcji
@@ -497,6 +497,19 @@ export default function PhotoManager({
                         />
                       </svg>
                     </button>
+                    {p.dl && (
+                      <a
+                        className="p-dl"
+                        href={p.dl}
+                        download={p.fileName}
+                        aria-label={`${t("Pobierz", "Download")} ${p.fileName}`}
+                        title={t("Pobierz oryginał", "Download original")}
+                      >
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                          <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </a>
+                    )}
                     <button
                       type="button"
                       className="p-del"

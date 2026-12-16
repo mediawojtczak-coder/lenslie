@@ -442,6 +442,7 @@ export default async function ZarzadzanieGalerii({
               name: p.name,
               fileName: p.fileName,
               url: p.webUrl,
+              dl: p.downloadUrl,
               size: p.size,
               uploadedAt: p.uploadedAt,
             }))}

@@ -473,6 +473,8 @@ input:focus { outline: none; border-bottom-color: var(--ink); }
 .p-star:hover { color: var(--brass); background: var(--tile-1); }
 .p-star.active { color: var(--brass); cursor: default; }
 .p-star.active:hover { background: none; }
+.p-dl { color: var(--taupe); padding: 6px; border-radius: 6px; display: grid; place-items: center; }
+.p-dl:hover { color: var(--brass); background: var(--tile-1); }
 .p-cover-badge {
   position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px;
   background: rgba(253, 252, 250, .94); font-size: .72rem; color: #3b3633; font-weight: 500; pointer-events: none;
@@ -1011,7 +1013,7 @@ html:not(.past-cover) .fav-bar { opacity: 0; pointer-events: none; visibility: h
   .p-info { padding: 8px 6px 8px 10px; gap: 4px; }
   .p-name { max-width: 100%; font-size: .74rem; }
   .p-info > div:first-child { min-width: 0; }
-  .p-star, .p-del { padding: 5px; }
+  .p-star, .p-del, .p-dl { padding: 5px; }
   .share-bar, .plan-bar { padding: 14px; gap: 14px; }
   .share-actions, .plan-actions { width: 100%; }
   .share-actions .btn-small, .plan-actions .btn-small { flex: 1; text-align: center; }
