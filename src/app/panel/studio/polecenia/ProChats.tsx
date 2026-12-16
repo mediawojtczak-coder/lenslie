@@ -23,7 +23,7 @@ export type ConvItem = {
   unread: number;
   lastAt: string;
 };
-type Msg = { id: string; from: "pro" | "client"; text: string; at: string };
+type Msg = { id: string; from: "pro" | "client"; text: string; at: string; file?: { id: string; name: string; size: number } };
 type View = { msgs: Msg[]; clientRead: string | null; contact: { names: string; phone: string; email: string } | null; deal: string | null; withdrawn: boolean };
 
 const EV: Record<string, string> = { slub: "Ślub", osiemnastka: "Osiemnastka", chrzciny: "Chrzciny", komunia: "Komunia", studniowka: "Studniówka", sesja: "Sesja", event: "Event / firma", inne: "Inne" };
@@ -48,6 +48,7 @@ export default function ProChats({ me, convs, open, balance, billing, fee, rewar
   const [invoice, setInvoice] = useState<Billing>(billing);
   const [paying, setPaying] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const fileIn = useRef<HTMLInputElement>(null);
   const c = convs.find((x) => x.id === cur) ?? null;
 
   useEffect(() => {
@@ -82,6 +83,30 @@ export default function ProChats({ me, convs, open, balance, billing, fee, rewar
       setView(d);
       setText("");
     } else setErr(d?.error ?? "Nie udało się wysłać.");
+    setBusy(false);
+  }
+
+  // Załącznik PDF (np. oferta): wgrywamy prosto do magazynu, potem wysyłamy wiadomość z plikiem i ewentualnym tekstem
+  async function sendPdf(f: File) {
+    if (!cur) return;
+    if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return setErr("Można dołączyć tylko plik PDF.");
+    if (f.size > 20 * 1024 * 1024) return setErr("Plik PDF może mieć najwyżej 20 MB.");
+    setBusy(true);
+    setErr("");
+    const post = (body: object) => fetch("/api/leads/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: cur, ...body }) }).catch(() => null);
+    const r1 = await post({ upload: { size: f.size } });
+    const u = await r1?.json().catch(() => null);
+    const put = r1?.ok ? await fetch(u.url, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: f }).catch(() => null) : null;
+    if (!put?.ok) {
+      setErr(u?.error ?? "Nie udało się wgrać pliku. Spróbuj jeszcze raz.");
+      return setBusy(false);
+    }
+    const r2 = await post({ text, file: { id: u.fid, name: f.name } });
+    const d = await r2?.json().catch(() => null);
+    if (r2?.ok) {
+      setView(d);
+      setText("");
+    } else setErr(d?.error ?? "Nie udało się wysłać pliku.");
     setBusy(false);
   }
 
@@ -164,10 +189,20 @@ export default function ProChats({ me, convs, open, balance, billing, fee, rewar
               </p>
             ) : (
               <div key={m.id} style={{ display: "contents" }}>
-                <div className={m.from === "pro" ? "lp-m me" : "lp-m them"}>{m.text}</div>
+                {m.file && (
+                  <a className={m.from === "pro" ? "lp-file me" : "lp-file"} href={`/api/leads/file?id=${cur}&f=${m.file.id}`} target="_blank" rel="noopener">
+                    <span className="lp-file-ic">PDF</span>
+                    <span>
+                      <b>{m.file.name}</b>
+                      <small>{(m.file.size / 1024 / 1024).toFixed(1).replace(".", ",")} MB · otwórz</small>
+                    </span>
+                  </a>
+                )}
+                {m.text && <div className={m.from === "pro" ? "lp-m me" : "lp-m them"}>{m.text}</div>}
                 <div className={m.from === "pro" ? "lp-t r" : "lp-t"}>
                   {time(m.at)}
-                  {m.from === "pro" && myLast?.id === m.id && lastRead && lastRead >= m.at ? " · przeczytane" : ""}
+                  {m.from === "pro" && myLast?.id === m.id &&
+                    (lastRead && lastRead >= m.at ? <span className="lp-read yes"> · ✓✓ Przeczytane</span> : <span className="lp-read"> · ✓ Wysłane, jeszcze nieprzeczytane</span>)}
                 </div>
               </div>
             ),
@@ -186,8 +221,24 @@ export default function ProChats({ me, convs, open, balance, billing, fee, rewar
                 }
               }}
             />
+            <input
+              ref={fileIn}
+              type="file"
+              accept="application/pdf,.pdf"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) sendPdf(f);
+              }}
+            />
+            <button type="button" className="lp-attach" onClick={() => fileIn.current?.click()} disabled={busy} aria-label="Dołącz PDF (np. ofertę)" title="Dołącz PDF (np. ofertę)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21.4 11.1l-9.2 9.2a6 6 0 01-8.5-8.5l9.2-9.2a4 4 0 015.7 5.7l-9.2 9.2a2 2 0 01-2.8-2.8l8.5-8.5" />
+              </svg>
+            </button>
             <button type="button" className="lp-btn light" onClick={sendMsg} disabled={busy || !text.trim()}>
-              Wyślij
+              {busy ? "Wysyłam…" : "Wyślij"}
             </button>
           </div>
         )}

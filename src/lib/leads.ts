@@ -108,7 +108,8 @@ export type LeadSummary = {
   closed?: boolean;
 };
 
-export type ChatMsg = { id: string; from: "pro" | "client"; text: string; at: string };
+export type ChatFile = { id: string; name: string; size: number };
+export type ChatMsg = { id: string; from: "pro" | "client"; text: string; at: string; file?: ChatFile };
 export type Chat = { msgs: ChatMsg[]; proRead?: string; clientRead?: string; clientMailAt?: string };
 
 export type FundsEntry = { id: string; at: string; type: "earn" | "payout" | "wallet"; amount: number; desc: string; ref?: string };
@@ -326,8 +327,15 @@ export function updateChat<T>(id: string, uid: string, fn: (c: Chat) => T): Prom
 }
 export const newMsg = (from: ChatMsg["from"], text: string): ChatMsg => ({ id: randomBytes(5).toString("hex"), from, text: text.trim().slice(0, 2000), at: new Date().toISOString() });
 export async function deleteChats(l: Lead) {
-  for (const t of l.takers) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: chatKey(l.id, t.uid) })).catch(() => undefined);
+  for (const t of l.takers) {
+    const msgs = (await getChat(l.id, t.uid).catch(() => ({ msgs: [] as ChatMsg[] }))).msgs;
+    for (const m of msgs) if (m.file) await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: chatFileKey(l.id, t.uid, m.file.id) })).catch(() => undefined);
+    await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: chatKey(l.id, t.uid) })).catch(() => undefined);
+  }
 }
+// Załączniki PDF w rozmowie (np. oferta fotografa), usuwane razem z rozmową
+export const chatFileKey = (id: string, uid: string, fid: string) => `leads/chat/${id}/files/${uid}/${fid}.pdf`;
+export const CHAT_FILE_MAX = 20 * 1024 * 1024;
 
 // ---------- środki z poleceń i rozliczenia ----------
 export const getFunds = async (uid: string) => (await getJson<Funds>(fundsKey(uid))) ?? { balance: 0, history: [] };

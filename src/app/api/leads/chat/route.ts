@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { leadsUser } from "@/lib/leads-auth";
-import { getLead, leadByToken, getChat, updateChat, newMsg, getPro, isLeadId, eventOf, dateLong, type Lead } from "@/lib/leads";
+import { getLead, leadByToken, getChat, updateChat, newMsg, getPro, isLeadId, eventOf, dateLong, chatFileKey, CHAT_FILE_MAX, type Lead } from "@/lib/leads";
+import { randomBytes } from "crypto";
+import { HeadObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { r2, BUCKET } from "@/lib/r2";
 import { mailClient } from "@/lib/leads-actions";
 import { inbox } from "@/lib/inbox";
 
@@ -56,12 +60,20 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const b = ((await req.json().catch(() => null)) ?? {}) as { t?: string; p?: string; id?: string; text?: string };
+  const b = ((await req.json().catch(() => null)) ?? {}) as {
+    t?: string;
+    p?: string;
+    id?: string;
+    text?: string;
+    upload?: { size?: number };
+    file?: { id?: string; name?: string };
+  };
   const text = String(b.text ?? "").trim();
-  if (!text) return NextResponse.json({ error: "Napisz wiadomość." }, { status: 400 });
+  if (!text && !b.upload && !b.file) return NextResponse.json({ error: "Napisz wiadomość." }, { status: 400 });
 
   // klient → fotograf
   if (b.t) {
+    if (!text) return NextResponse.json({ error: "Napisz wiadomość." }, { status: 400 });
     const l = await leadByToken(b.t);
     if (!l || l.withdrawnAt || l.purgedAt) return NextResponse.json({ error: "Zgłoszenie jest nieaktywne." }, { status: 404 });
     const t = l.takers.find((x) => x.uid === b.p);
@@ -82,8 +94,28 @@ export async function POST(req: Request) {
   const l = await getLead(b.id);
   if (!l || !l.takers.some((t) => t.uid === user.id)) return NextResponse.json({ error: "Nie ma takiej rozmowy." }, { status: 404 });
   if (l.withdrawnAt || l.purgedAt) return NextResponse.json({ error: "Klient wycofał zgłoszenie." }, { status: 410 });
+
+  // Załącznik PDF: najpierw adres do wgrania (prosto do magazynu, bez limitu serwera), potem wiadomość z plikiem
+  if (b.upload) {
+    const size = Number(b.upload.size ?? 0);
+    if (!size || size > CHAT_FILE_MAX) return NextResponse.json({ error: "Plik PDF może mieć najwyżej 20 MB." }, { status: 400 });
+    const fid = randomBytes(8).toString("hex");
+    const url = await getSignedUrl(r2, new PutObjectCommand({ Bucket: BUCKET, Key: chatFileKey(l.id, user.id, fid), ContentType: "application/pdf" }), { expiresIn: 900 });
+    return NextResponse.json({ url, fid });
+  }
+  let file: { id: string; name: string; size: number } | undefined;
+  if (b.file) {
+    const fid = String(b.file.id ?? "");
+    if (!/^[0-9a-f]{16}$/.test(fid)) return NextResponse.json({ error: "Nieprawidłowy plik." }, { status: 400 });
+    const head = await r2.send(new HeadObjectCommand({ Bucket: BUCKET, Key: chatFileKey(l.id, user.id, fid) })).catch(() => null);
+    if (!head?.ContentLength || head.ContentLength > CHAT_FILE_MAX) return NextResponse.json({ error: "Nie udało się wgrać pliku. Spróbuj jeszcze raz." }, { status: 400 });
+    let name = String(b.file.name ?? "oferta.pdf").replace(/[\\/\u0000-\u001f]/g, " ").trim().slice(0, 120) || "oferta.pdf";
+    if (!/\.pdf$/i.test(name)) name += ".pdf";
+    file = { id: fid, name, size: head.ContentLength };
+  }
+  const shown = text || (file ? `Załącznik: ${file.name}` : "");
   const { result: mail } = await updateChat(l.id, user.id, (c) => {
-    c.msgs.push(newMsg("pro", text));
+    c.msgs.push({ ...newMsg("pro", text), ...(file ? { file } : {}) });
     c.proRead = new Date().toISOString();
     const last = c.clientMailAt ? Date.parse(c.clientMailAt) : 0;
     const readSince = c.clientRead && c.clientMailAt ? c.clientRead > c.clientMailAt : false;
@@ -98,7 +130,7 @@ export async function POST(req: Request) {
       l,
       `${pro!.name} odpisał(a) na Wasze zapytanie`,
       `Nowa wiadomość od: ${pro!.name}`,
-      [`„${text.slice(0, 400)}${text.length > 400 ? "…" : ""}”`, `Dotyczy: fotograf ${eventOf(l.event.type)}, ${dateLong(l.event.date)}.`],
+      [`„${shown.slice(0, 400)}${shown.length > 400 ? "…" : ""}”`, `Dotyczy: fotograf ${eventOf(l.event.type)}, ${dateLong(l.event.date)}.`],
       "Odpowiedz na czacie",
     );
   return NextResponse.json(await proView(l, user.id));

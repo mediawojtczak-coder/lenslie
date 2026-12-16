@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Msg = { id: string; from: "pro" | "client"; text: string; at: string };
+type Msg = { id: string; from: "pro" | "client"; text: string; at: string; file?: { id: string; name: string; size: number } };
 type Taker = { uid: string; name: string; site: string | null; city: string; revealed: boolean; msgs: Msg[]; unread: number; deal: boolean };
 type Data = { lead: { names: string; withdrawn: boolean; deal: string | null; answer: string | null }; takers: Taker[] };
 
@@ -125,7 +125,16 @@ export default function ClientChat({ token, open, title, couple, fresh, thanks }
                     </p>
                   ) : (
                     <div key={m.id} style={{ display: "contents" }}>
-                      <div className={m.from === "client" ? "lc-m me" : "lc-m them"}>{m.text}</div>
+                      {m.file && (
+                        <a className="lc-file" href={`/api/leads/file?t=${token}&p=${t.uid}&f=${m.file.id}`} target="_blank" rel="noopener">
+                          <span className="lc-file-ic">PDF</span>
+                          <span>
+                            <b>{m.file.name}</b>
+                            <small>{(m.file.size / 1024 / 1024).toFixed(1).replace(".", ",")} MB · otwórz</small>
+                          </span>
+                        </a>
+                      )}
+                      {m.text && <div className={m.from === "client" ? "lc-m me" : "lc-m them"}>{m.text}</div>}
                       <div className={m.from === "client" ? "lc-t r" : "lc-t"}>{time(m.at)}</div>
                     </div>
                   ),
