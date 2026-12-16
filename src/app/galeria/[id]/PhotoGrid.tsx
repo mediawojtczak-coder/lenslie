@@ -620,6 +620,11 @@ export default function PhotoGrid({
             <div>
               <h2>{t.saleTitle}</h2>
               <p>{t.saleLead(sale.included, cash(sale.extraPrice), sale.extraPrice === 0)}</p>
+              <p className="sale-pkg-note">
+                {lang === "en"
+                  ? "Once your photographer delivers your order, you will download all your photos at once with one button."
+                  : "Gdy fotograf udostępni zamówienie, pobierzesz wszystkie swoje zdjęcia naraz jednym przyciskiem."}
+              </p>
               {(pkgPrice > 0 || prePaid > 0) && (
                 <p className="sale-pkg-note">
                   {lang === "en"
