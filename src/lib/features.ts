@@ -2,7 +2,7 @@
 // Teksty po polsku i angielsku: [pl, en].
 
 export type L = [string, string];
-export type FeatureVisual = "album" | "print" | "prints" | "lightroom" | "qr" | "sale" | "portfolio" | "booking" | "video" | "themes" | "domain" | "faces" | "app";
+export type FeatureVisual = "album" | "print" | "prints" | "lightroom" | "qr" | "sale" | "portfolio" | "booking" | "video" | "themes" | "domain" | "faces" | "app" | "styl";
 
 export type Feature = {
   slug: string;
@@ -18,6 +18,8 @@ export type Feature = {
   forClient: { title: L; items: L[] };
   band: { title: L; points: { title: L; text: L }[] };
   cta: { title: L; text: L };
+  // zakup poza Lenslie (np. Lenslie Styl na pick.lenslie.com) – zamiast „Załóż konto”
+  buy?: { href: L; label: L };
 };
 
 export const FEATURES: Feature[] = [
@@ -148,6 +150,50 @@ export const FEATURES: Feature[] = [
       ],
     },
     cta: { title: ["Oszczędzaj godziny przy każdym zleceniu", "Save hours on every job"], text: ["Wtyczka jest bezpłatna dla wszystkich kont Lenslie.", "The plug-in is free for every Lenslie account."] },
+  },
+  {
+    slug: "lenslie-styl",
+    visual: "styl",
+    card: {
+      title: ["Lenslie Styl – obróbka AI", "Lenslie Styl – AI editing"],
+      text: ["Wtyczka do Lightroom Classic, która uczy się Twojego stylu i obrabia nowe wesela tak jak Ty.", "A Lightroom Classic plug-in that learns your style and edits new weddings the way you do."],
+      price: ["7 dni za darmo", "7 days free"],
+    },
+    kicker: ["Lenslie Styl · Lightroom Classic", "Lenslie Styl · Lightroom Classic"],
+    title: ["Twój styl obróbki, nałożony przez AI", "Your editing style, applied by AI"],
+    lead: [
+      "Lenslie Styl to wtyczka do Lightroom Classic, która uczy się na Twoich obrobionych zdjęciach. Zaznaczasz nowe wesele, a ona nakłada Twój preset, maski i dopasowuje światło i kolor każdego zdjęcia. Z każdym wyeksportowanym zleceniem zna Twój styl lepiej.",
+      "Lenslie Styl is a Lightroom Classic plug-in that learns from your edited photos. Select a new wedding and it applies your preset and masks and matches the light and colour of every photo. With every exported job it knows your style better.",
+    ],
+    price: ["30 zł miesięcznie · 7 dni za darmo · z Lenslie Select w pakiecie 50 zł · Lightroom Classic na Macu", "€7 a month · 7 days free · €12 bundled with Lenslie Select · Lightroom Classic on Mac"],
+    steps: [
+      { title: ["Uczysz wtyczkę", "Teach the plug-in"], text: ["Na start wystarczą 2–3 obrobione przez Ciebie wesela.", "2–3 weddings you've already edited are enough to start."] },
+      { title: ["Zaznaczasz nowe zdjęcia", "Select new photos"], text: ["W Lightroomie: Biblioteka → Dodatki wtyczek → Lenslie Styl.", "In Lightroom: Library → Plug-in Extras → Lenslie Styl."] },
+      { title: ["Poprawiasz detale", "Fine-tune"], text: ["Zdjęcia mają już Twój styl, a przy eksporcie wtyczka uczy się dalej.", "Photos already have your look, and it keeps learning when you export."] },
+    ],
+    forPhotographer: [
+      ["Twój preset, maski skóry, zębów i tła oraz prosty horyzont – na każdym zdjęciu.", "Your preset, skin, teeth and background masks and a level horizon – on every photo."],
+      ["Światło i kolor dopasowane do każdego zdjęcia, nie jeden preset na wszystko.", "Light and colour matched per photo, not one preset for everything."],
+      ["Uczy się przy każdym eksporcie – im więcej zleceń, tym trafniej.", "Learns with every export – the more jobs, the closer it gets."],
+      ["Pracujesz dalej w Lightroom Classic, bez nowego programu do nauki.", "You keep working in Lightroom Classic, no new app to learn."],
+    ],
+    forClient: {
+      title: ["Dla pary", "For the couple"],
+      items: [
+        ["Szybciej dostaje zdjęcia.", "Gets the photos sooner."],
+        ["Spójny styl na całym weselu, od przygotowań po oczepiny.", "A consistent look across the whole wedding."],
+      ],
+    },
+    band: {
+      title: ["Twój styl zostaje Twój", "Your style stays yours"],
+      points: [
+        { title: ["Na Twoim komputerze", "On your computer"], text: ["Nauka i dopasowanie dzieją się na Twoim Macu, nic nie trafia do chmury.", "Learning and matching happen on your Mac – nothing goes to the cloud."] },
+        { title: ["Aktualizuje się sama", "Updates itself"], text: ["Nowe wersje instalują się w tle przy starcie Lightrooma.", "New versions install in the background when Lightroom starts."] },
+        { title: ["Z Lenslie Select", "With Lenslie Select"], text: ["Najpierw selekcja z AI, potem obróbka w Twoim stylu.", "AI culling first, then editing in your style."] },
+      ],
+    },
+    cta: { title: ["Sprawdź na swoim następnym weselu", "Try it on your next wedding"], text: ["7 dni za darmo, potem 30 zł miesięcznie. Możesz zrezygnować w każdej chwili.", "7 days free, then €7 a month. Cancel anytime."] },
+    buy: { href: ["https://pick.lenslie.com/styl", "https://pick.lenslie.com/en/styl"], label: ["Wypróbuj 7 dni za darmo", "Try it free for 7 days"] },
   },
   {
     slug: "aplikacja-na-komputer",

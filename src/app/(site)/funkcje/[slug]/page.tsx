@@ -77,9 +77,15 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
           <h1>{t(f.title)}</h1>
           <p className="fs-lead">{t(f.lead)}</p>
           <div className="fs-ctas">
-            <Link href="/rejestracja" className="btn btn-dark">
-              {lang === "en" ? "Create a free account" : "Załóż darmowe konto"}
-            </Link>
+            {f.buy ? (
+              <a href={t(f.buy.href)} className="btn btn-dark">
+                {t(f.buy.label)}
+              </a>
+            ) : (
+              <Link href="/rejestracja" className="btn btn-dark">
+                {lang === "en" ? "Create a free account" : "Załóż darmowe konto"}
+              </Link>
+            )}
             <a href="#jak-to-dziala" className="fs-link">
               {lang === "en" ? "How it works ↓" : "Jak to działa ↓"}
             </a>
@@ -140,12 +146,20 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
         <h2>{t(f.cta.title)}</h2>
         <p>{t(f.cta.text)}</p>
         <div className="fs-ctas center">
-          <Link href="/rejestracja" className="btn btn-dark">
-            {lang === "en" ? "Sign up" : "Załóż konto"}
-          </Link>
-          <Link href="/cennik" className="fs-link">
-            {lang === "en" ? "See pricing" : "Zobacz cennik"}
-          </Link>
+          {f.buy ? (
+            <a href={t(f.buy.href)} className="btn btn-dark">
+              {t(f.buy.label)}
+            </a>
+          ) : (
+            <>
+              <Link href="/rejestracja" className="btn btn-dark">
+                {lang === "en" ? "Sign up" : "Załóż konto"}
+              </Link>
+              <Link href="/cennik" className="fs-link">
+                {lang === "en" ? "See pricing" : "Zobacz cennik"}
+              </Link>
+            </>
+          )}
         </div>
       </section>
 

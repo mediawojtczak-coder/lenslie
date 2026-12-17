@@ -65,6 +65,29 @@ export default function FeatureVisual({ visual, lang, small = false }: { visual:
           </div>
         </div>
       );
+    case "styl":
+      return (
+        <div className={cls} aria-hidden="true">
+          <div className="st-mock">
+            <div className="st-photo">
+              <span className="st-before" style={{ backgroundImage: ph(2) }} />
+              <span className="st-after" style={{ backgroundImage: ph(2) }} />
+              <i className="st-line" />
+              <b className="st-tag l">{t("Przed", "Before")}</b>
+              <b className="st-tag r">{t("Twój styl", "Your style")}</b>
+              <b className="st-ex">{t("przykład", "example")}</b>
+            </div>
+            <div className="st-agent">
+              <span className="lr-mock-ico">L</span>
+              <span>
+                <strong>Lenslie Styl</strong>
+                <small>{t("Dopasowano do Twojego stylu", "Matched to your style")}</small>
+              </span>
+              <em>✓</em>
+            </div>
+          </div>
+        </div>
+      );
     case "qr":
       return (
         <div className={cls} aria-hidden="true">
