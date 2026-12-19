@@ -3631,7 +3631,7 @@ html[lang="en"] .selection-grid li.is-edited::after { content: "✓ edited"; }
 .go-more { display: inline-block; margin-top: 14px; font-size: .9rem; color: var(--brass); }
 
 .go-hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; padding: 56px 0 72px; }
-.go-hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.02; margin: .25em 0 .35em; }
+.go-hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.02; margin: .25em 0 .35em; text-wrap: balance; }
 .go-lead { font-size: 1.12rem; line-height: 1.7; color: var(--taupe); max-width: 34em; margin: 0 0 30px; }
 .go-ctas { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
 .go-ctas.center { justify-content: center; }

@@ -97,7 +97,7 @@ export default async function EnClientGallery() {
       <section className="go-hero">
         <div className="go-hero-copy">
           <p className="go-kicker">Client photo gallery</p>
-          <h1>Deliver every session the way it deserves</h1>
+          <h1>A photo gallery for your clients</h1>
           <p className="go-lead">
             A client gallery is a private page with the session, shared with your client via a link and password. They view the photos on their phone, pick favourites and
             download everything in one click – and you get order, your own style and no more “where are the photos?” messages.

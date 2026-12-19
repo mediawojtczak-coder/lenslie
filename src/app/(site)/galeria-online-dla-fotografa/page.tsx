@@ -113,7 +113,7 @@ export default async function GaleriaOnlineDlaFotografa() {
       <section className="go-hero">
         <div className="go-hero-copy">
           <p className="go-kicker">Galeria online dla fotografa</p>
-          <h1>Oddaj sesję tak, jak na nią zasługuje</h1>
+          <h1>Galeria zdjęć dla Twoich klientów</h1>
           <p className="go-lead">
             Galeria online to prywatna strona z sesją, którą oddajesz klientowi przez link i hasło. Klient ogląda zdjęcia na telefonie, wybiera ulubione i pobiera
             całość jednym kliknięciem – a Ty masz porządek, swój styl i spokój od pytań „gdzie są zdjęcia?”.
