@@ -10,6 +10,7 @@ const SEGMENTS: Record<string, string> = {
   regulamin: "terms",
   "polityka-prywatnosci": "privacy",
   "alternatywa-pixieset": "pixieset-alternative",
+  "galeria-online-dla-fotografa": "client-photo-gallery",
   "znajdz-siebie": "find-yourself",
   poradnik: "guides",
   przypomnienie: "reminder",
@@ -39,7 +40,7 @@ const BACK: Record<string, string> = Object.fromEntries(Object.entries(SEGMENTS)
 
 // Strony serwisu, na które anglojęzyczny gość jest przenoszony pod adres /en/… (pierwszy człon adresu)
 // „studio” – dopiero gdy angielska wersja Studio jest włączona (STUDIO_EN_READY)
-const SITE_ROOTS = new Set(["", "cennik", "funkcje", "rejestracja", "logowanie", "regulamin", "polityka-prywatnosci", "alternatywa-pixieset", "znajdz-siebie", "poradnik", ...(STUDIO_EN_READY ? ["studio"] : [])]);
+const SITE_ROOTS = new Set(["", "cennik", "funkcje", "rejestracja", "logowanie", "regulamin", "polityka-prywatnosci", "alternatywa-pixieset", "galeria-online-dla-fotografa", "znajdz-siebie", "poradnik", ...(STUDIO_EN_READY ? ["studio"] : [])]);
 
 const split = (path: string) => path.replace(/\/+$/, "").split("/").filter(Boolean);
 

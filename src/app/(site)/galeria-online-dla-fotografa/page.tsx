@@ -1,27 +1,35 @@
 import TutorialVideo from "@/components/TutorialVideo";
 import Link from "@/components/SiteLink";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { PLANS, PERIODS, periodLabel } from "@/lib/plans";
 import { PHOTO_TIERS } from "@/lib/pro-plans";
 import { GUIDES } from "@/lib/guides";
 import DeviceShowcase from "@/components/DeviceShowcase";
 import FeatureVisual from "@/components/FeatureVisual";
+import { getLang } from "@/lib/lang-server";
+import { langAlternates } from "@/lib/en-paths";
+import EnClientGallery, { EN_TITLE, EN_DESC } from "./EnClientGallery";
 
 // Strona informacyjna pod wyszukiwania „galeria online dla fotografa”, „galeria zdjęć dla klienta”.
-// Na razie tylko po polsku – wersja angielska (/en/client-photo-gallery) będzie osobną stroną z cenami w €/£/US$,
-// dlatego tu nie ma hreflang do /en, a pod /en/… strona zwraca 404.
+// Wersja angielska: /en/client-photo-gallery (ceny w €/£/US$ przy płatności kartą, bez BLIK i druku albumów) – EnClientGallery.
 const PATH = "/galeria-online-dla-fotografa";
 const URL = `https://www.lenslie.com${PATH}`;
 const TITLE = "Galeria online dla fotografa – jak działa i ceny | Lenslie";
 
 export async function generateMetadata(): Promise<Metadata> {
+  if ((await getLang()) === "en")
+    return {
+      title: EN_TITLE,
+      description: EN_DESC,
+      alternates: langAlternates(PATH, "en"),
+      openGraph: { type: "article", siteName: "Lenslie", locale: "en_GB", title: EN_TITLE, url: "https://www.lenslie.com/en/client-photo-gallery" },
+    };
   return {
     title: TITLE,
     description:
       "Czym jest galeria online dla fotografa, co dostaje klient, a co fotograf? Link i hasło, wybór zdjęć, pobieranie ZIP, sprzedaż zdjęć. Ceny od 5 zł za galerię, bez abonamentu.",
-    alternates: { canonical: PATH, languages: { pl: PATH } },
+    alternates: langAlternates(PATH, "pl"),
     openGraph: { type: "article", siteName: "Lenslie", locale: "pl_PL", title: TITLE, url: URL },
   };
 }
@@ -29,8 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const zl = (n: number) => `${n} zł`;
 
 export default async function GaleriaOnlineDlaFotografa() {
-  // strona tylko po polsku: adres /en/galeria-online-dla-fotografa nie istnieje
-  if ((await headers()).get("x-lenslie-lang") === "en") notFound();
+  if ((await headers()).get("x-lenslie-lang") === "en" || (await getLang()) === "en") return <EnClientGallery />;
 
   const forClient: [string, string][] = [
     ["Jeden link i hasło", "Klient nie zakłada konta i nie instaluje aplikacji. Otwiera galerię na telefonie albo komputerze."],
