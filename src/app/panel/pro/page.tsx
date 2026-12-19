@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function ProPage({ searchParams }: { searchParams: Promise<{ platnosc?: string }> }) {
   const { platnosc } = await searchParams;
   const { user } = await getUser();
+  if (!user) redirect("/logowanie");
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const fmt = new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", year: "numeric" });

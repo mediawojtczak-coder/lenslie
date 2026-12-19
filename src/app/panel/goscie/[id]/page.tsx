@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { activePro } from "@/lib/pro";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
 import { getLang } from "@/lib/lang-server";
@@ -20,6 +20,7 @@ export default async function Wydarzenie({ params, searchParams }: { params: Pro
   const { id } = await params;
   const { platnosc } = await searchParams;
   const { user } = await getUser();
+  if (!user) redirect("/logowanie");
   const e = await getGuestEvent(id);
   if (!e || e.uid !== user!.id) notFound();
   const lang = await getLang();

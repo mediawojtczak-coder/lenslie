@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import PanelVideo from "@/components/PanelVideo";
 import { viewerCur, addonLabel, proFromLabel } from "@/lib/viewer-cur";
 import Link from "next/link";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 // Lista wydarzeń „Zdjęcia od gości”
 export default async function Goscie() {
   const { user } = await getUser();
+  if (!user) redirect("/logowanie");
   const perks = user ? await freeAddons(user.id).catch(() => false) : false;
   const lang = await getLang();
   const cur = await viewerCur();

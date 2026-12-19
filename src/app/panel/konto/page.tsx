@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { activePro } from "@/lib/pro";
 import SideLogout from "@/components/SideLogout";
@@ -36,6 +37,7 @@ export default async function Konto({ searchParams }: { searchParams: Promise<{ 
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const { supabase, user } = await getUser();
+  if (!user) redirect("/logowanie");
   // wersja angielska z płatnościami kartą: bez salda w zł i poleceń (nagrody w zł)
   const card = cardMode(user!.email, lang);
   const hidden: Tab[] = [];

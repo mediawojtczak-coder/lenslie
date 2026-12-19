@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
 import { getLang } from "@/lib/lang-server";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function Kalendarz({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user } = await getUser();
+  if (!user) redirect("/logowanie");
   const e = await getEvent(id);
   if (!e || e.uid !== user!.id) notFound();
   const lang = await getLang();

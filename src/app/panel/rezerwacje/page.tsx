@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import PanelVideo from "@/components/PanelVideo";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 // Lista kalendarzy rezerwacji fotografa
 export default async function Rezerwacje() {
   const { user } = await getUser();
+  if (!user) redirect("/logowanie");
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const events = await listUserEvents(user!.id).catch(() => []);

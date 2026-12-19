@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Great_Vibes } from "next/font/google";
 import { getUser } from "@/lib/supabase/server";
 import { getGuestEvent } from "@/lib/guest-events";
@@ -14,6 +14,7 @@ const script = Great_Vibes({ weight: "400", subsets: ["latin", "latin-ext"], var
 export default async function Druk({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user } = await getUser();
+  if (!user) redirect("/logowanie");
   const e = await getGuestEvent(id);
   if (!e || e.uid !== user!.id) notFound();
   const brand = await getUserBrand(e.uid).catch(() => null);

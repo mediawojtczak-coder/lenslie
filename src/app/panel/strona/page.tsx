@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
 import { getUser } from "@/lib/supabase/server";
@@ -23,6 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function Strona({ searchParams }: { searchParams: Promise<{ platnosc?: string }> }) {
   const { platnosc } = await searchParams;
   const { supabase, user } = await getUser();
+  if (!user) redirect("/logowanie");
   const lang = await getLang();
   const t = (pl: string, en: string) => tr(lang, pl, en);
   const { data: prof } = await supabase.from("profiles").select("studio_name").eq("id", user!.id).maybeSingle();

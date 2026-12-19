@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import SideLogout from "@/components/SideLogout";
 import MailFrame from "@/components/MailFrame";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 // Przypomnienie dla klienta: jak działa, jak wygląda mail i e-maile klientów we wszystkich galeriach
 export default async function PrzypomnieniaPanel() {
   const { supabase, user } = await getUser();
+  if (!user) redirect("/logowanie");
   const lang = await getLang();
   const en = lang === "en";
   const t = (pl: string, eng: string) => tr(lang, pl, eng);
