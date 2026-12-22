@@ -34,6 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE}/odbitki`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/alternatywa-zalamo`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/alternatywa-photonesto`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/alternatywa-pic-time`, changeFrequency: "monthly", priority: 0.8 },
     ...(STUDIO_EN_READY ? [] : [{ url: `${SITE}/studio`, changeFrequency: "weekly" as const, priority: 0.8 }]),
     ...PL_ONLY_FEATURES.map((slug) => ({ url: `${SITE}/funkcje/${slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
   ];

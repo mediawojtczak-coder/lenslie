@@ -80,6 +80,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Link href="/alternatywa-pixieset">{t("Alternatywa dla Pixieset", "Pixieset alternative")}</Link>
           {lang === "pl" && <Link href="/alternatywa-zalamo">Alternatywa dla Zalamo</Link>}
           {lang === "pl" && <Link href="/alternatywa-photonesto">Alternatywa dla Photonesto</Link>}
+          {lang === "pl" && <Link href="/alternatywa-pic-time">Alternatywa dla Pic-Time</Link>}
           <a href={lang === "en" ? "https://www.youtube.com/@Lenslie-en" : "https://www.youtube.com/@platformalenslie"} target="_blank" rel="noopener">
             {t("Filmy na YouTube", "YouTube tutorials")}
           </a>
