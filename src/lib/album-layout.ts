@@ -59,6 +59,7 @@ export const ALBUM_FORMATS: AlbumFormat[] = [
   { id: "30x20", w: 30, h: 20, labs: "nPhoto" },
   { id: "30x21", w: 30, h: 21, labs: "Uwolnij Kolory (A4)" },
   { id: "36x28", w: 36, h: 28, labs: "nPhoto" },
+  { id: "38x25", w: 38, h: 25, labs: "rozkładówka 76×25 cm (drukarnie podające format 25x38)" },
   { id: "40x30", w: 40, h: 30, labs: "nPhoto" },
   { id: "42x30", w: 42, h: 30, labs: "Uwolnij Kolory (A3)" },
   { id: "45x30", w: 45, h: 30, labs: "nPhoto" },
