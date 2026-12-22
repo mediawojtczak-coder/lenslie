@@ -362,6 +362,21 @@ export default function PhotoGrid({
     }
   }
 
+  // Nowy, osobny wybór (np. do albumu) – wysłany zostaje u fotografa bez zmian
+  async function newSelection() {
+    setFavError("");
+    try {
+      await favApi({ action: "new" });
+      setWho(null);
+      setFavs(new Set());
+      setSent("");
+      sendRef.current?.close();
+      startRef.current?.showModal();
+    } catch (err) {
+      setFavError(err instanceof Error ? err.message : t.saveError);
+    }
+  }
+
   // Przycisk „Pokaz slajdów” na górnym pasku galerii
   useEffect(() => {
     const start = () => {
@@ -907,8 +922,15 @@ export default function PhotoGrid({
               {sent ? (
                 <>
                   <p className="modal-lead">{sent}</p>
+                  {!sale && <p className="hint-inline">{t.newSelHint}</p>}
                   <div className="modal-actions">
-                    <span />
+                    {!sale ? (
+                      <button type="button" className="as-link" onClick={newSelection}>
+                        {t.newSel}
+                      </button>
+                    ) : (
+                      <span />
+                    )}
                     <button type="button" className="btn" onClick={() => sendRef.current?.close()}>
                       {t.close}
                     </button>

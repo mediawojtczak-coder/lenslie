@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { isValidGalleryId } from "@/lib/r2";
 import { getMeta, hasAccess, accessCookieName, isExpired } from "@/lib/galleries";
 import { adminClient } from "@/lib/supabase/admin";
-import { getSelection, selectionCookie } from "@/lib/selections";
+import { getSelection, selectionCookie, addSentVersion } from "@/lib/selections";
 import { getOwnerContact } from "@/lib/profiles";
 import { sendEmail, emailLayout, siteUrl } from "@/lib/email";
 import { saleCur, saleOn, priceFor, unlockedPhotos, getSaleOrder, saveSaleOrder, getPayoutForGallery, orderRef, type SaleOrder, saleQuote } from "@/lib/sales";
@@ -16,7 +16,8 @@ type Body =
   | { action: "start"; name?: string; email?: string }
   | { action: "toggle"; photo?: string }
   | { action: "note"; note?: string; notify?: boolean }
-  | { action: "order"; note?: string };
+  | { action: "order"; note?: string }
+  | { action: "new" };
 
 // Ulubione zdjęcia klienta: rozpoczęcie wyboru, zaznaczanie i wysłanie fotografowi
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -55,6 +56,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });
+    return res;
+  }
+
+  // Klient zaczyna osobny, nowy wybór – poprzedni (wysłany) zostaje u fotografa bez zmian
+  if (body.action === "new") {
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set(selectionCookie(id), "", { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 0 });
     return res;
   }
 
@@ -149,6 +157,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await db.from("selections").update({ note, updated_at: new Date().toISOString() }).eq("id", sel.id);
     let notified = false;
     if (body.notify) {
+      // zapamiętujemy wysłaną wersję wyboru (historia w panelu fotografa)
+      await addSentVersion(id, sel.id, { at: new Date().toISOString(), photos: [...(sel.photos ?? [])], note }).catch(() => undefined);
       const nPhotos = Array.isArray((sel as { photos?: unknown }).photos) ? ((sel as { photos: unknown[] }).photos.length) : 0;
       const fresh = await inboxGallery(id, {
         kind: "selection",

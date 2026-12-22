@@ -5058,3 +5058,9 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .st-agent em { font-style: normal; color: #7fd1a8; font-weight: 700; margin-left: 4px; }
 .fv-small.fv-styl .st-mock { max-width: 92%; }
 .fv-small .st-agent { padding: 6px 10px; bottom: -12px; }
+
+/* Wcześniej wysłane wersje wyboru klienta */
+.sel-history { margin: 14px 0; padding: 12px 14px; border: 1px dashed var(--line, rgba(127,127,127,.35)); border-radius: 10px; }
+.sel-history summary { cursor: pointer; font-weight: 500; }
+.sel-history .selection-grid { margin-top: 12px; }
+.sel-history > button { margin-top: 8px; }

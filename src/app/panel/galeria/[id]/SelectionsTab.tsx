@@ -4,6 +4,8 @@ import OrderActions from "./OrderActions";
 import ReplaceEdited from "./ReplaceEdited";
 import BonusPhotos from "./BonusPhotos";
 import ClientLink from "./ClientLink";
+import CopyNames from "./CopyNames";
+import { getSentHistory, type SentVersion } from "@/lib/selections";
 import { siteUrl } from "@/lib/email";
 import { listSaleOrders, orderPaid, saleQuote, type SaleOrder } from "@/lib/sales";
 import { money } from "@/lib/lang";
@@ -62,6 +64,12 @@ export default async function SelectionsTab({
       </p>
     );
   }
+
+  // wcześniej wysłane wersje wyborów (gdy klient potem coś odznaczył albo zmienił)
+  const history = new Map<string, SentVersion[]>(
+    await Promise.all(((data ?? []) as Row[]).map(async (r) => [r.id, await getSentHistory(id, r.id)] as [string, SentVersion[]])),
+  );
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
   const cash = (n: number, cur?: Cur) => (cur ? fmtCur(n, cur) : money(n, lang, n % 1 !== 0));
   // Złożone zamówienia na górze, potem pozostałe wybory
@@ -275,6 +283,33 @@ export default async function SelectionsTab({
             )}
             {items.length > 0 && <ReplaceEdited galleryId={id} photos={items.map((p) => ({ name: p.name, fileName: p.fileName }))} edited={edited} />}
             {r.note && <blockquote className="selection-note">{r.note}</blockquote>}
+            {(history.get(r.id) ?? [])
+              .filter((v) => !same(v.photos, r.photos ?? []))
+              .reverse()
+              .map((v) => {
+                const vItems = v.photos.map((n) => byName.get(n)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+                return (
+                  <details key={v.at} className="sel-history">
+                    <summary>
+                      {t("Wcześniej wysłana wersja", "Earlier sent version")}: {fmt.format(new Date(v.at))} · {vItems.length} {vItems.length === 1 ? t("zdjęcie", "photo") : t("zdjęć", "photos")}
+                    </summary>
+                    <p className="hint-inline">
+                      {t("Klient wysłał ten wybór, a potem go zmienił. Tak wyglądał w chwili wysłania.", "The client sent this selection and changed it later. This is how it looked when sent.")}
+                    </p>
+                    {v.note && <blockquote className="selection-note">{v.note}</blockquote>}
+                    <CopyNames fileNames={vItems.map((p) => p.fileName)} />
+                    <ul className="selection-grid">
+                      {vItems.map((p) => (
+                        <li key={p.name} title={p.fileName}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.url} alt={p.fileName} loading="lazy" />
+                          <span>{p.fileName}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                );
+              })}
             {items.length > 0 ? (
               <ul className="selection-grid">
                 {items.map((p) => (
