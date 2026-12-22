@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import AltCompare from "@/components/AltCompare";
 
 export const metadata: Metadata = {
-  title: "Alternatywa dla Photonesto – galerie, umowy i faktury",
+  title: "Photonesto – alternatywa: galerie od 5 zł, umowy, faktury",
   description:
     "Szukasz alternatywy dla Photonesto? Lenslie: galeria od 5 zł, ślub do 50 GB na rok za 25 zł, abonament Pro od 59 zł/mies. Wybór i sprzedaż zdjęć, zdjęcia od gości, umowy online i faktury KSeF.",
   alternates: { canonical: "/alternatywa-photonesto" },
