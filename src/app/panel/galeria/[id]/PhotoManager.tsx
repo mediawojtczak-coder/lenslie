@@ -6,6 +6,7 @@ import { startGalleryUpload, useUploads } from "@/lib/upload-store";
 import Lightbox from "@/components/Lightbox";
 import { useLang } from "@/components/LangProvider";
 import { tr } from "@/lib/lang";
+import DownloadAll from "@/app/galeria/[id]/DownloadAll";
 
 type Item = { name: string; fileName: string; url: string; dl?: string; size: number; uploadedAt: string; section: string | null };
 type Section = { id: string; name: string };
@@ -92,6 +93,13 @@ export default function PhotoManager({
         return list;
     }
   }, [items, sort, query, filter, sections]);
+
+  // „Pobierz wszystkie” – oryginały widocznych zdjęć (cała galeria albo wybrana sekcja / wyszukiwanie) w jednym ZIP-ie
+  const dlItems = useMemo(
+    () => visible.filter((p) => p.dl).map((p) => ({ url: p.dl!, fileName: p.fileName, webUrl: p.dl!, webFileName: p.fileName, size: p.size })),
+    [visible],
+  );
+  const zipBase = (title || id).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || id;
 
   const canDrag = sort === "wlasna" && !query.trim();
 
@@ -291,6 +299,16 @@ export default function PhotoManager({
               <option value="stare">{t("Najstarsze", "Oldest")}</option>
             </select>
           </label>
+          {dlItems.length > 0 && (
+            <DownloadAll
+              small
+              allowFull={false}
+              lang={lang === "en" ? "en" : "pl"}
+              items={dlItems}
+              zipName={`${zipBase}.zip`}
+              label={dlItems.length < items.length ? `${t("Pobierz", "Download")} (${dlItems.length})` : t("Pobierz wszystkie", "Download all")}
+            />
+          )}
           <button
             type="button"
             className="btn btn-small"
