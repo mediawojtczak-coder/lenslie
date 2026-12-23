@@ -260,7 +260,7 @@ export default async function Home() {
             </>
           ) : (
             <>
-              Robisz selekcję ślubu? <a href="https://pick.lenslie.com/">Lenslie Select – program do selekcji zdjęć dla fotografów na Maca i Windows</a>
+              Robisz selekcję ślubu? <a href="https://pick.lenslie.com/">Lenslie Select – program do selekcji zdjęć dla fotografów na Maca i Windows</a> · <a href="https://pick.lenslie.com/program-do-selekcji-zdjec-slubnych">poradnik: jak szybciej zrobić selekcję zdjęć ślubnych</a>
             </>
           )}
         </p>

@@ -110,6 +110,13 @@ export default async function JakKlientWybieraZdjecia() {
         )}
       </p>
 
+      {lang === "pl" && (
+        <p>
+          Zanim klient zobaczy galerię, Ty wybierasz z setek ujęć te, które w ogóle do niego trafią. Jak przyspieszyć ten krok przy weselu, opisujemy w poradniku{" "}
+          <a href="https://pick.lenslie.com/program-do-selekcji-zdjec-slubnych">program do selekcji zdjęć ślubnych – jak szybciej wybrać zdjęcia z wesela</a>.
+        </p>
+      )}
+
       <h2>{t("Numery w mailu kontra wybór w galerii", "Numbers in an e-mail vs choosing in a gallery")}</h2>
       <div className="alt-table guide-table guide-table-2" role="table">
         <div className="alt-row alt-headrow" role="row">
