@@ -161,7 +161,9 @@ export default async function AlbumyPage() {
                   <p className="success-box">
                     {admin && !active
                       ? t("Konto administratora – pobieranie bez abonamentu.", "Admin account – downloads without a subscription.")
-                      : `${t("Aktywny do", "Active until")} ${fmt.format(new Date(paidUntil!))}`}
+                      : paidUntil && !Number.isNaN(new Date(paidUntil).getTime())
+                        ? `${t("Aktywny do", "Active until")} ${fmt.format(new Date(paidUntil))}`
+                        : t("Projektor albumów jest aktywny – masz go w cenie wykupionej galerii.", "The album designer is active – it is included with your paid gallery.")}
                   </p>
                   {pro && <p className="hint-inline">{t("Projektor albumów jest w cenie Twojego abonamentu Pro.", "The album designer is included in your Pro subscription.")}</p>}
                   {active && !pro && <p className="hint-inline">{t("Możesz przedłużyć abonament – nowy okres doliczy się do obecnego.", "You can extend – the new period is added to the current one.")}</p>}
