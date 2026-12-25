@@ -168,6 +168,17 @@ export default async function Cennik() {
             <p>{a}</p>
           </details>
         ))}
+        <p className="home-guides-more">
+          {lang === "en" ? (
+            <>
+              Comparing options? Read our guide: <Link href="/en/guides/online-gallery-cost">How much does an online gallery for photographers cost?</Link>
+            </>
+          ) : (
+            <>
+              Porównujesz koszty? Zobacz poradnik: <Link href="/poradnik/ile-kosztuje-galeria-online">ile kosztuje galeria online dla fotografa</Link>
+            </>
+          )}
+        </p>
       </section>
     </div>
   );
