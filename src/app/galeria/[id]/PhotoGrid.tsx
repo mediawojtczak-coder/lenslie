@@ -377,6 +377,16 @@ export default function PhotoGrid({
     }
   }
 
+  // Serduszko na górnym pasku: przełącza „tylko wybrane” i pokazuje liczbę
+  useEffect(() => {
+    const toggle = () => setOnlyFavs((v) => !v);
+    window.addEventListener("lenslie:favs-toggle", toggle);
+    return () => window.removeEventListener("lenslie:favs-toggle", toggle);
+  }, []);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("lenslie:favs-state", { detail: { count: favs.size, only: onlyFavs } }));
+  }, [favs, onlyFavs]);
+
   // Przycisk „Pokaz slajdów” na górnym pasku galerii
   useEffect(() => {
     const start = () => {

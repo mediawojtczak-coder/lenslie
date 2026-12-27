@@ -5068,3 +5068,10 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .tool-right .download-all { position: relative; flex-direction: row; }
 .tool-right .download-all .hint-center { position: absolute; top: calc(100% + 8px); right: 0; width: max-content; max-width: 280px; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--card, #fff); box-shadow: 0 6px 20px rgba(0, 0, 0, .08); font-size: .8rem; text-align: left; white-space: normal; z-index: 6; }
 .tool-right .download-all .dl-parts { position: absolute; top: calc(100% + 8px); right: 0; width: 340px; padding: 12px; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 6px 20px rgba(0, 0, 0, .1); z-index: 6; }
+/* Galeria klienta: czerwone serduszko z wyborami na górnym pasku */
+.g-favs { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 6px 2px; font: inherit; font-size: .88rem; color: var(--ink); cursor: pointer; }
+.g-favs svg { color: #d33a3a; }
+.g-favs:hover { color: var(--brass); }
+.g-favs-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #d33a3a; color: #fff; font-size: .74rem; font-weight: 600; line-height: 20px; text-align: center; }
+.g-favs.on .g-favs-label { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 760px) { .g-favs-label { display: none; } }

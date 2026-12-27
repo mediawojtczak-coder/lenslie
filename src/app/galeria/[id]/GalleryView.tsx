@@ -11,6 +11,7 @@ import DownloadAll from "./DownloadAll";
 import Hero from "./Hero";
 import PhotoGrid, { type Group, type GridItem } from "./PhotoGrid";
 import SlideshowButton from "./SlideshowButton";
+import FavsButton from "./FavsButton";
 import Track from "./Track";
 import { T } from "@/lib/i18n";
 import { Great_Vibes } from "next/font/google";
@@ -298,6 +299,9 @@ export default async function GalleryView({
           )}
           {printsOn && (
             <PrintsButton galleryId={id} favorites={favorites?.photos ?? []} own={printsOwn} />
+          )}
+          {favorites && visible.length > 0 && (
+            <FavsButton initial={favorites.photos.length} label={selling ? t.picked : t.favorites} showAll={t.showAll} />
           )}
           {visible.length > 3 && <ViewToggle lang={lang} />}
           {visible.length > 1 && <SlideshowButton lang={lang} />}
