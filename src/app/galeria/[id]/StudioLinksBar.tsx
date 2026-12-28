@@ -14,17 +14,13 @@ export default function StudioLinksBar({ links, en }: { links: StudioLinks; en?:
       )}
       {links.instagram && links.igHandle && (
         <a href={links.instagram} target="_blank" rel="noopener noreferrer" className="g-ig-cta">
-          <span className="g-ig-ring" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18">
-              <rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="currentColor" strokeWidth="1.1" />
-              <circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" strokeWidth="1.1" />
-              <circle cx="16.9" cy="7.1" r=".8" fill="currentColor" />
-            </svg>
-          </span>
-          <span className="g-ig-txt">
-            <b>{en ? "See more of our work" : "Zobacz więcej naszych zdjęć"}</b>
-            <small>{links.igHandle}</small>
-          </span>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            <circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            <circle cx="16.9" cy="7.1" r=".9" fill="currentColor" />
+          </svg>
+          <span>{en ? "Our Instagram" : "Zobacz nasz Instagram"}</span>
+          <span className="g-ig-handle">{links.igHandle}</span>
         </a>
       )}
       {links.instagram && !links.igHandle && (

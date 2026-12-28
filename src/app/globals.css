@@ -5076,13 +5076,10 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .g-favs.on .g-favs-label { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 760px) { .g-favs-label { display: none; } }
 
-/* Instagram fotografa w wybranej galerii – spokojny, elegancki przycisk (szeryf, cienkie złote linie) */
-.g-studio:has(.g-ig-cta) { padding: 22px 20px 24px; }
-.g-studio a.g-ig-cta { opacity: 1; gap: 16px; padding: 4px 0; }
-.g-ig-ring { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #b89a6a; color: #9c7f52; transition: background .35s, color .35s; }
-.g-ig-txt { display: flex; flex-direction: column; gap: 3px; text-align: left; min-width: 0; }
-.g-ig-txt b { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-style: italic; font-size: 1.22rem; letter-spacing: .005em; line-height: 1.1; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-bottom: 2px; transition: background-size .45s ease; }
-.g-ig-txt small { font-size: .66rem; letter-spacing: .26em; text-transform: uppercase; color: #9c7f52; }
-.g-studio a.g-ig-cta:hover .g-ig-txt b, .g-studio a.g-ig-cta:focus-visible .g-ig-txt b { background-size: 100% 1px; }
-.g-studio a.g-ig-cta:hover .g-ig-ring { background: #9c7f52; color: #fff; }
-@media (prefers-reduced-motion: reduce) { .g-ig-txt b, .g-ig-ring { transition: none; } }
+/* Instagram fotografa w wybranej galerii – minimalistyczny przycisk z cienką ramką */
+.g-studio:has(.g-ig-cta) { padding: 18px 20px; }
+.g-studio a.g-ig-cta { opacity: 1; gap: 12px; padding: 13px 24px; border: 1px solid currentColor; border-radius: 2px; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; line-height: 1; transition: background .3s, color .3s; }
+.g-ig-handle { padding-left: 12px; border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); opacity: .55; letter-spacing: .12em; text-transform: none; font-size: .78rem; }
+.g-studio a.g-ig-cta:hover, .g-studio a.g-ig-cta:focus-visible { background: #3b3633; color: #fff; border-color: #3b3633; }
+@media (max-width: 420px) { .g-ig-handle { display: none; } }
+@media (prefers-reduced-motion: reduce) { .g-studio a.g-ig-cta { transition: none; } }
