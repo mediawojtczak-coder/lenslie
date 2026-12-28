@@ -133,6 +133,11 @@ export default async function AlternatywaPixieset() {
           </Link>
         </div>
       </section>
+      {lang === "pl" && (
+        <p className="home-guides-more">
+          Inne porównania: <Link href="/alternatywa-pic-time">Lenslie czy Pic-Time?</Link> · <Link href="/alternatywa-zalamo">Lenslie czy Zalamo?</Link> · <Link href="/alternatywa-photonesto">Lenslie czy Photonesto?</Link>
+        </p>
+      )}
     </div>
   );
 }

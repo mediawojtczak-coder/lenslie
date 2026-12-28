@@ -12,6 +12,14 @@ export type AltProps = {
   qa: [string, string][];
 };
 
+// Wszystkie porównania – linki między nimi (Google szybciej znajduje nowe strony)
+export const ALT_PAGES: [string, string][] = [
+  ["Pixieset", "/alternatywa-pixieset"],
+  ["Pic-Time", "/alternatywa-pic-time"],
+  ["Zalamo", "/alternatywa-zalamo"],
+  ["Photonesto", "/alternatywa-photonesto"],
+];
+
 const FEATURES: [string, string][] = [
   ["Płacisz za galerię – od 5 zł", "Bez pakietów kupowanych z góry. Galeria ślubna do 50 GB zdjęć na rok to 25 zł."],
   ["Wybór i sprzedaż zdjęć", "Klient zaznacza zdjęcia, dokupuje dodatkowe (BLIK, przelew), a Ty udostępniasz je bez znaku wodnego jednym kliknięciem. Pieniądze trafiają prosto do Ciebie."],
@@ -100,6 +108,15 @@ export default function AltCompare({ name, kicker, h1, lead, rows, theirs, note,
           </Link>
         </div>
       </section>
+      <p className="home-guides-more">
+        Inne porównania:{" "}
+        {ALT_PAGES.filter(([n]) => n !== name).map(([n, href], i) => (
+          <span key={href}>
+            {i > 0 && " · "}
+            <Link href={href}>Lenslie czy {n}?</Link>
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
