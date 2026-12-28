@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { publicOrigin } from "@/lib/public-origin";
 import { useTr } from "@/components/LangProvider";
+import { qrWeddingCard } from "@/components/FancyQr";
 
 type Tab = "link" | "email" | "qr";
 
@@ -323,6 +324,20 @@ export default function ShareBar({
                   {t("Pobierz kod QR", "Download QR code")}
                 </a>
               )}
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ marginTop: 10 }}
+                onClick={async () => {
+                  try {
+                    const url = await qrWeddingCard({ url: link, title, password: currentPassword || null, lang: ge ? "en" : "pl" });
+                    const a = document.createElement("a");
+                    a.href = url; a.download = `${id}-karta-qr-10x15.jpg`; a.click();
+                  } catch { setError(t("Nie udało się przygotować karty.", "Could not prepare the card.")); }
+                }}
+              >
+                {t("Pobierz ślubną kartę 10×15 do wywołania", "Download a 4×6 wedding card to print")}
+              </button>
               {currentPassword && <p className="hint-inline">{t("Pamiętaj, aby przekazać klientowi także hasło.", "Remember to give your client the password too.")}</p>}
             </div>
           )}
