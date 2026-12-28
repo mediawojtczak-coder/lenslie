@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { E } from "@/lib/api-lang";
+import { normalizeInstagram } from "@/lib/studio-links";
 import { getLang } from "@/lib/lang-server";
 import { isValidGalleryId } from "@/lib/r2";
 import { getMeta, saveMeta, hashPassword, type GalleryMeta } from "@/lib/galleries";
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
         welcome?: string;
         note?: string;
         lang?: string;
+        instagram?: string;
       }
     | null;
 
@@ -91,6 +93,13 @@ export async function POST(req: Request) {
     cover: existing?.cover,
   };
 
+  meta.instagram = existing?.instagram;
+  if (typeof body?.instagram === "string") {
+    const raw = body.instagram.trim();
+    const ig = normalizeInstagram(raw);
+    if (raw && !ig) return NextResponse.json({ error: "Nie rozpoznaję adresu Instagrama. Wpisz np. @twojprofil." }, { status: 400 });
+    meta.instagram = ig ?? undefined;
+  }
   if (typeof body?.eventDate === "string") {
     const d = body.eventDate.trim();
     meta.eventDate = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;

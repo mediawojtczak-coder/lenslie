@@ -1,5 +1,14 @@
 // Dodatkowy pasek kontaktu pod paskiem galerii – tylko dla wybranych kont (prezent od Lenslie)
-export type StudioLinks = { facebook?: string; instagram?: string; phone?: string };
+export type StudioLinks = { facebook?: string; instagram?: string; phone?: string; igHandle?: string };
+
+// „@nick”, „nick” albo adres profilu → pełny adres Instagrama (albo null, gdy nie da się odczytać)
+export function normalizeInstagram(raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return null;
+  const m = v.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:[?#].*)?$/i) ?? v.match(/^@?([A-Za-z0-9._]{1,30})$/);
+  return m ? `https://www.instagram.com/${m[1]}` : null;
+}
+export const instagramHandle = (url: string) => "@" + url.replace(/\/+$/, "").split("/").pop();
 
 // Konta z paskiem kontaktu (e-mail konta → linki)
 const LINKS: Record<string, StudioLinks> = {

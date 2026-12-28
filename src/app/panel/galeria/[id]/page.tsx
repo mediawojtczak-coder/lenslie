@@ -388,6 +388,7 @@ export default async function ZarzadzanieGalerii({
             welcome={meta?.welcome ?? ""}
             hasMusic={Boolean(meta?.music)}
             lang={meta?.lang ?? "pl"}
+            instagram={meta?.instagram ?? ""}
           >
             <ThemeCard
               id={id}

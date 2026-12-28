@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StudioLinksBar from "./StudioLinksBar";
+import { instagramHandle } from "@/lib/studio-links";
 import { getGalleryPhotosWithClean, pickCover, applyOrder, getMusicUrl, customCoverUrl, type Photo } from "@/lib/photos";
 import { watermarkOn, type GalleryMeta, type Downloads } from "@/lib/galleries";
 import { getGalleryBrandOnce } from "@/lib/gallery-cache";
@@ -119,7 +120,10 @@ export default async function GalleryView({
     orderP,
   ]);
 
-  const studioLinks = "links" in brand ? brand.links : null;
+  const accountLinks = "links" in brand ? brand.links : null;
+  const studioLinks = meta?.instagram
+    ? { ...(accountLinks ?? {}), instagram: meta.instagram, igHandle: instagramHandle(meta.instagram) }
+    : accountLinks;
   const error = !photosRes.ok;
   let photos: Photo[] = applyOrder(photosRes.list, meta?.order);
   // Zdjęcie bez nałożonego znaku wodnego (np. świeżo z Lightrooma) czeka, aż panel je zabezpieczy

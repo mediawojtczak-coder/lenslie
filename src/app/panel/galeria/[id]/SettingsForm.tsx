@@ -1,7 +1,7 @@
 "use client";
 
 import { useTr } from "@/components/LangProvider";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 function generatePassword() {
@@ -20,6 +20,7 @@ export default function SettingsForm({
   hasMusic,
   children,
   lang: initialLang,
+  instagram: initialIg = "",
 }: {
   id: string;
   title: string;
@@ -30,7 +31,13 @@ export default function SettingsForm({
   hasMusic: boolean;
   children?: ReactNode;
   lang: "pl" | "en";
+  instagram?: string;
 }) {
+  const [ig, setIg] = useState(initialIg ? "@" + initialIg.replace(/\/+$/, "").split("/").pop() : "");
+  const [lastIg, setLastIg] = useState("");
+  useEffect(() => {
+    try { setLastIg(localStorage.getItem("ls_ig_last") ?? ""); } catch {}
+  }, []);
   const [lang, setLang] = useState(initialLang);
   const [eventDate, setEventDate] = useState(initialDate);
   const musicRef = useRef<HTMLInputElement>(null);
@@ -63,10 +70,15 @@ export default function SettingsForm({
           layout,
           eventDate,
           lang,
+          instagram: ig.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? t("Nie udało się zapisać zmian.", "Could not save the changes."));
+      if (ig.trim()) {
+        try { localStorage.setItem("ls_ig_last", ig.trim()); } catch {}
+        setLastIg(ig.trim());
+      }
       setPassword("");
       setRemovePassword(false);
       setMessage(t("Zapisano zmiany.", "Changes saved."));
@@ -194,6 +206,24 @@ export default function SettingsForm({
             {t("Usuń hasło (galeria będzie otwarta dla każdego z linkiem)", "Remove password (anyone with the link can open the gallery)")}
           </label>
         )}
+
+        <label htmlFor="s-ig">{t("Twój Instagram w tej galerii", "Your Instagram in this gallery")}</label>
+        <div className="pass-row">
+          <input
+            id="s-ig"
+            value={ig}
+            onChange={(e) => setIg(e.target.value)}
+            placeholder={t("np. @twojprofil – puste = bez Instagrama", "e.g. @yourprofile – empty = no Instagram")}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {!ig && lastIg && (
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setIg(lastIg)}>
+              {t("Wstaw", "Insert")} {lastIg}
+            </button>
+          )}
+        </div>
+        <p className="hint">{t("Klient zobaczy w galerii przycisk do Twojego profilu. Pokazuje się tylko w galeriach, w których to wpiszesz.", "Your client will see a button to your profile. It only shows in galleries where you fill this in.")}</p>
 
         <label htmlFor="s-layout">{t("Układ zdjęć", "Photo layout")}</label>
         <select

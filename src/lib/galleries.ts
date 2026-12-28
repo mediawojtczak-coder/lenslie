@@ -42,6 +42,8 @@ export type GalleryMeta = {
   note?: string;
   // Data wydarzenia (RRRR-MM-DD) i wiadomość powitalna dla klienta
   eventDate?: string;
+  // Instagram fotografa pokazywany tylko w tej galerii (pełny adres profilu)
+  instagram?: string;
   welcome?: string;
   // Sekcje (np. Ceremonia, Wesele) i przypisanie zdjęć do sekcji
   sections?: Section[];

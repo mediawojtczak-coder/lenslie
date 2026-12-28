@@ -13,12 +13,13 @@ export default function StudioLinksBar({ links, en }: { links: StudioLinks; en?:
         </a>
       )}
       {links.instagram && (
-        <a href={links.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <a href={links.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={links.igHandle ? "g-studio-tel" : undefined}>
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
             <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="4.75" fill="none" stroke="currentColor" strokeWidth="1.3" />
             <circle cx="12" cy="12" r="3.9" fill="none" stroke="currentColor" strokeWidth="1.3" />
             <circle cx="17.1" cy="6.9" r=".9" fill="currentColor" />
           </svg>
+          {links.igHandle}
         </a>
       )}
       {links.phone && (
