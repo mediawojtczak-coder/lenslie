@@ -15,11 +15,18 @@ export default function StudioLinksBar({ links, en }: { links: StudioLinks; en?:
       {links.instagram && links.igHandle && (
         <a href={links.instagram} target="_blank" rel="noopener noreferrer" className="g-ig-cta">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
-            <circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" strokeWidth="1.3" />
-            <circle cx="16.9" cy="7.1" r=".9" fill="currentColor" />
+            <defs>
+              <linearGradient id="g-ig-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#d9bd84" />
+                <stop offset=".5" stopColor="#a8833f" />
+                <stop offset="1" stopColor="#c9a663" />
+              </linearGradient>
+            </defs>
+            <rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="url(#g-ig-gold)" strokeWidth="1.3" />
+            <circle cx="12" cy="12" r="3.7" fill="none" stroke="url(#g-ig-gold)" strokeWidth="1.3" />
+            <circle cx="16.9" cy="7.1" r=".9" fill="url(#g-ig-gold)" />
           </svg>
-          <span>{en ? "Our Instagram" : "Zobacz nasz Instagram"}</span>
+          <span className="g-ig-gold">{en ? "Our Instagram" : "Zobacz nasz Instagram"}</span>
           <span className="g-ig-handle">{links.igHandle}</span>
         </a>
       )}
