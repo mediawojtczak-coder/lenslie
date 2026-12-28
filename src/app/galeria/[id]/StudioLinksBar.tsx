@@ -16,18 +16,15 @@ export default function StudioLinksBar({ links, en }: { links: StudioLinks; en?:
         <a href={links.instagram} target="_blank" rel="noopener noreferrer" className="g-ig-cta">
           <span className="g-ig-ring" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18">
-              <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="4.75" fill="none" stroke="#fff" strokeWidth="1.8" />
-              <circle cx="12" cy="12" r="3.9" fill="none" stroke="#fff" strokeWidth="1.8" />
-              <circle cx="17.1" cy="6.9" r="1.1" fill="#fff" />
+              <rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="currentColor" strokeWidth="1.1" />
+              <circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" strokeWidth="1.1" />
+              <circle cx="16.9" cy="7.1" r=".8" fill="currentColor" />
             </svg>
           </span>
           <span className="g-ig-txt">
             <b>{en ? "See more of our work" : "Zobacz więcej naszych zdjęć"}</b>
-            <small>{links.igHandle} {en ? "on Instagram" : "na Instagramie"}</small>
+            <small>{links.igHandle}</small>
           </span>
-          <svg className="g-ig-arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
         </a>
       )}
       {links.instagram && !links.igHandle && (

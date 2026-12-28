@@ -5076,12 +5076,13 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .g-favs.on .g-favs-label { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 760px) { .g-favs-label { display: none; } }
 
-/* Instagram fotografa w wybranej galerii – wyraźny przycisk zachęcający do kliknięcia */
-.g-studio a.g-ig-cta { opacity: 1; gap: 12px; padding: 9px 16px 9px 9px; border: 1px solid var(--hair); border-radius: 999px; background: color-mix(in srgb, currentColor 3%, transparent); max-width: 100%; transition: transform .2s, box-shadow .2s, border-color .2s; }
-.g-studio a.g-ig-cta:hover { transform: translateY(-1px); border-color: color-mix(in srgb, currentColor 25%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
-.g-ig-ring { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(45deg, #f9ce34, #ee2a7b 50%, #6228d7); }
-.g-ig-txt { display: flex; flex-direction: column; line-height: 1.25; text-align: left; min-width: 0; }
-.g-ig-txt b { font-weight: 500; font-size: .88rem; }
-.g-ig-txt small { font-size: .74rem; opacity: .6; letter-spacing: .02em; }
-.g-ig-arrow { flex: none; opacity: .5; }
-@media (prefers-reduced-motion: reduce) { .g-studio a.g-ig-cta { transition: none; } .g-studio a.g-ig-cta:hover { transform: none; } }
+/* Instagram fotografa w wybranej galerii – spokojny, elegancki przycisk (szeryf, cienkie złote linie) */
+.g-studio:has(.g-ig-cta) { padding: 22px 20px 24px; }
+.g-studio a.g-ig-cta { opacity: 1; gap: 16px; padding: 4px 0; }
+.g-ig-ring { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #b89a6a; color: #9c7f52; transition: background .35s, color .35s; }
+.g-ig-txt { display: flex; flex-direction: column; gap: 3px; text-align: left; min-width: 0; }
+.g-ig-txt b { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-style: italic; font-size: 1.22rem; letter-spacing: .005em; line-height: 1.1; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-bottom: 2px; transition: background-size .45s ease; }
+.g-ig-txt small { font-size: .66rem; letter-spacing: .26em; text-transform: uppercase; color: #9c7f52; }
+.g-studio a.g-ig-cta:hover .g-ig-txt b, .g-studio a.g-ig-cta:focus-visible .g-ig-txt b { background-size: 100% 1px; }
+.g-studio a.g-ig-cta:hover .g-ig-ring { background: #9c7f52; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .g-ig-txt b, .g-ig-ring { transition: none; } }
