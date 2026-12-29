@@ -1,5 +1,6 @@
 // Wgrywanie zdjęć z przeglądarki prosto do R2 (używane w panelu galerii)
 import { drawWatermark, canvasToJpeg } from "@/lib/watermark-client";
+import { needsBridge, bridgePut } from "@/lib/upload-bridge";
 
 // Język strony (z <html lang>), żeby komunikaty błędów pasowały do panelu
 const L = (pl: string, en: string) => (typeof document !== "undefined" && document.documentElement.lang === "en" ? en : pl);
@@ -40,6 +41,11 @@ class Canceled extends Error {
 
 // Wysyła plik z postępem (fetch nie podaje postępu wysyłania, dlatego XMLHttpRequest)
 function put(url: string, body: Blob, type: string, onProgress: (loaded: number) => void, onXhr: (x: XMLHttpRequest | null) => void) {
+  // galeria na własnej domenie fotografa – wysyłka przez ramkę z lenslie.com (R2 przyjmuje tylko stamtąd)
+  if (needsBridge())
+    return bridgePut(url, body, type, onProgress).catch((e: Error) => {
+      throw new Error(e.message === "network" || e.message === "bridge" ? L("Brak połączenia. Spróbuj ponownie.", "No connection. Please try again.") : e.message);
+    });
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     onXhr(xhr);

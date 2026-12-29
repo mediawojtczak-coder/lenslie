@@ -4,11 +4,13 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Lightbox from "@/components/Lightbox";
 import { uploadPhotos, type FileState } from "@/lib/upload-client";
+import { needsBridge, bridgePut } from "@/lib/upload-bridge";
 
 export type GPhoto = { name: string; url: string; downloadUrl: string; webDownloadUrl: string; fileName: string };
 export type GVideo = { name: string; src: string; iframe?: string; poster?: string; downloadUrl: string; processing: boolean };
 
 function putFile(url: string, file: File, type: string, onProgress: (loaded: number) => void) {
+  if (needsBridge()) return bridgePut(url, file, type, onProgress);
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
@@ -77,7 +79,7 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
           states[i] = { status: "done", progress: 1 };
         } catch (err) {
           states[i] = { status: "error", progress: 0 };
-          setError(err instanceof Error && err.message.length > 4 ? err.message : t("Nie udało się wysłać filmu.", "Could not send the video."));
+          setError(err instanceof Error && err.message.length > 4 && !/^(network|bridge|HTTP \d+)$/.test(err.message) ? err.message : t("Nie udało się wysłać filmu. Sprawdź internet i spróbuj jeszcze raz.", "Could not send the video. Check your connection and try again."));
         }
         update();
       }
