@@ -5119,3 +5119,14 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
   .g-bar > :not(.g-bar-actions) { display: none; }
   .g-bar-actions { justify-self: center; justify-content: center; }
 }
+
+/* Pasek postępu przy dodawaniu zdjęć od gości */
+.g-up-progress { display: flex; flex-direction: column; gap: 7px; width: 100%; margin-top: 4px; }
+.g-up-track { display: block; height: 4px; border-radius: 4px; background: #ece4d6; overflow: hidden; }
+.g-up-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c9a663, #a8833f, #e3c88f); background-size: 200% 100%; animation: g-up-shine 1.6s linear infinite; transition: width .3s ease; }
+.g-up-label { font-size: .74rem; color: #8a6f3e; letter-spacing: .02em; text-align: center; }
+.g-up-msg { display: inline-flex; align-items: center; gap: 7px; justify-content: center; text-align: center; line-height: 1.35; margin-top: 4px; }
+.g-up-msg.ok { color: #5f7a45; font-size: .82rem; }
+.g-up-msg svg { flex: none; }
+@keyframes g-up-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .g-up-fill { animation: none; } }

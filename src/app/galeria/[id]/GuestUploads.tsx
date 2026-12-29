@@ -87,7 +87,7 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
       const okPhotos = states.slice(0, images.length).filter((s) => s.status === "done").length;
       if (ok > 0)
         fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "notify", photos: okPhotos, videos: ok - okPhotos }) }).catch(() => undefined);
-      setNote(ok === files.length ? t(`Dziękujemy! Dodano: ${ok}.`, `Thank you! Added: ${ok}.`) : t(`Dodano ${ok} z ${files.length}. Resztę spróbuj wysłać jeszcze raz.`, `Added ${ok} of ${files.length}. Please try the rest again.`));
+      setNote(ok === files.length ? t(`Gotowe! Dodano ${ok} ${ok === 1 ? "plik" : ok < 5 ? "pliki" : "plików"} – zobaczysz ${ok === 1 ? "go" : "je"} na dole galerii w „Od gości”.`, `Done! Added ${ok} ${ok === 1 ? "file" : "files"} – see ${ok === 1 ? "it" : "them"} at the bottom of the gallery under “From guests”.`) : t(`Dodano ${ok} z ${files.length}. Resztę spróbuj wysłać jeszcze raz.`, `Added ${ok} of ${files.length}. Please try the rest again.`));
       router.refresh();
       setTimeout(() => document.getElementById("od-gosci")?.scrollIntoView({ behavior: "smooth" }), 900);
     } catch (err) {
@@ -111,7 +111,31 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
         </span>
       </button>
       <input ref={input} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => upload(e.target.files)} />
-      {(note || error) && <span className={error ? "g-up-msg err" : "g-up-msg"} role="status">{error || note}</span>}
+      {progress && (
+        <span className="g-up-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.part * 100)}>
+          <span className="g-up-track">
+            <span className="g-up-fill" style={{ width: `${Math.max(3, Math.round(progress.part * 100))}%` }} />
+          </span>
+          <span className="g-up-label">
+            {progress.total > 1
+              ? t(`Wysyłanie ${Math.min(progress.done + 1, progress.total)} z ${progress.total} · ${Math.round(progress.part * 100)}%`, `Uploading ${Math.min(progress.done + 1, progress.total)} of ${progress.total} · ${Math.round(progress.part * 100)}%`)
+              : t(`Wysyłanie · ${Math.round(progress.part * 100)}%`, `Uploading · ${Math.round(progress.part * 100)}%`)}
+            {" – "}
+            {t("nie zamykaj strony", "keep this page open")}
+          </span>
+        </span>
+      )}
+      {(note || error) && !progress && (
+        <span className={error ? "g-up-msg err" : "g-up-msg ok"} role="status">
+          {!error && (
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+          {error || note}
+        </span>
+      )}
     </span>
   );
 }
