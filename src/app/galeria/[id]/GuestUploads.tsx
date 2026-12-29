@@ -22,6 +22,10 @@ function putFile(url: string, file: File, type: string, onProgress: (loaded: num
   });
 }
 
+// 1 zdjęcie, 2–4 zdjęcia, 5–21 zdjęć, 22–24 zdjęcia…
+const plPlural = (n: number, one: string, few: string, many: string) =>
+  n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
+
 const GoldIcon = ({ children }: { children: React.ReactNode }) => (
   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
     <defs>
@@ -97,7 +101,7 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
       const okPhotos = states.slice(0, images.length).filter((s) => s.status === "done").length;
       if (ok > 0)
         fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "notify", photos: okPhotos, videos: ok - okPhotos }) }).catch(() => undefined);
-      setNote(ok === files.length ? t(`Gotowe! Dodano ${ok} ${ok === 1 ? "plik" : ok < 5 ? "pliki" : "plików"} – zobaczysz ${ok === 1 ? "go" : "je"} na dole galerii w „Od gości”.`, `Done! Added ${ok} ${ok === 1 ? "file" : "files"} – see ${ok === 1 ? "it" : "them"} at the bottom of the gallery under “From guests”.`) : t(`Dodano ${ok} z ${files.length}. Resztę spróbuj wysłać jeszcze raz.`, `Added ${ok} of ${files.length}. Please try the rest again.`));
+      setNote(ok === files.length ? t(`Gotowe! Dodano ${ok} ${plPlural(ok, "plik", "pliki", "plików")} – zobaczysz ${ok === 1 ? "go" : "je"} na dole galerii w „Od gości”.`, `Done! Added ${ok} ${ok === 1 ? "file" : "files"} – see ${ok === 1 ? "it" : "them"} at the bottom of the gallery under “From guests”.`) : t(`Dodano ${ok} z ${files.length}. Resztę spróbuj wysłać jeszcze raz.`, `Added ${ok} of ${files.length}. Please try the rest again.`));
       router.refresh();
       setTimeout(() => document.getElementById("od-gosci")?.scrollIntoView({ behavior: "smooth" }), 900);
     } catch (err) {
@@ -201,8 +205,9 @@ export function GuestWall({ galleryId, lang, photos, videos, owner }: { galleryI
       <div className="gu-wall-head">
         <h2 className="g-guest-title">{t("Od gości", "From guests")}</h2>
         <p>
-          {ph.length} {t(ph.length === 1 ? "zdjęcie" : "zdjęć", ph.length === 1 ? "photo" : "photos")}
-          {vi.length > 0 && ` · ${vi.length} ${t(vi.length === 1 ? "film" : "filmów", vi.length === 1 ? "video" : "videos")}`}
+          {ph.length > 0 && `${ph.length} ${t(plPlural(ph.length, "zdjęcie", "zdjęcia", "zdjęć"), ph.length === 1 ? "photo" : "photos")}`}
+          {ph.length > 0 && vi.length > 0 && " · "}
+          {vi.length > 0 && `${vi.length} ${t(plPlural(vi.length, "film", "filmy", "filmów"), vi.length === 1 ? "video" : "videos")}`}
         </p>
       </div>
       {vi.length > 0 && (
