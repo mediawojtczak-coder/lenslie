@@ -5131,3 +5131,17 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 @keyframes g-up-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .g-up-fill { animation: none; } }
 .card .g-guest-wall { margin-top: 18px; } .card .g-guest-wall .gu-wall-head h2 { display: none; }
+
+/* Pływający przycisk „Dodaj zdjęcie lub film” na dole ekranu podczas przewijania galerii */
+.g-up-float { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 60; transform: translate(-50%, 140%); opacity: 0; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 10px; overflow: hidden; padding: 14px 22px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: #fff; white-space: nowrap;
+  background: linear-gradient(115deg, #c9a663 0%, #a8833f 45%, #d9bd84 70%, #a07a36 100%); box-shadow: 0 10px 28px rgba(80, 55, 15, .28);
+  text-shadow: 0 1px 2px rgba(80, 55, 15, .35); transition: transform .35s ease, opacity .35s ease; }
+.g-up-float.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.g-up-float:disabled { cursor: progress; }
+.g-up-float > svg, .g-up-float > span:not(.g-up-float-bar) { position: relative; }
+.g-up-float-bar { position: absolute; inset: 0 auto 0 0; background: rgba(255, 255, 255, .22); transition: width .3s ease; }
+body:has([role="dialog"]) .g-up-float { display: none; }
+@media (prefers-reduced-motion: reduce) { .g-up-float { transition: none; } }
+body:has(.fav-bar) .g-up-float { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); }

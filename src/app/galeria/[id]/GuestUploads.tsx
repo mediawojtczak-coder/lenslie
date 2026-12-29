@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Lightbox from "@/components/Lightbox";
 import { uploadPhotos, type FileState } from "@/lib/upload-client";
@@ -44,6 +44,16 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const api = `/api/galleries/${galleryId}/od-gosci${token ? `?t=${encodeURIComponent(token)}` : ""}`;
+  // Pływający przycisk na dole ekranu – widoczny, gdy główny przycisk zniknie z ekranu podczas przewijania
+  const wrap = useRef<HTMLSpanElement>(null);
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setFloating(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   async function upload(list: FileList | null) {
     const all = [...(list ?? [])];
@@ -98,7 +108,7 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
   }
 
   return (
-    <span className="g-up-wrap">
+    <span className="g-up-wrap" ref={wrap}>
       <button type="button" className="g-ig-cta g-up-cta" onClick={() => input.current?.click()} disabled={Boolean(progress)}>
         <GoldIcon>
           <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5" fill="none" stroke="url(#g-up-gold)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -111,6 +121,25 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
         </span>
       </button>
       <input ref={input} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => upload(e.target.files)} />
+      <button
+        type="button"
+        className={floating ? "g-up-float show" : "g-up-float"}
+        onClick={() => input.current?.click()}
+        disabled={Boolean(progress)}
+        tabIndex={floating ? 0 : -1}
+        aria-hidden={!floating}
+      >
+        {progress && <span className="g-up-float-bar" style={{ width: `${Math.max(3, Math.round(progress.part * 100))}%` }} />}
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+          <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        <span>
+          {progress
+            ? t(`Wysyłanie… ${Math.round(progress.part * 100)}%`, `Uploading… ${Math.round(progress.part * 100)}%`)
+            : t("Dodaj zdjęcie lub film", "Add a photo or video")}
+        </span>
+      </button>
       {progress && (
         <span className="g-up-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.part * 100)}>
           <span className="g-up-track">
