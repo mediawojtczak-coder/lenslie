@@ -5104,7 +5104,6 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .g-guest-del { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
 .g-guest-del:hover { background: #b0413e; }
 @media (max-width: 420px) { .g-studio button.g-ig-cta { font-size: .6rem; } }
-@media (max-width: 560px) {
-  .g-studio:has(.g-up-cta) { flex-direction: column; align-items: center; }
-  .g-studio:has(.g-up-cta) > .g-ig-cta, .g-studio:has(.g-up-cta) .g-up-wrap, .g-studio .g-up-cta { width: min(100%, 360px); box-sizing: border-box; justify-content: center; }
-}
+/* Instagram i „Dodaj swoje zdjęcia” zawsze jeden pod drugim, równej szerokości */
+.g-studio:has(.g-up-cta) { flex-direction: column; align-items: center; }
+.g-studio:has(.g-up-cta) > .g-ig-cta, .g-studio:has(.g-up-cta) .g-up-wrap, .g-studio .g-up-cta { width: min(100%, 360px); box-sizing: border-box; justify-content: center; }
