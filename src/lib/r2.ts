@@ -11,6 +11,8 @@ export const r2 = new S3Client({
   // R2 nie obsługuje dodatkowych sum kontrolnych dodawanych domyślnie przez nowsze SDK
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",
+  // chwilowe błędy R2 („InternalError”) – kilka ponowień zamiast przerywać zadanie
+  maxAttempts: 6,
 });
 
 export const BUCKET = process.env.R2_BUCKET ?? "lenslie";

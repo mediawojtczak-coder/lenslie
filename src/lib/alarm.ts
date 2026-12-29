@@ -34,10 +34,11 @@ export async function alarm(source: string, where: string, err: unknown, extra?:
     await pushAdmins(`⚠️ Błąd: ${source}`, `${where} – ${msg}`.slice(0, 180), "/admin");
     const { sendEmail, emailLayout } = await import("@/lib/email");
     const when = new Date(now).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw" });
-    const stack = String(e?.stack ?? "").split("\n").slice(0, 6).join("<br>").replace(/[<>](?!br>)/g, "");
-    const lines = [`<b>Gdzie:</b> ${source} · ${where.replace(/</g, "&lt;")}`, `<b>Kiedy:</b> ${when}`, `<b>Błąd:</b> ${msg.replace(/</g, "&lt;")}`];
-    if (extra) lines.push(`<b>Szczegóły:</b> ${extra.replace(/</g, "&lt;").slice(0, 400)}`);
-    if (stack) lines.push(`<span style="font-size:12px;color:#888">${stack}</span>`);
+    // emailLayout sam zabezpiecza tekst, więc tu tylko zwykły tekst (bez znaczników HTML)
+    const stack = String(e?.stack ?? "").split("\n").slice(1, 6).map((l) => l.trim()).join(" ← ");
+    const lines = [`Gdzie: ${source} · ${where}`, `Kiedy: ${when}`, `Błąd: ${msg}`];
+    if (extra) lines.push(`Szczegóły: ${extra.slice(0, 400)}`);
+    if (stack) lines.push(`Ślad: ${stack.slice(0, 900)}`);
     lines.push("Ten sam błąd przyjdzie ponownie najwcześniej za 30 minut.");
     const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
     for (const to of admins) await sendEmail({ to, subject: `⚠️ Błąd: ${source} – ${where}`.slice(0, 140), html: emailLayout("Alarm o błędzie", lines) }).catch(() => undefined);
