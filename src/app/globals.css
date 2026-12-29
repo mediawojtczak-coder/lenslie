@@ -5106,4 +5106,7 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 @media (max-width: 420px) { .g-studio button.g-ig-cta { font-size: .6rem; } }
 /* Instagram i „Dodaj swoje zdjęcia” zawsze jeden pod drugim, równej szerokości */
 .g-studio:has(.g-up-cta) { flex-direction: column; align-items: center; }
-.g-studio:has(.g-up-cta) > .g-ig-cta, .g-studio:has(.g-up-cta) .g-up-wrap, .g-studio .g-up-cta { width: min(100%, 360px); box-sizing: border-box; justify-content: center; }
+.g-studio:has(.g-up-cta) > .g-ig-cta, .g-studio:has(.g-up-cta) .g-up-wrap, .g-studio .g-up-cta { width: min(100%, 460px); box-sizing: border-box; justify-content: center; }
+.g-studio .g-ig-cta svg { flex: none; }
+@media (max-width: 420px) { .g-studio:has(.g-up-cta) > .g-ig-cta, .g-studio:has(.g-up-cta) .g-up-wrap, .g-studio .g-up-cta { width: min(100%, 360px); } }
+@media (max-width: 380px) { .g-studio .g-ig-cta { letter-spacing: .09em; padding-left: 10px; padding-right: 10px; } .g-ig-handle { letter-spacing: 0; } }
