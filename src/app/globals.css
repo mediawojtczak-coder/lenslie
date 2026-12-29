@@ -5110,3 +5110,12 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .g-studio .g-ig-cta svg { flex: none; }
 @media (max-width: 420px) { .g-studio:has(.g-up-cta) > .g-ig-cta, .g-studio:has(.g-up-cta) .g-up-wrap, .g-studio .g-up-cta { width: min(100%, 360px); } }
 @media (max-width: 380px) { .g-studio .g-ig-cta { letter-spacing: .09em; padding-left: 10px; padding-right: 10px; } .g-ig-handle { letter-spacing: 0; } }
+
+/* Telefon: pasek galerii mieści się w szerokości ekranu (bez przewijania w bok) */
+.g-bar-actions { min-width: 0; flex-wrap: wrap; row-gap: 8px; }
+@media (max-width: 560px) { .g-bar .dl-more { display: none; } }
+@media (max-width: 480px) {
+  .g-bar { grid-template-columns: 1fr; padding: 10px 12px; }
+  .g-bar > :not(.g-bar-actions) { display: none; }
+  .g-bar-actions { justify-self: center; justify-content: center; }
+}

@@ -101,7 +101,14 @@ export default function DownloadAll({
         aria-haspopup={allowFull ? "menu" : undefined}
         aria-expanded={allowFull ? menu : undefined}
       >
-        {state === "busy" ? t.preparing(count, total) : (label ?? t.downloadAll)}
+        {state === "busy"
+          ? t.preparing(count, total)
+          : label ?? (
+              <>
+                {t.downloadAll.split(" ")[0]}
+                <span className="dl-more"> {t.downloadAll.split(" ").slice(1).join(" ")}</span>
+              </>
+            )}
       </button>
       {menu && (
         <div className="dl-pop dl-pop-down" role="menu">
