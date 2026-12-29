@@ -82,6 +82,9 @@ export function GuestUploadButton({ galleryId, lang, token }: { galleryId: strin
         update();
       }
       const ok = states.filter((s) => s.status === "done").length;
+      const okPhotos = states.slice(0, images.length).filter((s) => s.status === "done").length;
+      if (ok > 0)
+        fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "notify", photos: okPhotos, videos: ok - okPhotos }) }).catch(() => undefined);
       setNote(ok === files.length ? t(`Dziękujemy! Dodano: ${ok}.`, `Thank you! Added: ${ok}.`) : t(`Dodano ${ok} z ${files.length}. Resztę spróbuj wysłać jeszcze raz.`, `Added ${ok} of ${files.length}. Please try the rest again.`));
       router.refresh();
       setTimeout(() => document.getElementById("od-gosci")?.scrollIntoView({ behavior: "smooth" }), 900);

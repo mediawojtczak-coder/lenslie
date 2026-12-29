@@ -5,6 +5,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, BUCKET, safeFileName, baseName, isValidGalleryId } from "@/lib/r2";
 import { guestPrefix, guestUsage, guestVideoDone, deleteGuestPhoto, deleteGuestVideo, GUEST_VIDEO_MAX } from "@/lib/guest-events";
 import { galGuestId, galGuestAccess, galOwner, GAL_GUEST_LIMIT_GB } from "@/lib/gallery-guests";
+import { inboxGallery } from "@/lib/inbox";
+
+// 1 zdjęcie, 2–4 zdjęcia, 5+ zdjęć (i tak samo dla filmów)
+const plural = (n: number, one: string, few: string, many: string) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
 
 export const runtime = "nodejs";
 
@@ -39,6 +43,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const msg = (pl: string, eng: string) => (en ? eng : pl);
   if (!ok) return NextResponse.json({ error: msg("Dodawanie zdjęć jest wyłączone.", "Uploading is turned off.") }, { status: 403 });
   const full = msg("W galerii nie ma już miejsca na zdjęcia od gości.", "There is no more room for guest photos in this gallery.");
+
+  // Po zakończonej wysyłce: jedno powiadomienie dla fotografa (panel + telefon)
+  if (action === "notify") {
+    const ph = Math.max(0, Math.min(500, Math.floor(Number((body as { photos?: number })?.photos) || 0)));
+    const vi = Math.max(0, Math.min(100, Math.floor(Number((body as { videos?: number })?.videos) || 0)));
+    if (ph + vi === 0) return NextResponse.json({ ok: true });
+    const partsPl = [ph ? `${ph} ${plural(ph, "zdjęcie", "zdjęcia", "zdjęć")}` : "", vi ? `${vi} ${plural(vi, "film", "filmy", "filmów")}` : ""].filter(Boolean).join(" i ");
+    const partsEn = [ph ? `${ph} ${ph === 1 ? "photo" : "photos"}` : "", vi ? `${vi} ${vi === 1 ? "video" : "videos"}` : ""].filter(Boolean).join(" and ");
+    const title = meta?.title ?? id;
+    await inboxGallery(id, {
+      kind: "gallery",
+      title: `${title}: goście dodali ${partsPl}`,
+      text: "Zobacz je w sekcji „Od gości” na dole galerii.",
+      url: `/galeria/${id}#od-gosci`,
+      en: { title: `${title}: guests added ${partsEn}`, text: "See them in the “From guests” section at the bottom of the gallery." },
+    });
+    return NextResponse.json({ ok: true });
+  }
 
   if (action === "video-done") {
     const fileName = safeFileName(String(body?.fileName ?? ""));
