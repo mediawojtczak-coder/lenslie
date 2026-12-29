@@ -5130,3 +5130,4 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 .g-up-msg svg { flex: none; }
 @keyframes g-up-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .g-up-fill { animation: none; } }
+.card .g-guest-wall { margin-top: 18px; } .card .g-guest-wall .gu-wall-head h2 { display: none; }

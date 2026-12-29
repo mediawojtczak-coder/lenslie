@@ -23,6 +23,9 @@ import SettingsForm from "./SettingsForm";
 import ProtectionCard from "./ProtectionCard";
 import GuestCard from "./GuestCard";
 import SelectionsTab from "./SelectionsTab";
+import { GuestWall } from "@/app/galeria/[id]/GuestUploads";
+import { galGuestId } from "@/lib/gallery-guests";
+import { getGuestPhotos, getGuestVideos } from "@/lib/guest-events";
 import StatsTab from "./StatsTab";
 import WmAutoFix from "./WmAutoFix";
 import SaleCard from "./SaleCard";
@@ -144,10 +147,14 @@ export default async function ZarzadzanieGalerii({
   const cover = pickCover(photos, meta?.cover);
 
   const selectionCount = selCount.count;
+  // Zdjęcia i filmy od gości (przycisk obok Instagrama w galerii)
+  const [gPhotos, gVideos] = await Promise.all([getGuestPhotos(galGuestId(id)).catch(() => []), getGuestVideos(galGuestId(id)).catch(() => [])]);
+  const guestCount = gPhotos.length + gVideos.length;
 
   const tabs = [
     { key: "zdjecia", label: L("Zdjęcia", "Photos"), count: photos.length },
     { key: "wybory", label: meta?.sale?.enabled ? L("Zamówienia klientów", "Client orders") : L("Wybory klientów", "Client selections"), count: selectionCount ?? 0 },
+    ...(meta?.instagram || guestCount > 0 ? [{ key: "od-gosci", label: L("Od gości", "From guests"), count: guestCount }] : []),
     ...(albumAllowed(user?.email) ? [{ key: "album", label: L("Album", "Album"), count: null }] : []),
     { key: "kolaze", label: L("Kolaże na Instagram", "Instagram collages"), count: null },
     { key: "sprzedaz", label: L("Sprzedaż zdjęć", "Photo sales"), count: null },
@@ -372,6 +379,27 @@ export default async function ZarzadzanieGalerii({
               />
             );
           })()
+        ) : tab === "od-gosci" ? (
+          <div className="card">
+            <h2>{L("Od gości", "From guests")}</h2>
+            <p className="hint">
+              {L(
+                "Zdjęcia i filmy, które goście dodali przyciskiem „Dodaj swoje zdjęcia i filmy” w galerii. Klient widzi je na dole galerii. Kliknij, żeby powiększyć lub pobrać; × usuwa plik.",
+                "Photos and videos guests added with the “Add your photos & videos” button. Your client sees them at the bottom of the gallery. Click to enlarge or download; × removes a file.",
+              )}
+            </p>
+            {guestCount === 0 ? (
+              <p className="muted">{L("Goście nie dodali jeszcze żadnych plików.", "Guests haven't added any files yet.")}</p>
+            ) : (
+              <GuestWall
+                galleryId={id}
+                lang={lang === "en" ? "en" : "pl"}
+                owner
+                photos={gPhotos.map((p) => ({ name: p.name, url: p.webUrl, downloadUrl: p.downloadUrl, webDownloadUrl: p.webDownloadUrl, fileName: p.fileName }))}
+                videos={gVideos.map((v) => ({ name: v.name, src: v.src, iframe: v.iframe, poster: v.poster, downloadUrl: v.downloadUrl, processing: v.processing }))}
+              />
+            )}
+          </div>
         ) : tab === "notatka" ? (
           <WelcomeCard id={id} welcome={meta?.note ?? ""} field="note" />
         ) : tab === "powitanie" ? (
