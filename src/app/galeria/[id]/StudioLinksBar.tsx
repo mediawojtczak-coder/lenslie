@@ -1,7 +1,7 @@
 import type { StudioLinks } from "@/lib/studio-links";
 
 // Cienki, elegancki pasek: Facebook, Instagram i telefon fotografa
-export default function StudioLinksBar({ links, en }: { links: StudioLinks; en?: boolean }) {
+export default function StudioLinksBar({ links, en, extra }: { links: StudioLinks; en?: boolean; extra?: React.ReactNode }) {
   const tel = links.phone?.replace(/[^\d+]/g, "");
   return (
     <nav className="g-studio" aria-label={en ? "Contact the photographer" : "Kontakt z fotografem"}>
@@ -50,6 +50,7 @@ export default function StudioLinksBar({ links, en }: { links: StudioLinks; en?:
           </a>
         </>
       )}
+      {extra}
     </nav>
   );
 }

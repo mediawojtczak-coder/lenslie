@@ -34,6 +34,9 @@ import { ytEmbed, igLink } from "@/lib/youtube";
 import { saveMeta } from "@/lib/galleries";
 import EmailGate from "./EmailGate";
 import ViewToggle from "./ViewToggle";
+import { GuestUploadButton, GuestWall } from "./GuestUploads";
+import { galGuestId, galGuestsOn, galOwner } from "@/lib/gallery-guests";
+import { getGuestPhotos, getGuestVideos } from "@/lib/guest-events";
 
 const dateFmt = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -125,6 +128,11 @@ export default async function GalleryView({
     ? { ...(accountLinks ?? {}), instagram: meta.instagram, igHandle: instagramHandle(meta.instagram) }
     : accountLinks;
   const error = !photosRes.ok;
+  // Zdjęcia i filmy od gości (przycisk obok Instagrama)
+  const guestsOn = galGuestsOn(meta) && !themeOverride;
+  const [gPhotos, gVideos, gOwner] = guestsOn
+    ? await Promise.all([getGuestPhotos(galGuestId(id)).catch(() => []), getGuestVideos(galGuestId(id)).catch(() => []), galOwner(id).catch(() => false)])
+    : [[], [], false];
   let photos: Photo[] = applyOrder(photosRes.list, meta?.order);
   // Zdjęcie bez nałożonego znaku wodnego (np. świeżo z Lightrooma) czeka, aż panel je zabezpieczy
   if (watermark && !preview) photos = photos.filter((p) => p.watermarked !== false);
@@ -338,7 +346,13 @@ export default async function GalleryView({
         </div>
       </div>
 
-      {studioLinks && <StudioLinksBar links={studioLinks} en={lang === "en"} />}
+      {studioLinks && (
+        <StudioLinksBar
+          links={studioLinks}
+          en={lang === "en"}
+          extra={guestsOn ? <GuestUploadButton galleryId={id} lang={lang} token={mode === "guest" ? meta?.guest?.token : undefined} /> : null}
+        />
+      )}
 
       <main className="g-photos">
         {clientVideos.length > 0 && <VideoSection videos={clientVideos} lang={lang} />}
@@ -360,6 +374,15 @@ export default async function GalleryView({
             limit={meta?.pickLimit ?? null}
             prints={printsOn}
             lang={lang}
+          />
+        )}
+        {guestsOn && (
+          <GuestWall
+            galleryId={id}
+            lang={lang}
+            owner={gOwner}
+            photos={gPhotos.map((p) => ({ name: p.name, url: p.webUrl, downloadUrl: p.downloadUrl, webDownloadUrl: p.webDownloadUrl, fileName: p.fileName }))}
+            videos={gVideos.map((v) => ({ name: v.name, src: v.src, iframe: v.iframe, poster: v.poster, downloadUrl: v.downloadUrl, processing: v.processing }))}
           />
         )}
       </main>

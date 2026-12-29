@@ -108,15 +108,20 @@ export async function activateGuestEvent(id: string) {
   await saveGuestEvent(e);
 }
 
-export async function deleteGuestEvent(e: GuestEvent) {
-  for (const o of await listObjects(`${guestPrefix(e.id)}vmeta/`).catch(() => [])) {
+// Usuwa wszystkie pliki gości (zdjęcia, filmy i ich podglądy w Stream)
+export async function deleteGuestFiles(id: string) {
+  for (const o of await listObjects(`${guestPrefix(id)}vmeta/`).catch(() => [])) {
     const vm = await getJson<GuestVideoMeta>(o.key);
-    if (vm?.streamUid) await streamDelete(vm.streamUid);
+    if (vm?.streamUid) await streamDelete(vm.streamUid).catch(() => undefined);
   }
-  const objs = await listObjects(guestPrefix(e.id)).catch(() => []);
+  const objs = await listObjects(guestPrefix(id)).catch(() => []);
   for (let i = 0; i < objs.length; i += 10) {
     await Promise.all(objs.slice(i, i + 10).map((o) => r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: o.key }))));
   }
+}
+
+export async function deleteGuestEvent(e: GuestEvent) {
+  await deleteGuestFiles(e.id);
   const idx = (await getJson<{ events: string[] }>(userKey(e.uid)))?.events ?? [];
   await putJson(userKey(e.uid), { events: idx.filter((x) => x !== e.id) });
 }

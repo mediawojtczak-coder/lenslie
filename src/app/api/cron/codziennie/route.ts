@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deleteGuestFiles } from "@/lib/guest-events";
 import { inbox, inboxGallery } from "@/lib/inbox";
 import { DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { r2, BUCKET, galleryPrefix } from "@/lib/r2";
@@ -60,6 +61,7 @@ async function removeGallery(id: string, meta: GalleryMeta, db: ReturnType<typeo
   });
   const owner = await getOwnerContact(id);
   await deleteGalleryVideos(id, meta.videos ?? []);
+  await deleteGuestFiles(`_gal/${id}`).catch(() => undefined); // zdjęcia od gości w galerii
   const keys = await listKeys(galleryPrefix(id));
   for (let i = 0; i < keys.length; i += 10) {
     await Promise.all(keys.slice(i, i + 10).map((Key) => r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key }))));

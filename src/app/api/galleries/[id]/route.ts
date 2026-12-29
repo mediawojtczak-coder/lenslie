@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deleteGuestFiles } from "@/lib/guest-events";
 import { E } from "@/lib/api-lang";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { r2, BUCKET, isValidGalleryId, galleryPrefix } from "@/lib/r2";
@@ -21,6 +22,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
   const meta = await getMeta(id).catch(() => null);
   await deleteGalleryVideos(id, meta?.videos ?? []);
+  await deleteGuestFiles(`_gal/${id}`).catch(() => undefined); // zdjęcia od gości w galerii
   const keys = await listKeys(galleryPrefix(id));
   // Usuwamy po 10 plików naraz
   for (let i = 0; i < keys.length; i += 10) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deleteGuestFiles } from "@/lib/guest-events";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { r2, BUCKET, galleryPrefix } from "@/lib/r2";
 import { listKeys } from "@/lib/photos";
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
   for (const g of gals ?? []) {
     const meta = await getMeta(g.id).catch(() => null);
     await deleteGalleryVideos(g.id, meta?.videos ?? []).catch(() => undefined);
+    await deleteGuestFiles(`_gal/${g.id}`).catch(() => undefined); // zdjęcia od gości w galerii
     await deleteKeys(await listKeys(galleryPrefix(g.id)).catch(() => []));
   }
   // 2. Strony „zdjęcia od gości”
