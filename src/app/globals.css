@@ -5145,3 +5145,4 @@ i.vb-sw { width: 22px; height: 22px; cursor: default; }
 body:has([role="dialog"]) .g-up-float { display: none; }
 @media (prefers-reduced-motion: reduce) { .g-up-float { transition: none; } }
 body:has(.fav-bar) .g-up-float { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); }
+.lux-more { margin-top: 14px; font-size: .9rem; } .lux-more a { color: inherit; opacity: .75; text-decoration: underline; text-underline-offset: 3px; } .lux-more a:hover { opacity: 1; }

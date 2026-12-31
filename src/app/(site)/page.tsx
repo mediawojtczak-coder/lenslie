@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await getLang()) === "en";
   return {
-    title: en ? "Online client galleries for photographers | Lenslie" : "Galeria online dla fotografa – zdjęcia dla klientów | Lenslie",
+    title: en ? "Online client galleries for photographers | Lenslie" : "Lenslie – galerie zdjęć online dla fotografów i klientów",
     // osobny adres wersji angielskiej (lenslie.com/en) – dla Google i podglądów linków w social media
     alternates: langAlternates("/", en ? "en" : "pl"),
     openGraph: { url: en ? "/en" : "/", siteName: "Lenslie", type: "website", locale: en ? "en_GB" : "pl_PL", images: [ogImage(en ? "en" : "pl")] },
@@ -139,6 +139,11 @@ export default async function Home() {
             {t("Zobacz przykładową galerię", "See a sample gallery")}
           </Link>
         </div>
+        {lang !== "en" && (
+          <p className="lux-more">
+            <Link href="/galeria-online-dla-fotografa">Jak działa galeria online dla fotografa →</Link>
+          </p>
+        )}
         <p className="lux-note">{t("Bez abonamentu · od 5 zł za galerię", "No subscription · pay per gallery")}</p>
         <div className="lux-visual">
           <DeviceShowcase photos={devicePhotos} title={showcaseTitle} lang={lang} />

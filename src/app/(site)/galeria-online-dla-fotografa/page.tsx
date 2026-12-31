@@ -15,7 +15,7 @@ import EnClientGallery, { EN_TITLE, EN_DESC } from "./EnClientGallery";
 // Wersja angielska: /en/client-photo-gallery (ceny w €/£/US$ przy płatności kartą, bez BLIK i druku albumów) – EnClientGallery.
 const PATH = "/galeria-online-dla-fotografa";
 const URL = `https://www.lenslie.com${PATH}`;
-const TITLE = "Galeria online dla fotografa – jak działa i ceny | Lenslie";
+const TITLE = "Galeria online dla fotografa – jak działa, ceny | Lenslie";
 
 export async function generateMetadata(): Promise<Metadata> {
   if ((await getLang()) === "en")
@@ -112,10 +112,10 @@ export default async function GaleriaOnlineDlaFotografa() {
 
       <section className="go-hero">
         <div className="go-hero-copy">
-          <p className="go-kicker">Galeria online dla fotografa</p>
-          <h1>Galeria zdjęć dla Twoich klientów</h1>
+          <p className="go-kicker">Galeria zdjęć dla Twoich klientów</p>
+          <h1>Galeria online dla fotografa</h1>
           <p className="go-lead">
-            Galeria online to prywatna strona z sesją, którą oddajesz klientowi przez link i hasło. Klient ogląda zdjęcia na telefonie, wybiera ulubione i pobiera
+            Galeria online dla fotografa to prywatna strona z sesją, którą oddajesz klientowi przez link i hasło. Klient ogląda zdjęcia na telefonie, wybiera ulubione i pobiera
             całość jednym kliknięciem – a Ty masz porządek, swój styl i spokój od pytań „gdzie są zdjęcia?”.
           </p>
           <div className="go-ctas">
